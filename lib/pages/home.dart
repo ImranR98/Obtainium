@@ -383,6 +383,7 @@ class _HomePageState extends State<HomePage> {
         if (chargingMode != null) {
           settingsProvider.bgGuardWhileCharging = chargingMode;
         }
+
         if (mounted) {
           showMessage('${tr('settings')}: ${tr('ok')}', context);
         }
@@ -446,6 +447,15 @@ class _HomePageState extends State<HomePage> {
             await goToAddApp(data);
           }
         } else if (action == 'app' || action == 'apps') {
+          // confirm=true only works when the intent came from a trusted caller
+          // (adb shell / system), marked by confirmedBy=system in MainActivity.kt
+          final autoConfirm =
+              uri.queryParameters['confirm'] == 'true' &&
+              uri.queryParameters['confirmedBy'] == 'system';
+          final importHeadless =
+              uri.queryParameters['headless'] == 'true' ||
+              uri.queryParameters['exit'] == 'true';
+
           if (!context.mounted) return;
           final ap = appsProvider;
           await waitUntil(
@@ -468,57 +478,63 @@ class _HomePageState extends State<HomePage> {
               .where((id) => ap.apps.containsKey(id))
               .length;
           if (!mounted) return;
-          if (await showDialog(
-                context: context,
-                builder: (BuildContext ctx) {
-                  return GeneratedFormModal(
-                    title: tr(
-                      'importX',
-                      args: [
-                        (action == 'app' ? tr('app') : tr('appsString'))
-                            .toLowerCase(),
-                      ],
-                    ),
-                    items: const [],
-                    additionalWidgets: [
-                      if (conflictCount > 0)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Text(
-                            tr(
-                              'importOverwriteWarning',
-                              args: [conflictCount.toString()],
-                            ),
-                            style: TextStyle(
-                              color: Theme.of(ctx).colorScheme.error,
-                            ),
-                          ),
-                        ),
-                      ExpansionTile(
-                        title: Text(tr('rawJson')),
-                        children: [
-                          Text(
-                            data,
-                            style: const TextStyle(fontFamily: 'monospace'),
-                          ),
+          if (!autoConfirm) {
+            if (await showDialog(
+                  context: context,
+                  builder: (BuildContext ctx) {
+                    return GeneratedFormModal(
+                      title: tr(
+                        'importX',
+                        args: [
+                          (action == 'app' ? tr('app') : tr('appsString'))
+                              .toLowerCase(),
                         ],
                       ),
-                    ],
-                  );
-                },
-              ) !=
-              null) {
-            if (!context.mounted) return;
-            final result = await ap.import(importPayload);
-            if (mounted) {
-              showMessage(
-                tr(
-                  'importedX',
-                  args: [plural('apps', result.key.length).toLowerCase()],
-                ),
-                context,
-              );
+                      items: const [],
+                      additionalWidgets: [
+                        if (conflictCount > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Text(
+                              tr(
+                                'importOverwriteWarning',
+                                args: [conflictCount.toString()],
+                              ),
+                              style: TextStyle(
+                                color: Theme.of(ctx).colorScheme.error,
+                              ),
+                            ),
+                          ),
+                        ExpansionTile(
+                          title: Text(tr('rawJson')),
+                          children: [
+                            Text(
+                              data,
+                              style: const TextStyle(fontFamily: 'monospace'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ) ==
+                null) {
+              return;
             }
+          }
+          if (!context.mounted) return;
+          final result = await ap.import(importPayload);
+          if (mounted) {
+            showMessage(
+              tr(
+                'importedX',
+                args: [plural('apps', result.key.length).toLowerCase()],
+              ),
+              context,
+            );
+          }
+          if (importHeadless) {
+            await maybeExit(uri);
           }
         } else if (action == 'open') {
           final targetId = uri.queryParameters['id'];
