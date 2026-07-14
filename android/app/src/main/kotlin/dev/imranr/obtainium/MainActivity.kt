@@ -157,13 +157,14 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         intent?.let {
-            setIntent(transformShareIntent(it))
+            setIntent(transformShareIntent(markTrustedIfPrivileged(it)))
         }
         super.onCreate(savedInstanceState)
     }
 
     override fun onNewIntent(intent: Intent) {
-        val newIntent = transformShareIntent(intent)
+        setIntent(intent)
+        val newIntent = transformShareIntent(markTrustedIfPrivileged(intent))
         setIntent(newIntent)
         try {
             super.onNewIntent(newIntent)
@@ -584,6 +585,49 @@ class MainActivity : FlutterActivity() {
             pendingDocumentTreeResult = null
             methodResult.error("NO_PICKER", e.message, null)
         }
+    }
+
+    /**
+     * Marks obtainium:// intents from privileged callers (ADB shell, system)
+     * with confirmedBy=system so the Dart side can distinguish trusted
+     * launches from browser-based phishing links. Any incoming confirmedBy
+     * query parameter is stripped first so untrusted callers cannot spoof it.
+     *
+     * Intents carrying EXTRA_REFERRER or EXTRA_REFERRER_NAME are never
+     * treated as privileged because any caller can forge those extras.
+     * Without those extras, Activity.referrer reflects the ActivityManager's
+     * verified caller identity: null (system/root or older Android) or
+     * android-app://com.android.shell (`adb shell am start` on modern
+     * Android), whereas regular apps and browsers have their own package.
+     */
+    private fun markTrustedIfPrivileged(intent: Intent): Intent {
+        val uri = intent.data ?: return intent
+        if (uri.scheme != "obtainium" || !uri.isHierarchical) return intent
+
+        val hasExplicitReferrer =
+            intent.hasExtra(Intent.EXTRA_REFERRER) ||
+                intent.hasExtra(Intent.EXTRA_REFERRER_NAME)
+        val actualReferrer = if (hasExplicitReferrer) null else referrer
+        val isPrivileged =
+            !hasExplicitReferrer &&
+                (actualReferrer == null ||
+                    (actualReferrer.scheme == "android-app" &&
+                        actualReferrer.authority == "com.android.shell"))
+        val hasIncomingConfirmedBy = uri.getQueryParameter("confirmedBy") != null
+        if (!isPrivileged && !hasIncomingConfirmedBy) return intent
+
+        val builder = uri.buildUpon().clearQuery()
+        for (name in uri.queryParameterNames) {
+            if (name == "confirmedBy") continue
+            for (value in uri.getQueryParameters(name)) {
+                builder.appendQueryParameter(name, value)
+            }
+        }
+        if (isPrivileged) {
+            builder.appendQueryParameter("confirmedBy", "system")
+        }
+        intent.data = builder.build()
+        return intent
     }
 
     private fun transformShareIntent(intent: Intent): Intent {
