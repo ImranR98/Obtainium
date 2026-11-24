@@ -3,7 +3,6 @@
 // Exposes related functions such as those used to add, remove, download, and install Apps.
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -11,7 +10,6 @@ import 'dart:typed_data';
 import 'package:android_package_manager/android_package_manager.dart';
 import 'package:battery_plus/battery_plus.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:crypto/crypto.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:obtainium/custom_errors.dart';
@@ -29,6 +27,7 @@ import 'package:obtainium/providers/apps_provider_install.dart';
 import 'package:obtainium/providers/apps_provider_lifecycle.dart';
 import 'package:obtainium/providers/apps_provider_updates.dart';
 
+import 'package:obtainium/utils/apk_version_hash.dart';
 import 'package:obtainium/utils/bg_update_guards.dart';
 import 'package:obtainium/utils/cache_dir_utils.dart';
 import 'package:obtainium/utils/signing_cert_utils.dart';
@@ -232,11 +231,6 @@ Future<File> downloadFileWithRetry(
   }
 }
 
-String _hashListOfLists(List<List<int>> data) {
-  final bytes = utf8.encode(jsonEncode(data));
-  return sha256.convert(bytes).toString().substring(0, 8);
-}
-
 Future<String> checkPartialDownloadHashDynamic(
   Map<String, dynamic> additionalSettings, {
   int startingSize = _partialHashCheckStartingSize,
@@ -283,7 +277,7 @@ Future<String> checkPartialDownloadHash(
     final List<List<int>> bytes = await response.stream
         .take(bytesToGrab)
         .toList();
-    return _hashListOfLists(bytes);
+    return partialApkHash(bytes);
   } finally {
     await cancelStreamedResponse(response);
   }
@@ -304,9 +298,7 @@ Future<String?> checkETagHeader(
       return null;
     }
     final etag = response.headers[HttpHeaders.etagHeader]?.replaceAll('"', '');
-    return etag != null
-        ? sha256.convert(utf8.encode(etag)).toString().substring(0, 12)
-        : null;
+    return etag != null ? etagHash(etag) : null;
   } finally {
     await cancelStreamedResponse(response);
   }
@@ -805,6 +797,45 @@ class AppsProvider with ChangeNotifier {
   // Tracks whether a background save occurred since the last load.
   bool _needsBgReload = false;
   StreamSubscription<void>? _eventSubscription;
+
+  List<AppSettingNotice> _pendingSettingNotices = const [];
+  int _settingNoticesRevision = 0;
+
+  List<AppSettingNotice> get pendingSettingNotices =>
+      List.unmodifiable(_pendingSettingNotices);
+
+  int get settingNoticesRevision => _settingNoticesRevision;
+
+  void refreshSettingNotices() {
+    final next = <AppSettingNotice>[];
+    for (final entry in apps.entries) {
+      final app = entry.value.app;
+      final notices = autoDisabledSettingNotices(app.additionalSettings);
+      for (final notice in notices.entries) {
+        if (notice.key == versionDetectionSetting) {
+          if (app.settings.getBool(versionDetectionSetting)) continue;
+        } else if (notice.key == extractVersionFromApkSetting) {
+          if (apkVersionExtractionEnabled(app.settings)) continue;
+        } else {
+          continue;
+        }
+        next.add(
+          AppSettingNotice(
+            appId: app.id,
+            setting: notice.key,
+            reason: notice.value,
+          ),
+        );
+      }
+    }
+    next.sort((a, b) => a.signature.compareTo(b.signature));
+    final current = _pendingSettingNotices.map((e) => e.signature).join('\n');
+    final updated = next.map((e) => e.signature).join('\n');
+    if (current != updated) {
+      _pendingSettingNotices = next;
+      _settingNoticesRevision++;
+    }
+  }
 
   // Variables to keep track of the app foreground status (installs can't run in the background)
   bool isForeground = true;

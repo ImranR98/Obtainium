@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:obtainium/components/generated_form_renderer.dart';
+import 'package:obtainium/components/setting_changed_dialog.dart';
 import 'package:obtainium/components/ui_widgets.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/providers/apps_provider.dart';
@@ -100,6 +101,12 @@ Future<void> applyAdditionalOptionChanges(
   originalSettings.forEach((key, value) {
     savedValues.putIfAbsent(key, () => value);
   });
+  if (TypedSettings(savedValues).getBool(versionDetectionSetting)) {
+    removeAutoDisabledSettingNotice(savedValues, versionDetectionSetting);
+  }
+  if (apkVersionExtractionEnabled(TypedSettings(savedValues))) {
+    removeAutoDisabledSettingNotice(savedValues, extractVersionFromApkSetting);
+  }
   app.app = app.app.copyWith(additionalSettings: savedValues);
   if (source?.enforceTrackOnly == true) {
     app.app = app.app.copyWith(
@@ -166,7 +173,10 @@ Future<void> refreshAppMetadata(
     await appsProvider.checkUpdate(appId);
     if (resetVersion) {
       final currentAim = appsProvider.apps[appId];
-      if (currentAim != null) {
+      if (currentAim != null &&
+          !autoDisabledSettingNotices(
+            currentAim.app.additionalSettings,
+          ).containsKey(versionDetectionSetting)) {
         var updatedApp = currentAim.app.copyWith(
           additionalSettings: Map<String, dynamic>.from(
             currentAim.app.additionalSettings,
@@ -179,6 +189,9 @@ Future<void> refreshAppMetadata(
         }
         await appsProvider.saveApps([updatedApp]);
       }
+    }
+    if (context.mounted) {
+      await showPendingSettingNotices(context, appsProvider, appId: appId);
     }
   } catch (err) {
     if (err is RepositoryRenamedError && context.mounted) {

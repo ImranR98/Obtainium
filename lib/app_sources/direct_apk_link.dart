@@ -35,6 +35,13 @@ class DirectAPKLink extends AppSource {
     ),
     [GeneratedFormHeader(label: tr('sectionVersionOptions'))],
     [
+      GeneratedFormSwitch(
+        extractVersionFromApkSetting,
+        label: tr('extractVersionFromApk'),
+        value: true,
+      ),
+    ],
+    [
       GeneratedFormDropdown(
         'defaultPseudoVersioningMethod',
         [
@@ -95,6 +102,15 @@ class DirectAPKLink extends AppSource {
       final additionalSettingsNew = getDefaultValuesFromFormItems(
         html.combinedAppSpecificSettingFormItems,
       );
+      for (final key in const [
+        extractVersionFromApkSetting,
+        latestVersionIsPseudoSetting,
+        autoDisabledSettingNoticesSetting,
+      ]) {
+        if (additionalSettings.containsKey(key)) {
+          additionalSettingsNew[key] = additionalSettings[key];
+        }
+      }
       for (var s in additionalSettings.keys) {
         if (additionalSettingsNew.containsKey(s)) {
           additionalSettingsNew[s] = additionalSettings[s];
@@ -102,7 +118,22 @@ class DirectAPKLink extends AppSource {
       }
       additionalSettingsNew['directAPKLink'] = true;
       additionalSettingsNew['versionDetection'] = false;
-      return await html.getLatestAPKDetails(standardUrl, additionalSettingsNew);
+      final details = await html.getLatestAPKDetails(
+        standardUrl,
+        additionalSettingsNew,
+      );
+      for (final key in const [
+        extractVersionFromApkSetting,
+        latestVersionIsPseudoSetting,
+        autoDisabledSettingNoticesSetting,
+      ]) {
+        if (additionalSettingsNew.containsKey(key)) {
+          additionalSettings[key] = additionalSettingsNew[key];
+        } else {
+          additionalSettings.remove(key);
+        }
+      }
+      return details;
     } catch (e) {
       rethrowOrWrapError(e);
     }

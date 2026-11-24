@@ -400,7 +400,83 @@ bool isTempId(App app) {
       RegExp(r'^[0-9a-f]{12}$').hasMatch(app.id);
 }
 
-/// Returns true when the app uses pseudo-versioning (track-only or disabled version detection).
-bool isVersionPseudo(App app) =>
-    app.settings.getBool('trackOnly') ||
-    (app.installedVersion != null && !app.settings.getBool('versionDetection'));
+const String extractVersionFromApkSetting = 'extractVersionFromApk';
+const String latestVersionIsPseudoSetting = '_latestVersionIsPseudo';
+const String autoDisabledSettingNoticesSetting = '_autoDisabledSettingNotices';
+
+const String versionDetectionSetting = 'versionDetection';
+const String versionFormatMismatchReason = 'versionFormatMismatch';
+
+bool apkVersionExtractionEnabled(TypedSettings settings) =>
+    settings.getBool(extractVersionFromApkSetting, defaultValue: true);
+
+bool? persistedVersionIsPseudo(TypedSettings settings) =>
+    settings.getBoolOrNull(latestVersionIsPseudoSetting);
+
+void setLatestVersionIsPseudo(Map<String, dynamic> settings, bool value) {
+  settings[latestVersionIsPseudoSetting] = value;
+}
+
+Map<String, String> autoDisabledSettingNotices(Map<String, dynamic> settings) {
+  final raw = settings[autoDisabledSettingNoticesSetting];
+  if (raw is! Map) return {};
+  return raw.map((key, value) => MapEntry(key.toString(), value.toString()));
+}
+
+void addAutoDisabledSettingNotice(
+  Map<String, dynamic> settings,
+  String setting,
+  String reason,
+) {
+  final notices = autoDisabledSettingNotices(settings)..[setting] = reason;
+  settings[autoDisabledSettingNoticesSetting] = notices;
+}
+
+void removeAutoDisabledSettingNotice(
+  Map<String, dynamic> settings,
+  String setting,
+) {
+  final notices = autoDisabledSettingNotices(settings)..remove(setting);
+  if (notices.isEmpty) {
+    settings.remove(autoDisabledSettingNoticesSetting);
+  } else {
+    settings[autoDisabledSettingNoticesSetting] = notices;
+  }
+}
+
+App autoDisableVersionDetection(App app) {
+  final settings = Map<String, dynamic>.from(app.additionalSettings)
+    ..[versionDetectionSetting] = false;
+  addAutoDisabledSettingNotice(
+    settings,
+    versionDetectionSetting,
+    versionFormatMismatchReason,
+  );
+  return app.copyWith(additionalSettings: settings);
+}
+
+class AppSettingNotice {
+  final String appId;
+  final String setting;
+  final String reason;
+
+  const AppSettingNotice({
+    required this.appId,
+    required this.setting,
+    required this.reason,
+  });
+
+  String get signature => '$appId|$setting|$reason';
+}
+
+/// Returns true when the app's latest version is a pseudo-version.
+bool isVersionPseudo(App app) {
+  if (app.settings.getBool('trackOnly') ||
+      app.settings.getBool('releaseDateAsVersion')) {
+    return true;
+  }
+  final persisted = persistedVersionIsPseudo(app.settings);
+  if (persisted != null) return persisted;
+  return app.installedVersion != null &&
+      !app.settings.getBool(versionDetectionSetting);
+}

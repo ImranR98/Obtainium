@@ -9,6 +9,7 @@ import 'package:obtainium/components/category_editor.dart';
 import 'package:obtainium/pages/app_additional_options.dart';
 import 'package:obtainium/components/ui_widgets.dart';
 import 'package:obtainium/components/app_detail_widgets.dart';
+import 'package:obtainium/components/setting_changed_dialog.dart';
 import 'package:obtainium/theme.dart';
 import 'package:obtainium/providers/apps_provider.dart';
 import 'package:obtainium/utils/format_utils.dart';
@@ -162,6 +163,12 @@ class _AppPageState extends State<AppPage> {
       settingsProvider = context.read<SettingsProvider>();
       _sourceProvider = context.read<SourceProvider>();
       _initialized = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(
+          showPendingSettingNotices(context, appsProvider, appId: appId),
+        );
+      });
     }
   }
 
@@ -185,6 +192,12 @@ class _AppPageState extends State<AppPage> {
         _pendingAppIdChange = false;
         setState(() {});
       }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(
+          showPendingSettingNotices(context, appsProvider, appId: appId),
+        );
+      });
     }
   }
 

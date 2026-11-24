@@ -6,6 +6,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:obtainium/components/dcl_warning_dialog.dart';
 import 'package:obtainium/components/generated_form_renderer.dart';
+import 'package:obtainium/components/setting_changed_dialog.dart';
 import 'package:obtainium/components/ui_widgets.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/pages/app.dart';
@@ -26,7 +27,7 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   late final SourceProvider sourceProvider;
   late final SettingsProvider settingsProvider;
   late final AppsProvider appsProvider;
@@ -35,6 +36,10 @@ class _HomePageState extends State<HomePage> {
   StreamSubscription<Uri>? _linkSubscription;
 
   bool _providersInitialized = false;
+  bool _appsListenerAttached = false;
+  bool _startupDialogsDone = false;
+  bool _settingNoticesScheduled = false;
+  int _lastSettingNoticesRevision = 0;
 
   final GlobalKey<AppsPageState> appsPageKey = GlobalKey<AppsPageState>();
   String? selectedAppId;
@@ -48,18 +53,52 @@ class _HomePageState extends State<HomePage> {
       settingsProvider = context.read<SettingsProvider>();
       appsProvider = context.read<AppsProvider>();
       _providersInitialized = true;
+      _lastSettingNoticesRevision = appsProvider.settingNoticesRevision;
+      appsProvider.addListener(_onAppsProviderChanged);
+      _appsListenerAttached = true;
     }
   }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       await showWelcomeDialogs();
       if (!mounted) return;
+      _startupDialogsDone = true;
+      _scheduleSettingNotices();
       unawaited(initDeepLinks());
     });
+  }
+
+  void _onAppsProviderChanged() {
+    if (!_startupDialogsDone) return;
+    if (appsProvider.settingNoticesRevision == _lastSettingNoticesRevision) {
+      return;
+    }
+    _scheduleSettingNotices();
+  }
+
+  void _scheduleSettingNotices() {
+    if (_settingNoticesScheduled) return;
+    _settingNoticesScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _settingNoticesScheduled = false;
+      if (!mounted || !_startupDialogsDone) return;
+      final handled = await showPendingSettingNotices(context, appsProvider);
+      if (handled) {
+        _lastSettingNoticesRevision = appsProvider.settingNoticesRevision;
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _scheduleSettingNotices();
+    }
   }
 
   void selectApp(String appId) {
@@ -366,6 +405,10 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    if (_appsListenerAttached) {
+      appsProvider.removeListener(_onAppsProviderChanged);
+    }
+    WidgetsBinding.instance.removeObserver(this);
     _linkSubscription?.cancel();
     super.dispose();
   }

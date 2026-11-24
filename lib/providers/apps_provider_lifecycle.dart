@@ -186,12 +186,19 @@ extension AppsProviderLifecycle on AppsProvider {
       app!.app.url,
       overrideSource: app.app.overrideSource,
     );
-    final bool isHTMLWithNoVersionDetection =
-        (source is HTML &&
+    final bool hasVersionRegex =
         app.app.settings
-                .getStringOrNull('versionExtractionRegEx')
-                ?.isNotEmpty !=
-            true);
+            .getStringOrNull('versionExtractionRegEx')
+            ?.isNotEmpty ==
+        true;
+    final latestIsPseudo = persistedVersionIsPseudo(app.app.settings);
+    final extractionEnabled = apkVersionExtractionEnabled(app.app.settings);
+    final extractionPending = latestIsPseudo == null && extractionEnabled;
+    final bool isHTMLWithNoVersionDetection =
+        source is HTML &&
+        !hasVersionRegex &&
+        latestIsPseudo != false &&
+        !extractionPending;
     return versionDetectionPossible(
       trackOnly: app.app.settings.getBool('trackOnly'),
       releaseDateAsVersion: app.app.settings.getBool('releaseDateAsVersion'),
@@ -255,10 +262,7 @@ extension AppsProviderLifecycle on AppsProvider {
         !isVersionDetectionPossible(
           AppInMemory(app, null, installedInfo, null),
         )) {
-      app = app.copyWith(
-        additionalSettings: Map<String, dynamic>.from(app.additionalSettings)
-          ..['versionDetection'] = false,
-      );
+      app = autoDisableVersionDetection(app);
       AppLogger.info('Could not reconcile version formats for: ${app.id}');
       modded = true;
     }
@@ -411,6 +415,7 @@ extension AppsProviderLifecycle on AppsProvider {
       loadingApps = false;
       appsLoadingCompleter?.complete();
       appsLoadingCompleter = null;
+      refreshSettingNotices();
       notify();
     }
     if (!isBg && apps.isNotEmpty) {
@@ -524,6 +529,7 @@ extension AppsProviderLifecycle on AppsProvider {
         }
       }),
     );
+    refreshSettingNotices();
     notify();
     scheduleAutoExport();
   }
@@ -557,6 +563,7 @@ extension AppsProviderLifecycle on AppsProvider {
       }),
     );
     if (appIds.isNotEmpty) {
+      refreshSettingNotices();
       notify();
       scheduleAutoExport();
     }
