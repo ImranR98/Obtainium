@@ -415,7 +415,6 @@ extension AppsProviderLifecycle on AppsProvider {
       loadingApps = false;
       appsLoadingCompleter?.complete();
       appsLoadingCompleter = null;
-      refreshSettingNotices();
       notify();
     }
     if (!isBg && apps.isNotEmpty) {
@@ -529,7 +528,6 @@ extension AppsProviderLifecycle on AppsProvider {
         }
       }),
     );
-    refreshSettingNotices();
     notify();
     scheduleAutoExport();
   }
@@ -563,7 +561,6 @@ extension AppsProviderLifecycle on AppsProvider {
       }),
     );
     if (appIds.isNotEmpty) {
-      refreshSettingNotices();
       notify();
       scheduleAutoExport();
     }

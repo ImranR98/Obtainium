@@ -455,18 +455,24 @@ App autoDisableVersionDetection(App app) {
   return app.copyWith(additionalSettings: settings);
 }
 
-class AppSettingNotice {
-  final String appId;
-  final String setting;
-  final String reason;
-
-  const AppSettingNotice({
-    required this.appId,
-    required this.setting,
-    required this.reason,
-  });
-
-  String get signature => '$appId|$setting|$reason';
+Map<String, String> activeAutoDisabledSettingNotices(App app) {
+  final notices = autoDisabledSettingNotices(app.additionalSettings);
+  final active = <String, String>{};
+  final releaseDateAsVersion = app.settings.getBool('releaseDateAsVersion');
+  for (final notice in notices.entries) {
+    if (notice.key == versionDetectionSetting) {
+      if (!app.settings.getBool(versionDetectionSetting) &&
+          !app.settings.getBool('trackOnly') &&
+          !releaseDateAsVersion) {
+        active[notice.key] = notice.value;
+      }
+    } else if (notice.key == extractVersionFromApkSetting) {
+      if (!apkVersionExtractionEnabled(app.settings) && !releaseDateAsVersion) {
+        active[notice.key] = notice.value;
+      }
+    }
+  }
+  return active;
 }
 
 /// Returns true when the app's latest version is a pseudo-version.

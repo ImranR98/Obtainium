@@ -9,7 +9,7 @@ import 'package:obtainium/components/category_editor.dart';
 import 'package:obtainium/pages/app_additional_options.dart';
 import 'package:obtainium/components/ui_widgets.dart';
 import 'package:obtainium/components/app_detail_widgets.dart';
-import 'package:obtainium/components/setting_changed_dialog.dart';
+import 'package:obtainium/components/auto_disabled_setting_notice.dart';
 import 'package:obtainium/theme.dart';
 import 'package:obtainium/providers/apps_provider.dart';
 import 'package:obtainium/utils/format_utils.dart';
@@ -163,12 +163,6 @@ class _AppPageState extends State<AppPage> {
       settingsProvider = context.read<SettingsProvider>();
       _sourceProvider = context.read<SourceProvider>();
       _initialized = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        unawaited(
-          showPendingSettingNotices(context, appsProvider, appId: appId),
-        );
-      });
     }
   }
 
@@ -192,12 +186,6 @@ class _AppPageState extends State<AppPage> {
         _pendingAppIdChange = false;
         setState(() {});
       }
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        unawaited(
-          showPendingSettingNotices(context, appsProvider, appId: appId),
-        );
-      });
     }
   }
 
@@ -834,11 +822,43 @@ class _AppPageState extends State<AppPage> {
     return label;
   }
 
+  Future<void> _setAutoDisabledSetting(String setting, bool enable) async {
+    final aim = appsProvider.apps[appId];
+    if (aim == null) return;
+    try {
+      final settings = Map<String, dynamic>.from(aim.app.additionalSettings);
+      if (enable) {
+        settings[setting] = true;
+      }
+      removeAutoDisabledSettingNotice(settings, setting);
+      await appsProvider.saveApps(
+        [aim.app.copyWith(additionalSettings: settings)],
+        attemptToCorrectInstallStatus: false,
+        reuseInstalledInfo: true,
+      );
+      if (!enable || !mounted) return;
+      await refreshAppMetadata(
+        context,
+        appId: appId,
+        resetVersion: setting == versionDetectionSetting,
+        onBusyChanged: (busy) {
+          updating = busy;
+          if (mounted) setState(() {});
+        },
+      );
+    } catch (e) {
+      if (mounted) showError(e, context);
+    }
+  }
+
   List<Widget> _buildVersionInfoSections(AppInMemory? app) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final trackOnly = app?.app.settings.getBool('trackOnly') == true;
     final pseudo = app?.app != null && isVersionPseudo(app!.app);
+    final activeNotices = app?.app == null
+        ? const <String, String>{}
+        : activeAutoDisabledSettingNotices(app!.app);
     final apkCount = app?.app.apkUrls.length ?? 0;
     final changeLogFn = app != null ? getChangeLogFn(context, app.app) : null;
     final appData = app?.app;
@@ -860,7 +880,17 @@ class _AppPageState extends State<AppPage> {
         false,
         children: [
           if (trackOnly) _detailNote(tr('xIsTrackOnly', args: [tr('app')])),
-          if (pseudo) _detailNote(tr('pseudoVersionInUse')),
+          if (pseudo &&
+              !activeNotices.containsKey(extractVersionFromApkSetting))
+            _detailNote(tr('pseudoVersionInUse')),
+          if (app?.app != null)
+            AutoDisabledSettingNotice(
+              app: app!.app,
+              onTurnOn: (setting) =>
+                  unawaited(_setAutoDisabledSetting(setting, true)),
+              onKeepOff: (setting) =>
+                  unawaited(_setAutoDisabledSetting(setting, false)),
+            ),
           Text(
             _installedVersionLabel(app?.app),
             style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.bold),

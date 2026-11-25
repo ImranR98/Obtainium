@@ -71,6 +71,54 @@ void main() {
     );
   });
 
+  group('active auto-disabled notices', () {
+    App appWithNotice({
+      bool extractEnabled = true,
+      bool releaseDateAsVersion = false,
+      bool versionDetection = true,
+    }) {
+      final settings = <String, dynamic>{
+        extractVersionFromApkSetting: extractEnabled,
+        'releaseDateAsVersion': releaseDateAsVersion,
+        versionDetectionSetting: versionDetection,
+      };
+      addAutoDisabledSettingNotice(
+        settings,
+        extractVersionFromApkSetting,
+        'rangeUnsupported',
+      );
+      addAutoDisabledSettingNotice(
+        settings,
+        versionDetectionSetting,
+        versionFormatMismatchReason,
+      );
+      return appWithSettings(settings);
+    }
+
+    test('hides notices for enabled settings', () {
+      expect(activeAutoDisabledSettingNotices(appWithNotice()), isEmpty);
+    });
+
+    test('shows notices for disabled settings', () {
+      final notices = activeAutoDisabledSettingNotices(
+        appWithNotice(extractEnabled: false, versionDetection: false),
+      );
+      expect(notices[extractVersionFromApkSetting], 'rangeUnsupported');
+      expect(notices[versionDetectionSetting], versionFormatMismatchReason);
+    });
+
+    test('hides version notices when release date is the version', () {
+      final notices = activeAutoDisabledSettingNotices(
+        appWithNotice(
+          extractEnabled: false,
+          releaseDateAsVersion: true,
+          versionDetection: false,
+        ),
+      );
+      expect(notices, isEmpty);
+    });
+  });
+
   group('isVersionPseudo', () {
     test('treats track-only and release-date versions as pseudo', () {
       expect(isVersionPseudo(appWithSettings({'trackOnly': true})), isTrue);

@@ -798,45 +798,6 @@ class AppsProvider with ChangeNotifier {
   bool _needsBgReload = false;
   StreamSubscription<void>? _eventSubscription;
 
-  List<AppSettingNotice> _pendingSettingNotices = const [];
-  int _settingNoticesRevision = 0;
-
-  List<AppSettingNotice> get pendingSettingNotices =>
-      List.unmodifiable(_pendingSettingNotices);
-
-  int get settingNoticesRevision => _settingNoticesRevision;
-
-  void refreshSettingNotices() {
-    final next = <AppSettingNotice>[];
-    for (final entry in apps.entries) {
-      final app = entry.value.app;
-      final notices = autoDisabledSettingNotices(app.additionalSettings);
-      for (final notice in notices.entries) {
-        if (notice.key == versionDetectionSetting) {
-          if (app.settings.getBool(versionDetectionSetting)) continue;
-        } else if (notice.key == extractVersionFromApkSetting) {
-          if (apkVersionExtractionEnabled(app.settings)) continue;
-        } else {
-          continue;
-        }
-        next.add(
-          AppSettingNotice(
-            appId: app.id,
-            setting: notice.key,
-            reason: notice.value,
-          ),
-        );
-      }
-    }
-    next.sort((a, b) => a.signature.compareTo(b.signature));
-    final current = _pendingSettingNotices.map((e) => e.signature).join('\n');
-    final updated = next.map((e) => e.signature).join('\n');
-    if (current != updated) {
-      _pendingSettingNotices = next;
-      _settingNoticesRevision++;
-    }
-  }
-
   // Variables to keep track of the app foreground status (installs can't run in the background)
   bool isForeground = true;
   bool _isBg = false;

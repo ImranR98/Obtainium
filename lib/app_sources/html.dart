@@ -639,10 +639,12 @@ class HTML extends AppSource {
         rel,
         forAPKDownload: true,
       );
-      final extractionEnabled = apkVersionExtractionEnabled(
-        TypedSettings(additionalSettings),
-      );
-      if (extractionEnabled) {
+      final releaseDateAsVersion =
+          additionalSettings['releaseDateAsVersion'] == true;
+      final extractionEnabled =
+          !releaseDateAsVersion &&
+          apkVersionExtractionEnabled(TypedSettings(additionalSettings));
+      if (releaseDateAsVersion || extractionEnabled) {
         removeAutoDisabledSettingNotice(
           additionalSettings,
           extractVersionFromApkSetting,

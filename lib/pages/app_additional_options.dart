@@ -1,7 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:obtainium/components/auto_disabled_setting_notice.dart';
 import 'package:obtainium/components/generated_form_renderer.dart';
-import 'package:obtainium/components/setting_changed_dialog.dart';
 import 'package:obtainium/components/ui_widgets.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/providers/apps_provider.dart';
@@ -77,6 +77,7 @@ Future<Map<String, dynamic>?> showAdditionalOptionsPage(
         child: _AdditionalOptionsPage(
           title: tr('additionalOptions'),
           items: items,
+          app: app,
           scrollToSection: scrollToSection,
           onValuesChanged: (v) => values = v,
         ),
@@ -104,8 +105,12 @@ Future<void> applyAdditionalOptionChanges(
   if (TypedSettings(savedValues).getBool(versionDetectionSetting)) {
     removeAutoDisabledSettingNotice(savedValues, versionDetectionSetting);
   }
-  if (apkVersionExtractionEnabled(TypedSettings(savedValues))) {
+  if (apkVersionExtractionEnabled(TypedSettings(savedValues)) ||
+      TypedSettings(savedValues).getBool('releaseDateAsVersion')) {
     removeAutoDisabledSettingNotice(savedValues, extractVersionFromApkSetting);
+  }
+  if (TypedSettings(savedValues).getBool('releaseDateAsVersion')) {
+    removeAutoDisabledSettingNotice(savedValues, versionDetectionSetting);
   }
   app.app = app.app.copyWith(additionalSettings: savedValues);
   if (source?.enforceTrackOnly == true) {
@@ -190,9 +195,6 @@ Future<void> refreshAppMetadata(
         await appsProvider.saveApps([updatedApp]);
       }
     }
-    if (context.mounted) {
-      await showPendingSettingNotices(context, appsProvider, appId: appId);
-    }
   } catch (err) {
     if (err is RepositoryRenamedError && context.mounted) {
       await appsProvider.updatePendingRepoRename(appId, err.newUrl);
@@ -208,12 +210,14 @@ class _AdditionalOptionsPage extends StatefulWidget {
   const _AdditionalOptionsPage({
     required this.title,
     required this.items,
+    required this.app,
     required this.onValuesChanged,
     this.scrollToSection,
   });
 
   final String title;
   final List<List<GeneratedFormItem>> items;
+  final AppInMemory? app;
   final ValueChanged<Map<String, dynamic>> onValuesChanged;
   final String? scrollToSection;
 
@@ -262,14 +266,22 @@ class _AdditionalOptionsPageState extends State<_AdditionalOptionsPage> {
                 16,
                 MediaQuery.of(context).padding.bottom,
               ),
-              child: TvInitialFocus(
-                child: GeneratedForm(
-                  tileMode: true,
-                  items: widget.items,
-                  onValueChanges: (v, valid, isBuilding) {
-                    widget.onValuesChanged(v);
-                  },
-                ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.app != null)
+                    AutoDisabledSettingNotice(app: widget.app!.app),
+                  TvInitialFocus(
+                    child: GeneratedForm(
+                      tileMode: true,
+                      items: widget.items,
+                      onValueChanges: (v, valid, isBuilding) {
+                        widget.onValuesChanged(v);
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

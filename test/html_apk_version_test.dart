@@ -229,6 +229,24 @@ void main() {
     expect(server.apkRequests, 0);
   });
 
+  test('skips APK extraction when release date is the version', () async {
+    final html = _PageHtml('<a href="${server.origin}/app.apk">Download</a>');
+    final appSettings = settings()
+      ..['releaseDateAsVersion'] = true
+      ..['defaultPseudoVersioningMethod'] = 'APKLinkHash';
+    final apkUrl = '${server.origin}/app.apk';
+
+    final details = await html.getLatestAPKDetails(
+      '${server.origin}/page.html',
+      appSettings,
+    );
+
+    expect(details.version, '${apkUrl.hashCode}');
+    expect(appSettings[extractVersionFromApkSetting], true);
+    expect(autoDisabledSettingNotices(appSettings), isEmpty);
+    expect(server.apkRequests, 0);
+  });
+
   test('does not attempt APK extraction when the toggle is off', () async {
     final html = _PageHtml('<a href="${server.origin}/app.apk">Download</a>');
     final appSettings = settings(extractFromApk: false);

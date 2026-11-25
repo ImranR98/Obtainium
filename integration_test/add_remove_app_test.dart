@@ -88,18 +88,6 @@ void main() {
       reason: 'downloaded APK',
     );
 
-    // The local e2e server ignores Range, so the new APK manifest extraction
-    // may have been auto-disabled and reported in a dialog.
-    for (var i = 0; i < 10; i++) {
-      final notice = find.text('Setting changed automatically');
-      if (notice.evaluate().isNotEmpty) {
-        await tester.tap(find.text('Okay').last);
-        await pumpFor(tester, const Duration(seconds: 1));
-        break;
-      }
-      await tester.pump(const Duration(milliseconds: 200));
-    }
-
     // Remove it from the list via the detail page's delete action.
     await tester.tap(find.byIcon(Icons.delete_outline));
     await pumpUntil(tester, find.text('Continue'));

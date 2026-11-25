@@ -452,9 +452,14 @@ the dropdown remains strictly for pseudo-versioning fallbacks.
 - `_latestVersionIsPseudo` records whether the last check produced a real or
   pseudo version. `isVersionPseudo` prefers it so the UI does not show the
   pseudo-version note when the APK version was actually used.
-- Pending auto-disable notices are exposed by `AppsProvider.pendingSettingNotices`
-  and shown by `showPendingSettingNotices` on the home and app-detail pages.
-  The same mechanism reports OS version detection being auto-disabled.
+- Auto-disabled settings are stored in `_autoDisabledSettingNotices` and shown
+  persistently as inline status rows in the app detail and additional-options
+  pages. The same component reports APK extraction and OS version detection
+  being auto-disabled; app-list rows get a small info icon. Users can retry the
+  setting or keep it off without a modal dialog.
+- APK extraction is skipped entirely when `releaseDateAsVersion` is enabled, so
+  the toggle is not auto-disabled or reported for a version source the user
+  intentionally overrode.
 - Unit tests use in-memory APK fixtures (`test/support/apk_fixtures.dart`) and
   a local Range-capable server. The existing Python E2E server ignores Range,
   so device tests must use an in-test Dart `HttpServer` (as

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:obtainium/components/app_list_tile.dart';
 import 'package:obtainium/providers/apps_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
 
@@ -151,15 +152,26 @@ void main() {
     expect(autoDisabledSettingNotices(app.additionalSettings), isNotEmpty);
     final appsProvider = readProvider<AppsProvider>();
     await appsProvider.saveApps([app], onlyIfExists: false);
-    expect(appsProvider.pendingSettingNotices, isNotEmpty);
     expect(
-      appsProvider.pendingSettingNotices.any((n) => n.appId == app.id),
-      isTrue,
+      activeAutoDisabledSettingNotices(appsProvider.apps[app.id]!.app),
+      isNotEmpty,
     );
-    await pumpUntil(tester, find.text('Setting changed automatically'));
-    await tester.tap(find.text('Okay').last);
+
+    await pumpUntil(tester, find.byType(AppListTile));
+    await tester.tap(find.byType(AppListTile).first);
+    await pumpUntil(
+      tester,
+      find.textContaining('APK version reading was turned off'),
+    );
+    expect(find.text('A pseudo-version is in use'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Keep off'));
+    await tester.tap(find.text('Keep off'));
     await pumpFor(tester, const Duration(seconds: 1));
-    expect(appsProvider.pendingSettingNotices, isEmpty);
+    expect(
+      activeAutoDisabledSettingNotices(appsProvider.apps[app.id]!.app),
+      isEmpty,
+    );
 
     await noRangeServer.close();
     restoreErrorWidgetBuilder();
