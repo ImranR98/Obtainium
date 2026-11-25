@@ -36,7 +36,11 @@ bool updateShown(
     installedVersion: installed,
     latestVersion: latest,
     preferredApkIndex: 0,
-    additionalSettings: {'versionDetection': versionDetection},
+    additionalSettings: {
+      installedVersionMatchSetting: versionDetection
+          ? InstalledVersionMatch.name.name
+          : InstalledVersionMatch.off.name,
+    },
   );
   return isAppUpdateable(app, SettingsProvider());
 }

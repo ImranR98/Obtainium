@@ -124,8 +124,7 @@ void main() {
   Map<String, dynamic> settings({bool extractFromApk = true}) => {
     'allowInsecure': true,
     'defaultPseudoVersioningMethod': 'partialAPKHash',
-    'versionDetection': true,
-    'useVersionCodeAsOSVersion': false,
+    installedVersionMatchSetting: InstalledVersionMatch.name.name,
     'extractVersionFromApk': extractFromApk,
   };
 

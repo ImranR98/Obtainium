@@ -364,7 +364,7 @@ class AddAppPageState extends State<AddAppPage> {
         }
         if (!addedWithoutCheck &&
             (app.settings.getBool('trackOnly') ||
-                !app.settings.getBool('versionDetection'))) {
+                !installedVersionMatchingEnabled(app.settings))) {
           app = app.copyWith(installedVersion: app.latestVersion);
         }
         app = app.copyWith(categories: pickedCategories);

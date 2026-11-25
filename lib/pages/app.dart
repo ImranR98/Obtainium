@@ -828,7 +828,11 @@ class _AppPageState extends State<AppPage> {
     try {
       final settings = Map<String, dynamic>.from(aim.app.additionalSettings);
       if (enable) {
-        settings[setting] = true;
+        if (setting == versionDetectionSetting) {
+          setInstalledVersionMatch(settings, InstalledVersionMatch.name);
+        } else {
+          settings[setting] = true;
+        }
       }
       removeAutoDisabledSettingNotice(settings, setting);
       await appsProvider.saveApps(
@@ -1305,7 +1309,8 @@ class _AppPageState extends State<AppPage> {
     final trackOnly = app?.app.settings.getBool('trackOnly') == true;
 
     final bool isVersionDetectionStandard =
-        app?.app.settings.getBool('versionDetection') == true;
+        app?.app.settings != null &&
+        installedVersionMatchingEnabled(app!.app.settings);
 
     final certs = app != null && app.certificateHashes.isNotEmpty;
     final hasAssets =

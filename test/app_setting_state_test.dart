@@ -37,6 +37,48 @@ void main() {
     });
   });
 
+  group('installed version matching', () {
+    test('defaults to version name and reads legacy settings', () {
+      expect(
+        installedVersionMatchOf(const TypedSettings({})),
+        InstalledVersionMatch.name,
+      );
+      expect(
+        installedVersionMatchOf(
+          const TypedSettings({versionDetectionSetting: false}),
+        ),
+        InstalledVersionMatch.off,
+      );
+      expect(
+        installedVersionMatchOf(
+          const TypedSettings({useVersionCodeAsOSVersionSetting: true}),
+        ),
+        InstalledVersionMatch.code,
+      );
+    });
+
+    test('prefers the new setting over legacy values', () {
+      expect(
+        installedVersionMatchOf(
+          const TypedSettings({
+            installedVersionMatchSetting: 'code',
+            versionDetectionSetting: false,
+          }),
+        ),
+        InstalledVersionMatch.code,
+      );
+    });
+
+    test('writing a match keeps legacy keys in sync', () {
+      final settings = <String, dynamic>{};
+      setInstalledVersionMatch(settings, InstalledVersionMatch.off);
+
+      expect(settings[installedVersionMatchSetting], 'off');
+      expect(settings[versionDetectionSetting], false);
+      expect(settings[useVersionCodeAsOSVersionSetting], false);
+    });
+  });
+
   group('auto-disabled setting notices', () {
     test('adds, reads, and removes a notice', () {
       final settings = <String, dynamic>{};

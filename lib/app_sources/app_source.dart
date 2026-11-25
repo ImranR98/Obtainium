@@ -246,9 +246,16 @@ abstract class AppSource {
   /// fetch shared data once (e.g. APKMirror's batched API lookup).
   Future<void> prefetchUpdateInfo(List<App> apps) async {}
 
-  /// Per-source additional form items (e.g. GitHub's sort method, HTML's version regex).
+  /// Per-source additional form items (e.g. GitHub's sort method, HTML's
+  /// version regex).
   List<List<GeneratedFormItem>>
   get additionalSourceAppSpecificSettingFormItems => [];
+
+  /// Source-specific choices for where the version comes from.
+  List<List<GeneratedFormItem>> get additionalVersionSourceFormItems => [];
+
+  /// Source-specific fallback choices used when no real version is found.
+  List<List<GeneratedFormItem>> get additionalVersionFallbackFormItems => [];
 
   static List<GeneratedFormItem> get fallbackToOlderReleasesFormItem => [
     GeneratedFormSwitch(
@@ -258,12 +265,11 @@ abstract class AppSource {
     ),
   ];
 
-  /// Some additional data may be needed for Apps regardless of Source
-  List<List<GeneratedFormItem>> get _versionAppSettingFormItems => [
+  List<List<GeneratedFormItem>> get _versionSourceAppSettingFormItems => [
     [
       GeneratedFormTextField(
         'versionExtractionRegEx',
-        label: tr('trimVersionString'),
+        label: tr('versionExtractionRegEx'),
         required: false,
         additionalValidators: [(value) => regExValidator(value)],
       ),
@@ -271,23 +277,35 @@ abstract class AppSource {
     [
       GeneratedFormTextField(
         'matchGroupToUse',
-        label: tr('matchGroupToUseForX', args: [tr('trimVersionString')]),
+        label: tr('matchGroupToUse'),
         required: false,
         hint: '\$0',
       ),
     ],
+  ];
+
+  List<List<GeneratedFormItem>> get _versionMatchingAppSettingFormItems => [
     [
-      GeneratedFormSwitch(
-        'versionDetection',
-        label: tr('versionDetectionExplanation'),
-        value: true,
-      ),
-    ],
-    [
-      GeneratedFormSwitch(
-        'useVersionCodeAsOSVersion',
-        label: tr('useVersionCodeAsOSVersion'),
-        value: false,
+      GeneratedFormDropdown(
+        installedVersionMatchSetting,
+        [
+          MapEntry(
+            InstalledVersionMatch.name.name,
+            tr('installedVersionMatchName'),
+          ),
+          MapEntry(
+            InstalledVersionMatch.code.name,
+            tr('installedVersionMatchCode'),
+          ),
+          MapEntry(
+            InstalledVersionMatch.off.name,
+            tr('installedVersionMatchOff'),
+          ),
+        ],
+        label: tr('installedVersionMatch'),
+        subtitle: 'installedVersionMatchSubtitle',
+        value: InstalledVersionMatch.name.name,
+        required: false,
       ),
     ],
   ];
@@ -427,25 +445,26 @@ abstract class AppSource {
   /// the shared source-owned form items. Rebuilt on every access so that labels
   /// pick up the current locale via tr().
   List<List<GeneratedFormItem>> get combinedAppSpecificSettingFormItems {
-    var versionItems = cloneFormItems(_versionAppSettingFormItems);
-
-    final versionDetectionIdx = versionItems.indexWhere(
-      (row) => row.any((item) => item.key == 'versionDetection'),
+    final versionSourceItems = _filterExcludedKeys(
+      cloneFormItems(_versionSourceAppSettingFormItems),
     );
-    if (showReleaseDateAsVersionToggle &&
-        versionDetectionIdx >= 0 &&
-        !versionItems.any(
-          (row) => row.any((item) => item.key == 'releaseDateAsVersion'),
-        )) {
-      versionItems.insert(versionDetectionIdx + 1, [
+    if (showReleaseDateAsVersionToggle) {
+      versionSourceItems.insert(0, [
         GeneratedFormSwitch(
           'releaseDateAsVersion',
           label: '${tr('releaseDateAsVersion')} (${tr('pseudoVersion')})',
+          subtitle: 'releaseDateAsVersionSubtitle',
           value: false,
         ),
       ]);
     }
-    versionItems = _filterExcludedKeys(versionItems);
+    versionSourceItems.addAll(cloneFormItems(additionalVersionSourceFormItems));
+    final versionFallbackItems = cloneFormItems(
+      additionalVersionFallbackFormItems,
+    );
+    final versionMatchingItems = _filterExcludedKeys(
+      cloneFormItems(_versionMatchingAppSettingFormItems),
+    );
 
     final apkItems = _filterExcludedKeys(
       cloneFormItems(_apkAppSettingFormItems),
@@ -505,23 +524,59 @@ abstract class AppSource {
     );
 
     if (versionDetectionDisallowed) {
-      for (var item in versionItems.expand((row) => row)) {
-        if (item.key == 'versionDetection' ||
-            item.key == 'useVersionCodeAsOSVersion') {
-          (item as GeneratedFormSwitch).disabled = true;
-          item.value = false;
+      for (final item in versionMatchingItems.expand((row) => row)) {
+        if (item is GeneratedFormDropdown &&
+            item.key == installedVersionMatchSetting) {
+          item.disabled = true;
+          item.value = InstalledVersionMatch.off.name;
         }
       }
     }
+
+    final hasVersionSection =
+        versionSourceItems.isNotEmpty ||
+        versionFallbackItems.isNotEmpty ||
+        versionMatchingItems.isNotEmpty;
 
     return [
       // Clone so callers (e.g. the add-app form pre-filling default values)
       // can't mutate the source-owned items. Sources are now cached/shared, so
       // an in-place edit here would otherwise leak across apps.
       ...cloneFormItems(additionalSourceAppSpecificSettingFormItems),
-      if (versionItems.isNotEmpty) ...[
-        [GeneratedFormHeader(label: tr('sectionVersionDetection'))],
-        ...versionItems,
+      if (hasVersionSection) ...[
+        [
+          GeneratedFormHeader(
+            label: tr('sectionVersion'),
+            description: tr('sectionVersionDescription'),
+          ),
+        ],
+        if (versionSourceItems.isNotEmpty) ...[
+          [
+            GeneratedFormHeader(
+              label: tr('sectionVersionSource'),
+              subheader: true,
+            ),
+          ],
+          ...versionSourceItems,
+        ],
+        if (versionFallbackItems.isNotEmpty) ...[
+          [
+            GeneratedFormHeader(
+              label: tr('sectionVersionFallback'),
+              subheader: true,
+            ),
+          ],
+          ...versionFallbackItems,
+        ],
+        if (versionMatchingItems.isNotEmpty) ...[
+          [
+            GeneratedFormHeader(
+              label: tr('sectionInstalledVersionMatching'),
+              subheader: true,
+            ),
+          ],
+          ...versionMatchingItems,
+        ],
       ],
       if (apkItems.isNotEmpty) ...[
         [GeneratedFormHeader(label: tr('sectionApkSelection'))],

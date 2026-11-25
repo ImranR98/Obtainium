@@ -18,8 +18,6 @@ class DirectAPKLink extends AppSource {
     excludeCommonSettingKeys = [
       'versionExtractionRegEx',
       'matchGroupToUse',
-      'versionDetection',
-      'useVersionCodeAsOSVersion',
       'apkFilterRegEx',
       'autoApkFilterByArch',
     ];
@@ -33,11 +31,24 @@ class DirectAPKLink extends AppSource {
       (element) =>
           element.where((element) => element.key == 'requestHeader').isNotEmpty,
     ),
-    [GeneratedFormHeader(label: tr('sectionVersionOptions'))],
+    [GeneratedFormHeader(label: tr('sectionZipOptions'))],
+    [
+      GeneratedFormTextField(
+        'zippedApkFilterRegEx',
+        label: tr('zippedApkFilterRegEx'),
+        required: false,
+        additionalValidators: [(value) => regExValidator(value)],
+      ),
+    ],
+  ];
+
+  @override
+  List<List<GeneratedFormItem>> get additionalVersionFallbackFormItems => [
     [
       GeneratedFormSwitch(
         extractVersionFromApkSetting,
         label: tr('extractVersionFromApk'),
+        subtitle: 'extractVersionFromApkSubtitle',
         value: true,
       ),
     ],
@@ -49,16 +60,9 @@ class DirectAPKLink extends AppSource {
           const MapEntry('ETag', 'ETag'),
         ],
         label: tr('defaultPseudoVersioningMethod'),
+        subtitle: 'defaultPseudoVersioningMethodSubtitle',
         value: 'partialAPKHash',
-      ),
-    ],
-    [GeneratedFormHeader(label: tr('sectionZipOptions'))],
-    [
-      GeneratedFormTextField(
-        'zippedApkFilterRegEx',
-        label: tr('zippedApkFilterRegEx'),
         required: false,
-        additionalValidators: [(value) => regExValidator(value)],
       ),
     ],
   ];
@@ -117,7 +121,10 @@ class DirectAPKLink extends AppSource {
         }
       }
       additionalSettingsNew['directAPKLink'] = true;
-      additionalSettingsNew['versionDetection'] = false;
+      setInstalledVersionMatch(
+        additionalSettingsNew,
+        InstalledVersionMatch.off,
+      );
       final details = await html.getLatestAPKDetails(
         standardUrl,
         additionalSettingsNew,
@@ -133,6 +140,7 @@ class DirectAPKLink extends AppSource {
           additionalSettings.remove(key);
         }
       }
+      setInstalledVersionMatch(additionalSettings, InstalledVersionMatch.off);
       return details;
     } catch (e) {
       rethrowOrWrapError(e);

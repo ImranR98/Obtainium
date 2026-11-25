@@ -403,9 +403,48 @@ bool isTempId(App app) {
 const String extractVersionFromApkSetting = 'extractVersionFromApk';
 const String latestVersionIsPseudoSetting = '_latestVersionIsPseudo';
 const String autoDisabledSettingNoticesSetting = '_autoDisabledSettingNotices';
+const String installedVersionMatchSetting = 'installedVersionMatch';
 
 const String versionDetectionSetting = 'versionDetection';
+const String useVersionCodeAsOSVersionSetting = 'useVersionCodeAsOSVersion';
 const String versionFormatMismatchReason = 'versionFormatMismatch';
+
+enum InstalledVersionMatch { name, code, off }
+
+InstalledVersionMatch installedVersionMatchOf(TypedSettings settings) {
+  final raw = settings.getStringOrNull(installedVersionMatchSetting);
+  switch (raw) {
+    case 'code':
+      return InstalledVersionMatch.code;
+    case 'off':
+      return InstalledVersionMatch.off;
+    case 'name':
+      return InstalledVersionMatch.name;
+  }
+  if (!settings.getBool(versionDetectionSetting, defaultValue: true)) {
+    return InstalledVersionMatch.off;
+  }
+  if (settings.getBool(useVersionCodeAsOSVersionSetting)) {
+    return InstalledVersionMatch.code;
+  }
+  return InstalledVersionMatch.name;
+}
+
+bool installedVersionMatchingEnabled(TypedSettings settings) =>
+    installedVersionMatchOf(settings) != InstalledVersionMatch.off;
+
+bool usesVersionCodeAsInstalledVersion(TypedSettings settings) =>
+    installedVersionMatchOf(settings) == InstalledVersionMatch.code;
+
+void setInstalledVersionMatch(
+  Map<String, dynamic> settings,
+  InstalledVersionMatch match,
+) {
+  settings[installedVersionMatchSetting] = match.name;
+  settings[versionDetectionSetting] = match != InstalledVersionMatch.off;
+  settings[useVersionCodeAsOSVersionSetting] =
+      match == InstalledVersionMatch.code;
+}
 
 bool apkVersionExtractionEnabled(TypedSettings settings) =>
     settings.getBool(extractVersionFromApkSetting, defaultValue: true);
@@ -445,8 +484,8 @@ void removeAutoDisabledSettingNotice(
 }
 
 App autoDisableVersionDetection(App app) {
-  final settings = Map<String, dynamic>.from(app.additionalSettings)
-    ..[versionDetectionSetting] = false;
+  final settings = Map<String, dynamic>.from(app.additionalSettings);
+  setInstalledVersionMatch(settings, InstalledVersionMatch.off);
   addAutoDisabledSettingNotice(
     settings,
     versionDetectionSetting,
@@ -461,7 +500,7 @@ Map<String, String> activeAutoDisabledSettingNotices(App app) {
   final releaseDateAsVersion = app.settings.getBool('releaseDateAsVersion');
   for (final notice in notices.entries) {
     if (notice.key == versionDetectionSetting) {
-      if (!app.settings.getBool(versionDetectionSetting) &&
+      if (!installedVersionMatchingEnabled(app.settings) &&
           !app.settings.getBool('trackOnly') &&
           !releaseDateAsVersion) {
         active[notice.key] = notice.value;
@@ -484,5 +523,5 @@ bool isVersionPseudo(App app) {
   final persisted = persistedVersionIsPseudo(app.settings);
   if (persisted != null) return persisted;
   return app.installedVersion != null &&
-      !app.settings.getBool(versionDetectionSetting);
+      !installedVersionMatchingEnabled(app.settings);
 }

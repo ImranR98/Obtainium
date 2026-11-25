@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:obtainium/components/app_list_tile.dart';
 import 'package:obtainium/providers/apps_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
@@ -164,6 +165,14 @@ void main() {
       find.textContaining('APK version reading was turned off'),
     );
     expect(find.text('A pseudo-version is in use'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.edit).first);
+    await pumpUntil(tester, find.text('If no real version is found'));
+    expect(find.text('Installed version matching'), findsOneWidget);
+    expect(find.text('Read real version from APK'), findsOneWidget);
+    expect(find.text('Pseudo-version fallback'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back').last);
+    await pumpFor(tester, const Duration(seconds: 1));
 
     await tester.ensureVisible(find.text('Keep off'));
     await tester.tap(find.text('Keep off'));

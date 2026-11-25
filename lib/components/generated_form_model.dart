@@ -66,6 +66,8 @@ class GeneratedFormDropdown extends GeneratedFormItem {
   final List<MapEntry<String, String>>? opts;
   late bool required;
   final String? helpUrl;
+  final String? subtitle;
+  bool disabled;
 
   GeneratedFormDropdown(
     super.key,
@@ -74,6 +76,8 @@ class GeneratedFormDropdown extends GeneratedFormItem {
     String super.value = '',
     this.required = true,
     this.helpUrl,
+    this.subtitle,
+    this.disabled = false,
     List<String? Function(String? value)> super.additionalValidators = const [],
   });
 
@@ -91,6 +95,8 @@ class GeneratedFormDropdown extends GeneratedFormItem {
       value: value,
       required: required,
       helpUrl: helpUrl,
+      subtitle: subtitle,
+      disabled: disabled,
       additionalValidators: List.from(additionalValidators),
     );
   }
@@ -99,6 +105,7 @@ class GeneratedFormDropdown extends GeneratedFormItem {
 class GeneratedFormSwitch extends GeneratedFormItem {
   bool disabled;
   final List<String> mutuallyExclusiveWith;
+  final String? subtitle;
 
   GeneratedFormSwitch(
     super.key, {
@@ -106,6 +113,7 @@ class GeneratedFormSwitch extends GeneratedFormItem {
     bool super.value = false,
     this.disabled = false,
     this.mutuallyExclusiveWith = const [],
+    this.subtitle,
     List<String? Function(bool value)> super.additionalValidators = const [],
   });
 
@@ -124,6 +132,7 @@ class GeneratedFormSwitch extends GeneratedFormItem {
       value: value,
       disabled: disabled,
       mutuallyExclusiveWith: List.from(mutuallyExclusiveWith),
+      subtitle: subtitle,
       additionalValidators: List.from(additionalValidators),
     );
   }
@@ -211,14 +220,26 @@ class GeneratedFormSubForm extends GeneratedFormItem {
 /// scroll a form to the section (via [GlobalObjectKey]).
 class GeneratedFormHeader extends GeneratedFormItem {
   final String? id;
+  final String? description;
+  final bool subheader;
 
-  GeneratedFormHeader({this.id, required super.label}) : super('');
+  GeneratedFormHeader({
+    this.id,
+    required super.label,
+    this.description,
+    this.subheader = false,
+  }) : super('');
 
   @override
   dynamic ensureType(val) => val;
 
   @override
-  GeneratedFormHeader clone() => GeneratedFormHeader(id: id, label: label);
+  GeneratedFormHeader clone() => GeneratedFormHeader(
+    id: id,
+    label: label,
+    description: description,
+    subheader: subheader,
+  );
 }
 
 Map<String, dynamic> getDefaultValuesFromFormItems(

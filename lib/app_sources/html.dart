@@ -334,21 +334,6 @@ DateTime? extractHtmlReleaseDate(
 }
 
 class HTML extends AppSource {
-  @override
-  List<List<GeneratedFormItem>> get combinedAppSpecificSettingFormItems {
-    return super.combinedAppSpecificSettingFormItems.map((r) {
-      return r.map((e) {
-        if (e.key == 'versionExtractionRegEx') {
-          e.label = tr('versionExtractionRegEx');
-        }
-        if (e.key == 'matchGroupToUse') {
-          e.label = tr('matchGroupToUse');
-        }
-        return e;
-      }).toList();
-    }).toList();
-  }
-
   List<List<GeneratedFormItem>> get _finalStepFormitems => [
     [
       GeneratedFormTextField(
@@ -363,10 +348,41 @@ class HTML extends AppSource {
         ],
       ),
     ],
+  ];
+
+  @override
+  List<List<GeneratedFormItem>> get additionalVersionSourceFormItems => [
     [
       GeneratedFormSwitch(
         'versionExtractWholePage',
         label: tr('versionExtractWholePage'),
+        subtitle: 'versionExtractWholePageSubtitle',
+      ),
+    ],
+  ];
+
+  @override
+  List<List<GeneratedFormItem>> get additionalVersionFallbackFormItems => [
+    [
+      GeneratedFormSwitch(
+        extractVersionFromApkSetting,
+        label: tr('extractVersionFromApk'),
+        subtitle: 'extractVersionFromApkSubtitle',
+        value: true,
+      ),
+    ],
+    [
+      GeneratedFormDropdown(
+        'defaultPseudoVersioningMethod',
+        [
+          MapEntry('partialAPKHash', tr('partialAPKHash')),
+          MapEntry('APKLinkHash', tr('APKLinkHash')),
+          const MapEntry('ETag', 'ETag'),
+        ],
+        label: tr('defaultPseudoVersioningMethod'),
+        subtitle: 'defaultPseudoVersioningMethodSubtitle',
+        value: 'partialAPKHash',
+        required: false,
       ),
     ],
   ];
@@ -429,27 +445,6 @@ class HTML extends AppSource {
     ],
     _finalStepFormitems[0],
     ..._commonFormItems,
-    [GeneratedFormHeader(label: tr('sectionVersionOptions'))],
-    ..._finalStepFormitems.sublist(1),
-    [
-      GeneratedFormSwitch(
-        extractVersionFromApkSetting,
-        label: tr('extractVersionFromApk'),
-        value: true,
-      ),
-    ],
-    [
-      GeneratedFormDropdown(
-        'defaultPseudoVersioningMethod',
-        [
-          MapEntry('partialAPKHash', tr('partialAPKHash')),
-          MapEntry('APKLinkHash', tr('APKLinkHash')),
-          const MapEntry('ETag', 'ETag'),
-        ],
-        label: tr('defaultPseudoVersioningMethod'),
-        value: 'partialAPKHash',
-      ),
-    ],
     [GeneratedFormHeader(label: tr('releaseDate'))],
     [
       GeneratedFormTextField(
@@ -656,8 +651,9 @@ class HTML extends AppSource {
             rel,
             additionalSettings: requestSettings,
             headers: apkReqHeaders,
-            allowVersionCode:
-                requestSettings['useVersionCodeAsOSVersion'] == true,
+            allowVersionCode: usesVersionCodeAsInstalledVersion(
+              TypedSettings(requestSettings),
+            ),
           );
           additionalSettings[extractVersionFromApkSetting] = true;
         } on ApkVersionUnsupportedException catch (e) {

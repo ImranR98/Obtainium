@@ -102,7 +102,14 @@ Future<void> applyAdditionalOptionChanges(
   originalSettings.forEach((key, value) {
     savedValues.putIfAbsent(key, () => value);
   });
-  if (TypedSettings(savedValues).getBool(versionDetectionSetting)) {
+  final previousMatch = installedVersionMatchOf(
+    TypedSettings(originalSettings),
+  );
+  final currentMatch = installedVersionMatchOf(TypedSettings(savedValues));
+  final versionMatchingJustEnabled =
+      previousMatch == InstalledVersionMatch.off &&
+      currentMatch != InstalledVersionMatch.off;
+  if (currentMatch != InstalledVersionMatch.off) {
     removeAutoDisabledSettingNotice(savedValues, versionDetectionSetting);
   }
   if (apkVersionExtractionEnabled(TypedSettings(savedValues)) ||
@@ -112,6 +119,11 @@ Future<void> applyAdditionalOptionChanges(
   if (TypedSettings(savedValues).getBool('releaseDateAsVersion')) {
     removeAutoDisabledSettingNotice(savedValues, versionDetectionSetting);
   }
+  if (versionMatchingJustEnabled &&
+      TypedSettings(savedValues).getBool('releaseDateAsVersion')) {
+    savedValues['releaseDateAsVersion'] = false;
+  }
+  setInstalledVersionMatch(savedValues, currentMatch);
   app.app = app.app.copyWith(additionalSettings: savedValues);
   if (source?.enforceTrackOnly == true) {
     app.app = app.app.copyWith(
@@ -122,9 +134,6 @@ Future<void> applyAdditionalOptionChanges(
       showMessage(tr('appsFromSourceAreTrackOnly'), context);
     }
   }
-  final versionDetectionEnabled =
-      app.app.settings.getBool('versionDetection') &&
-      originalSettings['versionDetection'] != true;
   final releaseDateVersionEnabled =
       app.app.settings.getBool('releaseDateAsVersion') &&
       originalSettings['releaseDateAsVersion'] != true;
@@ -147,25 +156,19 @@ Future<void> applyAdditionalOptionChanges(
           app.installedInfo?.versionName ?? app.app.installedVersion,
     );
   }
-  if (versionDetectionEnabled) {
-    app.app = app.app.copyWith(
-      additionalSettings: Map<String, dynamic>.from(app.app.additionalSettings)
-        ..['versionDetection'] = true
-        ..['releaseDateAsVersion'] = false,
-    );
-  }
   await appsProvider.saveApps([app.app]);
   if (!context.mounted) return;
   await refreshAppMetadata(
     context,
     appId: app.app.id,
-    resetVersion: versionDetectionEnabled,
+    resetVersion: versionMatchingJustEnabled,
     onBusyChanged: onBusyChanged,
   );
 }
 
-/// Re-fetches an app's metadata, optionally resetting its version-detection
-/// state, and reports transient busy state through [onBusyChanged].
+/// Re-fetches an app's metadata, optionally resetting its installed version to
+/// the latest version, and reports transient busy state through
+/// [onBusyChanged].
 Future<void> refreshAppMetadata(
   BuildContext context, {
   required String appId,
@@ -182,17 +185,12 @@ Future<void> refreshAppMetadata(
           !autoDisabledSettingNotices(
             currentAim.app.additionalSettings,
           ).containsKey(versionDetectionSetting)) {
-        var updatedApp = currentAim.app.copyWith(
-          additionalSettings: Map<String, dynamic>.from(
-            currentAim.app.additionalSettings,
-          )..['versionDetection'] = true,
-        );
-        if (updatedApp.installedVersion != null) {
-          updatedApp = updatedApp.copyWith(
-            installedVersion: updatedApp.latestVersion,
+        if (currentAim.app.installedVersion != null) {
+          final updatedApp = currentAim.app.copyWith(
+            installedVersion: currentAim.app.latestVersion,
           );
+          await appsProvider.saveApps([updatedApp]);
         }
-        await appsProvider.saveApps([updatedApp]);
       }
     }
   } catch (err) {

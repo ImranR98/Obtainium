@@ -353,7 +353,9 @@ class FDroid extends AppSource {
       if (releaseChoices.isEmpty) {
         throw NoReleasesError();
       }
-      if (additionalSettings['useVersionCodeAsOSVersion'] == true) {
+      if (usesVersionCodeAsInstalledVersion(
+        TypedSettings(additionalSettings),
+      )) {
         version = releaseChoices.first['versionCode']?.toString() ?? version;
       }
       final List<String> apkUrls = releaseChoices

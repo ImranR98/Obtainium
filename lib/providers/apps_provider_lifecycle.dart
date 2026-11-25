@@ -219,7 +219,9 @@ extension AppsProviderLifecycle on AppsProvider {
   App? reconcileInstallStatus(App app, PackageInfo? installedInfo) {
     var modded = false;
     final trackOnly = app.settings.getBool('trackOnly');
-    final versionDetectionIsStandard = app.settings.getBool('versionDetection');
+    final versionDetectionIsStandard = installedVersionMatchingEnabled(
+      app.settings,
+    );
     final naiveStandardVersionDetection = _getNaiveStandardVersionDetection(
       app,
     );

@@ -171,11 +171,15 @@ class _GeneratedFormState extends State<GeneratedForm> {
     required String labelText,
     String? hintText,
     Widget? suffixIcon,
+    String? helperText,
+    int? helperMaxLines,
   }) {
     return InputDecoration(
       labelText: labelText,
       hintText: hintText,
       suffixIcon: suffixIcon,
+      helperText: helperText,
+      helperMaxLines: helperMaxLines,
       suffixIconConstraints: widget.tileMode
           ? const BoxConstraints(minWidth: 0, minHeight: 0)
           : null,
@@ -316,17 +320,21 @@ class _GeneratedFormState extends State<GeneratedForm> {
         decoration: _fieldDecoration(
           labelText: tr(formItem.label) + (formItem.required ? ' *' : ''),
           suffixIcon: _buildHelpSuffixIcon(formItem.helpUrl),
+          helperText: formItem.subtitle == null ? null : tr(formItem.subtitle!),
+          helperMaxLines: 2,
         ),
         initialValue: values[formItem.key],
         items: formItem.opts!.map((e2) {
           return DropdownMenuItem(value: e2.key, child: Text(tr(e2.value)));
         }).toList(),
-        onChanged: (value) {
-          setState(() {
-            values[formItem.key] = value ?? values[formItem.key];
-            notifyFormChange();
-          });
-        },
+        onChanged: formItem.disabled
+            ? null
+            : (value) {
+                setState(() {
+                  values[formItem.key] = value ?? values[formItem.key];
+                  notifyFormChange();
+                });
+              },
       ),
     );
   }
@@ -614,13 +622,58 @@ class _GeneratedFormState extends State<GeneratedForm> {
   }
 
   Widget _buildHeader(GeneratedFormHeader item) {
-    final header = SectionHeader(
-      tr(item.label),
-      padding: const EdgeInsets.only(
-        top: AppSpacings.xl,
-        bottom: AppSpacings.sm,
-      ),
-    );
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final Widget header;
+    if (item.subheader) {
+      header = Padding(
+        padding: const EdgeInsets.only(
+          top: AppSpacings.lg,
+          bottom: AppSpacings.xs,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              tr(item.label),
+              style: tt.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: cs.onSurfaceVariant,
+              ),
+            ),
+            if (item.description != null) ...[
+              const SizedBox(height: AppSpacings.xxs),
+              Text(
+                tr(item.description!),
+                style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+              ),
+            ],
+          ],
+        ),
+      );
+    } else {
+      header = Padding(
+        padding: const EdgeInsets.only(
+          top: AppSpacings.xl,
+          bottom: AppSpacings.sm,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(tr(item.label), style: sectionHeaderTextStyle(context)),
+            if (item.description != null) ...[
+              const SizedBox(height: AppSpacings.xs),
+              Text(
+                tr(item.description!),
+                style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
     return item.id == null
         ? header
         : KeyedSubtree(key: GlobalObjectKey(item.id!), child: header);
@@ -639,6 +692,7 @@ class _GeneratedFormState extends State<GeneratedForm> {
       return ToggleTile(
         label: tr(item.label),
         value: values[item.key] as bool,
+        subtitle: item.subtitle == null ? null : Text(tr(item.subtitle!)),
         noPadding: widget.noTilePadding,
         onChanged: item.disabled
             ? null

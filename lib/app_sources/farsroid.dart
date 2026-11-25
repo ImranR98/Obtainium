@@ -25,10 +25,15 @@ class Farsroid extends AppSource {
         value: true,
       ),
     ],
+  ];
+
+  @override
+  List<List<GeneratedFormItem>> get additionalVersionSourceFormItems => [
     [
       GeneratedFormSwitch(
         'releaseTitleAsVersion',
         label: tr('releaseTitleAsVersion'),
+        subtitle: 'releaseTitleAsVersionSubtitle',
         value: false,
       ),
     ],

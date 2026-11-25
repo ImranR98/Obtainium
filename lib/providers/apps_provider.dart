@@ -712,11 +712,11 @@ Future<PackageInfo?> getInstalledInfo(String? packageName) async {
 }
 
 /// The on-device version of [app], as either its version code or version name
-/// depending on the app's `useVersionCodeAsOSVersion` setting. Null when the
+/// depending on the app's installed-version matching choice. Null when the
 /// app is not installed.
 String? realInstalledVersionOf(App app, PackageInfo? installedInfo) {
   if (installedInfo == null) return null;
-  return app.settings.getBool('useVersionCodeAsOSVersion')
+  return usesVersionCodeAsInstalledVersion(app.settings)
       ? installedInfo.versionCode?.toString()
       : installedInfo.versionName;
 }

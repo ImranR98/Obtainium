@@ -81,6 +81,30 @@ void _migrateVersionDetectionFormat(Map<String, dynamic> additionalSettings) {
   }
 }
 
+/// Converts the old `versionDetection` / `useVersionCodeAsOSVersion` booleans
+/// to the single installed-version matching choice.
+void _migrateInstalledVersionMatch(
+  Map<String, dynamic> originalAdditionalSettings,
+  Map<String, dynamic> additionalSettings,
+) {
+  final existing = originalAdditionalSettings[installedVersionMatchSetting];
+  if (existing == InstalledVersionMatch.name.name ||
+      existing == InstalledVersionMatch.code.name ||
+      existing == InstalledVersionMatch.off.name) {
+    return;
+  }
+  final detection = additionalSettings[versionDetectionSetting];
+  final detectionOff = detection == false || detection == 'false';
+  final useCode =
+      additionalSettings[useVersionCodeAsOSVersionSetting] == true ||
+      additionalSettings[useVersionCodeAsOSVersionSetting] == 'true';
+  additionalSettings[installedVersionMatchSetting] = detectionOff
+      ? InstalledVersionMatch.off.name
+      : useCode
+      ? InstalledVersionMatch.code.name
+      : InstalledVersionMatch.name.name;
+}
+
 /// Converts legacy `supportFixedAPKURL` bool to `defaultPseudoVersioningMethod`.
 void _migratePseudoVersioningMethod(
   Map<String, dynamic> originalAdditionalSettings,
@@ -246,7 +270,7 @@ void _migrateHuaweiAppGallery(
       isPseudoVersion(json['installedVersion']) ||
       isPseudoVersion(json['latestVersion']);
   if (!hasLegacyState) return;
-  additionalSettings['versionDetection'] = true;
+  setInstalledVersionMatch(additionalSettings, InstalledVersionMatch.name);
   additionalSettings.remove('releaseDateAsVersion');
   if (isPseudoVersion(json['installedVersion'])) {
     json['installedVersion'] = null;
@@ -291,6 +315,10 @@ Map<String, dynamic> appJSONCompatibilityModifiers(Map<String, dynamic> json) {
 
   _migrateAdditionalDataToSettings(json, additionalSettings, formItems);
   _migrateVersionDetectionFormat(additionalSettings);
+  _migrateInstalledVersionMatch(originalAdditionalSettings, additionalSettings);
+  if (source.versionDetectionDisallowed) {
+    setInstalledVersionMatch(additionalSettings, InstalledVersionMatch.off);
+  }
   _migratePseudoVersioningMethod(
     originalAdditionalSettings,
     additionalSettings,

@@ -568,8 +568,9 @@ class FDroidRepo extends AppSource {
       if (selected.isEmpty) {
         throw NoReleasesError();
       }
-      final useVersionCode =
-          additionalSettings['useVersionCodeAsOSVersion'] == true;
+      final useVersionCode = usesVersionCodeAsInstalledVersion(
+        TypedSettings(additionalSettings),
+      );
       return APKDetails(
         useVersionCode
             ? selected.first.versionCode.toString()

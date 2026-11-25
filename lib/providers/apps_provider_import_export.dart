@@ -21,7 +21,7 @@ String? resolveImportedInstalledVersion(
 ) {
   if (deviceInstalledVersion != null) return deviceInstalledVersion;
   if (app.settings.getBool('trackOnly') ||
-      !app.settings.getBool('versionDetection')) {
+      !installedVersionMatchingEnabled(app.settings)) {
     return app.installedVersion;
   }
   return null;

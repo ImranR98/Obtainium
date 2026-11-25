@@ -442,8 +442,8 @@ the dropdown remains strictly for pseudo-versioning fallbacks.
   is supported through `ZstdDecoder`. ZIP64 and unusual layouts currently
   fall back rather than being guessed at.
 - A literal `versionName` is preferred. A missing or resource-referenced
-  `versionName` uses `versionCode` only when `useVersionCodeAsOSVersion` is on;
-  otherwise the method falls back to pseudo-versioning.
+  `versionName` uses `versionCode` only when installed version matching is set
+  to `Version code`; otherwise the method falls back to pseudo-versioning.
 - Deterministic failures (Range unsupported, unrecognized archive, compressed
   inner APK, no usable version) silently disable the switch for that app,
   record a `_autoDisabledSettingNotices` reason, and continue with the
@@ -454,9 +454,9 @@ the dropdown remains strictly for pseudo-versioning fallbacks.
   pseudo-version note when the APK version was actually used.
 - Auto-disabled settings are stored in `_autoDisabledSettingNotices` and shown
   persistently as inline status rows in the app detail and additional-options
-  pages. The same component reports APK extraction and OS version detection
-  being auto-disabled; app-list rows get a small info icon. Users can retry the
-  setting or keep it off without a modal dialog.
+  pages. The same component reports APK extraction and installed-version
+  matching being auto-disabled; app-list rows get a small info icon. Users can
+  retry the setting or keep it off without a modal dialog.
 - APK extraction is skipped entirely when `releaseDateAsVersion` is enabled, so
   the toggle is not auto-disabled or reported for a version source the user
   intentionally overrode.
@@ -602,9 +602,10 @@ them:
 - `GeneratedFormTextField` (with optional autocomplete, password, multi-line,
   validators, help URL/dialog)
 - `GeneratedFormSwitch` (bool; supports `disabled`)
-- `GeneratedFormDropdown` (`opts`, `disabledOptKeys`)
+- `GeneratedFormDropdown` (`opts`, `subtitle`, `disabled`)
 - `GeneratedFormSubForm` (nested repeatable groups, e.g. HTML intermediate links)
-- `GeneratedFormHeader` (non-input section label; an optional `id` lets callers
+- `GeneratedFormHeader` (non-input section label; `description` adds helper text,
+  `subheader` renders a lighter group label, and an optional `id` lets callers
   scroll a form to that section with `GlobalObjectKey`)
 
 It reports changes via `onValueChanges(values, valid, isBuilding)`. Each
@@ -614,8 +615,16 @@ pre-filled**, because sources are cached/shared and in-place mutation would leak
 apps. `tileMode: true` renders fields in the connected-tile settings aesthetic, with
 tile corners restarting after each header. `AppSource.combinedAppSpecificSettingFormItems`
 groups the per-app dialog (and add-app form) into sections: the source's own section(s),
-*Version detection*, *APK selection*, *Update options*, *App options*, and
+*Version*, *APK selection*, *Update options*, *App options*, and
 *Update health detection* (see the update-health section above).
+
+The *Version* section is assembled from the common source-version fields, the
+source's `additionalVersionSourceFormItems` (e.g. release title as version,
+whole-page regex), `additionalVersionFallbackFormItems` (APK manifest reading,
+pseudo-version fallback), and the installed-version matching dropdown. The
+separate `installedVersionMatch` setting (`name`, `code`, or `off`) replaces the
+old `versionDetection` / `useVersionCodeAsOSVersion` pair. Old saved apps are
+migrated on load, and the legacy keys are kept in sync for compatibility.
 
 ---
 
