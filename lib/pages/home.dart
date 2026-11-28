@@ -334,22 +334,54 @@ class _HomePageState extends State<HomePage> {
         }
       } else if (setting == 'background') {
         final enabled = uri.queryParameters['enabled'];
+        final bgGuardOnWiFiParam = uri.queryParameters['bgGuardOnWiFi'];
+        final bgGuardWhileChargingParam =
+            uri.queryParameters['bgGuardWhileCharging'];
         final wifiOnly = uri.queryParameters['wifiOnly'];
         final chargingOnly = uri.queryParameters['chargingOnly'];
         if (enabled != null) {
           settingsProvider.enableBackgroundUpdates = enabled == 'true';
         }
-        if (wifiOnly != null) {
-          // Preserve the old boolean mapping: true => checksOnly,
-          // false => checksAndUpdates (see settings_provider legacy import).
-          settingsProvider.bgGuardOnWiFi = wifiOnly == 'true'
-              ? BgGuardMode.checksOnly
-              : BgGuardMode.checksAndUpdates;
+
+        // bgGuardOnWiFi / bgGuardWhileCharging take BgGuardMode names.
+        // Legacy wifiOnly / chargingOnly booleans are still accepted;
+        // the new params take precedence when both are given.
+        BgGuardMode? parseBgGuardMode(String? value, String paramName) {
+          if (value == null) return null;
+          if (BgGuardMode.values.any((m) => m.name == value)) {
+            return BgGuardMode.values.byName(value);
+          }
+          AppLogger.warn('Ignoring unknown $paramName value: $value');
+          return null;
         }
-        if (chargingOnly != null) {
-          settingsProvider.bgGuardWhileCharging = chargingOnly == 'true'
-              ? BgGuardMode.checksOnly
-              : BgGuardMode.checksAndUpdates;
+
+        BgGuardMode? parseLegacyBgGuardBool(String? value, String paramName) {
+          if (value == null) return null;
+          if (value == 'true') return BgGuardMode.checksOnly;
+          if (value == 'false') return BgGuardMode.checksAndUpdates;
+          AppLogger.warn('Ignoring unknown $paramName value: $value');
+          return null;
+        }
+
+        final wifiMode =
+            parseBgGuardMode(bgGuardOnWiFiParam, 'bgGuardOnWiFi') ??
+            (bgGuardOnWiFiParam != null
+                ? null
+                : parseLegacyBgGuardBool(wifiOnly, 'wifiOnly'));
+        if (wifiMode != null) {
+          settingsProvider.bgGuardOnWiFi = wifiMode;
+        }
+
+        final chargingMode =
+            parseBgGuardMode(
+              bgGuardWhileChargingParam,
+              'bgGuardWhileCharging',
+            ) ??
+            (bgGuardWhileChargingParam != null
+                ? null
+                : parseLegacyBgGuardBool(chargingOnly, 'chargingOnly'));
+        if (chargingMode != null) {
+          settingsProvider.bgGuardWhileCharging = chargingMode;
         }
         if (mounted) {
           showMessage('${tr('settings')}: ${tr('ok')}', context);
