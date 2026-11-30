@@ -60,7 +60,6 @@
     "appSource": "App source",
     "appSourceURL": "App source URL",
     "appURLList": "App URL list",
-    "appVerifierInstructionToast": "Share to \"Verified Apps\", then return here when ready.",
     "appWithIdOrNameNotFound": "No app was found with that ID or name",
     "appearance": "Appearance",
     "apps": {
@@ -95,7 +94,6 @@
     "backgroundUpdateReqsExplanation": "Background updates may not be possible for all apps.",
     "badDownload": "The APK could not be parsed (incompatible or partial download)",
     "batteryOptimizationNote": "Note that background downloads may work more reliably if you switch to the \"foreground service\" in the Obtainium settings and/or disable battery optimization for Obtainium in your OS settings.",
-    "beforeNewInstallsShareToAppVerifier": "Share new apps with \"Verified Apps\" (if available)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "BG update checking found {} update - will notify user if needed",
         "other": "BG update checking found {} updates - will notify user if needed"
@@ -560,6 +558,10 @@
     "settings": "Settings",
     "share": "Share",
     "shareAppConfigLinks": "Share app configuration as HTML link",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Share selected app URLs",
     "shizukuBackend": "Privileged installer backend",
     "shizukuBackendAuto": "Automatic (prefer Shizuku)",

@@ -60,7 +60,6 @@
     "appSource": "Nguồn ứng dụng",
     "appSourceURL": "URL nguồn ứng dụng",
     "appURLList": "Danh sách URL ứng dụng",
-    "appVerifierInstructionToast": "Chia sẻ lên \"Verified Apps\", sau đó quay lại đây khi sẵn sàng.",
     "appWithIdOrNameNotFound": "Không tìm thấy ứng dụng nào có ID hoặc tên đó",
     "appearance": "Hiển thị",
     "apps": {
@@ -95,7 +94,6 @@
     "backgroundUpdateReqsExplanation": "Có thể không thực hiện được cập nhật trong nền cho tất cả ứng dụng.",
     "badDownload": "Không thể phân tích cú pháp APK (tải xuống một phần hoặc không tương thích)",
     "batteryOptimizationNote": "Lưu ý: tải xuống nền có thể hoạt động ổn định hơn nếu bạn tắt tối ưu pin của hệ điều hành cho Obtainium.",
-    "beforeNewInstallsShareToAppVerifier": "Chia sẻ ứng dụng mới với \"Verified Apps\" (nếu có)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "Đang kiểm tra bản cập nhật BG tìm thấy {} bản cập nhật - sẽ thông báo cho người dùng nếu cần",
         "other": "Đang kiểm tra bản cập nhật BG tìm thấy {} bản cập nhật - sẽ thông báo cho người dùng nếu cần"
@@ -560,6 +558,10 @@
     "settings": "Thiết đặt",
     "share": "Chia sẻ",
     "shareAppConfigLinks": "Chia sẻ cấu hình ứng dụng dưới dạng liên kết HTML",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Chia sẻ URL ứng dụng đã chọn",
     "shizukuBackend": "Privileged installer backend",
     "shizukuBackendAuto": "Automatic (prefer Shizuku)",

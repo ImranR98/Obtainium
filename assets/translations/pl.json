@@ -62,7 +62,6 @@
     "appSource": "Źródło aplikacji",
     "appSourceURL": "Adres URL źródła aplikacji",
     "appURLList": "Lista adresów URL aplikacji",
-    "appVerifierInstructionToast": "Udostępnij do \"Zweryfikowanych aplikacji\", a następnie wróć tutaj, gdy skończysz.",
     "appWithIdOrNameNotFound": "Nie znaleziono aplikacji o tej nazwie lub ID",
     "appearance": "Wygląd",
     "apps": {
@@ -99,7 +98,6 @@
     "backgroundUpdateReqsExplanation": "Aktualizacje w tle mogą nie być możliwe dla wszystkich aplikacji.",
     "badDownload": "Nie można przetworzyć pliku APK (niekompatybilny lub pobrany częściowo)",
     "batteryOptimizationNote": "Pobieranie w tle będzie działać stabilniej, jeśli włączysz usługę pierwszoplanową w ustawieniach Obtainium i/lub wyłączysz optymalizację baterii dla tej aplikacji w ustawieniach systemu.",
-    "beforeNewInstallsShareToAppVerifier": "Udostępniaj nowe aplikacje do \"Zweryfikowanych aplikacji\" (jeśli dostępne)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "Sprawdzanie w tle znalazło {} aktualizację - powiadomię, jeśli to konieczne",
         "few": "Sprawdzanie w tle znalazło {} aktualizacje - powiadomię, jeśli to konieczne",
@@ -580,6 +578,10 @@
     "settings": "Ustawienia",
     "share": "Udostępnij",
     "shareAppConfigLinks": "Udostępnij konfigurację aplikacji w formie linku",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Udostępnij adresy URL wybranych aplikacji",
     "shizukuBackend": "Privileged installer backend",
     "shizukuBackendAuto": "Automatic (prefer Shizuku)",

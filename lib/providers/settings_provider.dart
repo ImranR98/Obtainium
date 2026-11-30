@@ -63,6 +63,8 @@ enum ColourSchemeMode { standard, vibrant, expressive, materialYou }
 
 enum ActionBannerMode { all, updatesOnly, none }
 
+enum VerificationShareMode { verifiedApps, anyApp, none }
+
 /// How much vertical space each app row uses in the app list.
 enum AppListDensity { standard, compact, dense }
 
@@ -1068,13 +1070,34 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  bool get beforeNewInstallsShareToAppVerifier {
-    return _getBool('beforeNewInstallsShareToAppVerifier') ?? true;
+  VerificationShareMode get verificationShareMode {
+    final stored = _getString('verificationShareMode');
+    if (stored != null &&
+        VerificationShareMode.values.any((m) => m.name == stored)) {
+      return VerificationShareMode.values.byName(stored);
+    }
+    return _getBool('beforeNewInstallsShareToAppVerifier') == false
+        ? VerificationShareMode.none
+        : VerificationShareMode.verifiedApps;
   }
 
-  set beforeNewInstallsShareToAppVerifier(bool val) {
-    prefs?.setBool('beforeNewInstallsShareToAppVerifier', val);
+  set verificationShareMode(VerificationShareMode mode) {
+    prefs?.setString('verificationShareMode', mode.name);
     notifyListeners();
+  }
+
+  Future<void> defaultLegacyVerifierUsersToAnyApp({
+    required bool isFirstRun,
+    required Future<bool> Function() legacyVerifierInstalled,
+  }) async {
+    if (_getBool('legacyVerifierCheckDone') == true) return;
+    if (!isFirstRun &&
+        _getString('verificationShareMode') == null &&
+        _getBool('beforeNewInstallsShareToAppVerifier') != false &&
+        await legacyVerifierInstalled()) {
+      verificationShareMode = VerificationShareMode.anyApp;
+    }
+    await prefs?.setBool('legacyVerifierCheckDone', true);
   }
 
   /// Warn (and require confirmation) when a downloaded APK's signing

@@ -60,7 +60,6 @@
     "appSource": "Fonte do app",
     "appSourceURL": "URL da fonte do app",
     "appURLList": "Lista de URLs dos apps",
-    "appVerifierInstructionToast": "Compartilhe com o \"Verified Apps\", e volte aqui ao estar pronto.",
     "appWithIdOrNameNotFound": "Nenhum app foi encontrado com aquele ID ou nome",
     "appearance": "Aparência",
     "apps": {
@@ -95,7 +94,6 @@
     "backgroundUpdateReqsExplanation": "Atualizações em segundo plano podem não funcionar com todos os apps.",
     "badDownload": "O APK não pode ser interpretado (incompatível ou baixado parcialmente)",
     "batteryOptimizationNote": "Observe que os downloads em segundo plano podem funcionar de forma mais confiável se você desativar as otimizações de bateria do sistema operacional para o Obtainium.",
-    "beforeNewInstallsShareToAppVerifier": "Compartilhar apps novos com o \"Verified Apps\" (se disponível)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "A busca de atualizações em segundo plano encontrou {} atualização - notificará o usuário se necessário",
         "other": "A busca de atualizações em segundo plano encontrou {} atualizações - notificará o usuário se necessário"
@@ -560,6 +558,10 @@
     "settings": "Configurações",
     "share": "Compartilhar",
     "shareAppConfigLinks": "Compartilhar configuração do app como um link HTML",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Compartilhar as URLs dos apps selecionados",
     "shizukuBackend": "Privileged installer backend",
     "shizukuBackendAuto": "Automatic (prefer Shizuku)",

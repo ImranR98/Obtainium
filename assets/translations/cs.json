@@ -60,7 +60,6 @@
     "appSource": "Zdroj aplikace",
     "appSourceURL": "Zdrojová adresa URL aplikace",
     "appURLList": "Seznam adres aplikací",
-    "appVerifierInstructionToast": "Sdílejte do aplikace \"Verified Apps\" a po dokončení se sem vraťte.",
     "appWithIdOrNameNotFound": "Žádná aplikace s tímto ID nebo názvem nebyla nalezena",
     "appearance": "Vzhled",
     "apps": {
@@ -96,7 +95,6 @@
     "backgroundUpdateReqsExplanation": "Aktualizace na pozadí nemusí být možná pro všechny aplikace.",
     "badDownload": "APK nelze analyzovat (nekompatibilní nebo částečné stažení)",
     "batteryOptimizationNote": "Upozorňujeme, že stahování na pozadí může fungovat spolehlivěji, pokud v nastavení aplikace Obtainium přepnete na „službu v popředí“ a/nebo v nastavení operačního systému pro Obtainium vypnete optimalizaci baterie.",
-    "beforeNewInstallsShareToAppVerifier": "Sdílet nové aplikace s aplikací \"Verified Apps\" (pokud je k dispozici)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "Při kontrole aktualizací na pozadí nalezena {} aktualizace – v případě potřeby bude upozorněn uživatel",
         "few": "Při kontrole aktualizací na pozadí nalezeny {} aktualizace – v případě potřeby bude upozorněn uživatel",
@@ -567,6 +565,10 @@
     "settings": "Nastavení",
     "share": "Sdílet",
     "shareAppConfigLinks": "Sdílet konfiguraci aplikace jako odkaz HTML",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Sdílet adresy URL vybraných aplikací",
     "shizukuBackend": "Privileged installer backend",
     "shizukuBackendAuto": "Automatic (prefer Shizuku)",

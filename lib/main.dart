@@ -242,6 +242,14 @@ class _ObtainiumState extends State<Obtainium> {
     if (_firstRunHandled) return;
     _firstRunHandled = true;
     final isFirstRun = settings.checkAndFlipFirstRun();
+    unawaited(
+      settings.defaultLegacyVerifierUsersToAnyApp(
+        isFirstRun: isFirstRun,
+        legacyVerifierInstalled: () async =>
+            await getInstalledInfo('dev.soupslurpr.appverifier') != null ||
+            await getInstalledInfo('com.roundsalmon4.appverifier') != null,
+      ),
+    );
     if (isFirstRun) {
       AppLogger.info('This is the first ever run of Obtainium.');
       if (!settings.isTV) {

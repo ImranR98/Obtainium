@@ -60,7 +60,6 @@
     "appSource": "Appkälla",
     "appSourceURL": "URL till Appkälla",
     "appURLList": "App URL-lista",
-    "appVerifierInstructionToast": "Dela till \"Verified Apps\" och återvänd sedan hit när du är klar.",
     "appWithIdOrNameNotFound": "Ingen App funnen med det namnet eller ID",
     "appearance": "Utseende",
     "apps": {
@@ -95,7 +94,6 @@
     "backgroundUpdateReqsExplanation": "Bakgrundsuppdateringar är inte möjligt för alla appar.",
     "badDownload": "APK kunde inte analyseras (inkompatibel eller partiell nedladdning)",
     "batteryOptimizationNote": "Observera att nedladdningar i bakgrunden kan fungera mer tillförlitligt om du inaktiverar OS-batterioptimeringar för Obtainium.",
-    "beforeNewInstallsShareToAppVerifier": "Dela nya appar med \"Verified Apps\" (om tillgängligt)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "BG-uppdateringskontroll hittades {} uppdatering - kommer att meddela användaren om det behövs",
         "other": "BG-uppdateringskontroll hittades {} uppdateringar - kommer att meddela användaren om det behövs"
@@ -560,6 +558,10 @@
     "settings": "Inställningar",
     "share": "Dela",
     "shareAppConfigLinks": "Dela appkonfiguration som HTML-länk",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Dela Valda Appars URL:er",
     "shizukuBackend": "Privileged installer backend",
     "shizukuBackendAuto": "Automatic (prefer Shizuku)",

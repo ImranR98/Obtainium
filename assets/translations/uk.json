@@ -60,7 +60,6 @@
     "appSource": "Джерело застосунку",
     "appSourceURL": "URL-адреса джерела застосунку",
     "appURLList": "Список URL-адрес застосунків",
-    "appVerifierInstructionToast": "Надішліть на \"Verified Apps\", а потім поверніться сюди, коли будете готові.",
     "appWithIdOrNameNotFound": "Застосунок з таким ідентифікатором або назвою не знайдено",
     "appearance": "Вигляд",
     "apps": {
@@ -95,7 +94,6 @@
     "backgroundUpdateReqsExplanation": "Оновлення в фоновому режимі може бути неможливим для всіх застосунків.",
     "badDownload": "APK не вдалося розпарсити (несумісний або часткове завантаження)",
     "batteryOptimizationNote": "Зауважте, що фонові завантаження можуть працювати надійніше, якщо ви вимкнете оптимізацію батареї ОС для Obtainium.",
-    "beforeNewInstallsShareToAppVerifier": "Діліться новими додатками з \"Verified Apps\" (якщо доступно)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "Фонова перевірка оновлень знайшла {} оновлення - сповістити користувача, якщо це необхідно",
         "other": "Фонова перевірка оновлень знайшла {} оновлень - сповістити користувача, якщо це необхідно"
@@ -560,6 +558,10 @@
     "settings": "Налаштування",
     "share": "Поділитися",
     "shareAppConfigLinks": "Поділитися посиланнями на конфігурацію Застосунку як HTML",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Поділитися вибраними URL-адресами застосунків",
     "shizukuBackend": "Privileged installer backend",
     "shizukuBackendAuto": "Automatic (prefer Shizuku)",
