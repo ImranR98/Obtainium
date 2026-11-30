@@ -95,7 +95,6 @@
     "backgroundUpdateReqsExplanation": "Ažuriranja u pozadini možda neće raditi za sve aplikacije.",
     "badDownload": "APK ne može biti raščlanjen (nekomaptibilno ili delimično preuzimanje)",
     "batteryOptimizationNote": "Imajte na umu da pozadinska preuzimanja rade bolje ako se aplikacija izuzme iz optimizacije baterije.",
-    "beforeNewInstallsShareToAppVerifier": "Dijeli nove aplikacije sa \"Verified Apps\"-om (ako je dostupno)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "Provjera ažuriranja u pozadini je pronašla {} ažuriranje - korisnik će biti obavješten ako je to potrebno",
         "other": "Provjera ažuriranja u pozadini je pronašla {} ažuriranja - korisnik će biti obavješten ako je to potrebno"
@@ -560,6 +559,10 @@
     "settings": "Postavke",
     "share": "Podijeli",
     "shareAppConfigLinks": "Podijelite konfiguraciju aplikacije kao HTML vezu",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Podijeli odabrane URL-ove aplikacija",
     "shizukuBackend": "Privilegovan način za upravljanje instalacijom",
     "shizukuBackendAuto": "Automatski (radije „Shizuku”)",

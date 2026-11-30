@@ -95,7 +95,6 @@
     "backgroundUpdateReqsExplanation": "Fonaj ĝisdatigoj ne eblas por ĉiuj apoj.",
     "badDownload": "La APK ne povis esti analizita (neakordigebla aŭ nekompleta elŝuto)",
     "batteryOptimizationNote": "Note that background downloads may work more reliably if you switch to the \"foreground service\" in the Obtainium settings and/or disable battery optimization for Obtainium in your OS settings.",
-    "beforeNewInstallsShareToAppVerifier": "Diskonigi novajn aplikaĵojn kun \"Verified Apps\" (se havebla)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "La serĉo de fonaj ĝisdatigoj trovis {} ĝisdatigon - la uzanto estas sciigota se necesa",
         "other": "La serĉo de fonaj ĝisdatigoj trovis {} ĝisdatigojn - la uzanto estas sciigota se necesa"
@@ -560,6 +559,10 @@
     "settings": "Agordoj",
     "share": "Diskonigi",
     "shareAppConfigLinks": "Diskonigi la apo-agordojn kiel HTML ligilo",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Diskonigi la selektitajn apo-URLjn",
     "shizukuBackend": "Privileged installer backend",
     "shizukuBackendAuto": "Automatic (prefer Shizuku)",

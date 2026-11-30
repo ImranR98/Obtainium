@@ -98,7 +98,6 @@
     "backgroundUpdateReqsExplanation": "Фоновые обновления могут быть возможны не для всех приложений",
     "badDownload": "Не удалось обработать APK (несовместимая или неполная загрузка)",
     "batteryOptimizationNote": "Обратите внимание, что фоновая загрузка может работать более надёжно, если отключить оптимизацию батареи ОС для Obtainium.",
-    "beforeNewInstallsShareToAppVerifier": "Делиться новыми приложениями с «Verified Apps» (если доступно)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "При проверке в фоновом режиме было обнаружено {} обновления — пользователь будет уведомлен по необходимости",
         "other": "При проверке в фоновом режиме было обнаружено {} обновлений — пользователь будет уведомлен по необходимости"
@@ -572,6 +571,10 @@
     "settings": "Настройки",
     "share": "Поделиться",
     "shareAppConfigLinks": "Поделиться конфигурацией приложения в виде HTML-ссылки",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Поделиться URL-адресами выбранных приложений",
     "shizukuBackend": "Привилегированный установщик",
     "shizukuBackendAuto": "Автовыбор (предпочтение Shizuku)",

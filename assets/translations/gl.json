@@ -95,7 +95,6 @@
     "backgroundUpdateReqsExplanation": "Non todas as apps se poden actualizar en segundo plano.",
     "badDownload": "Non se puido procesar o APK (non compatible ou parcialmente descargado)",
     "batteryOptimizationNote": "Ten en conta que as descargas en segundo plano poderías realizarse de xeito máis fiable cambiando ao servizo en \"primeiro plano\" nos axustes de Obtainium e/ou desactivando a optimización da batería para Obtanium nos axustes do sistema.",
-    "beforeNewInstallsShareToAppVerifier": "Compartir novas apps con \"Verified Apps\" (se está dispoñible)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "A actualización en segundo plano atopou {} actualización - avisará a usuaria se fose preciso",
         "other": "A actualización en segundo plano atopou {} actualizacións - avisará á usuaria se fose preciso"
@@ -560,6 +559,10 @@
     "settings": "Axustes",
     "share": "Compartir",
     "shareAppConfigLinks": "Compartir a configuración da app como ligazón HTML",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Compartir o URL das apps seleccionadas",
     "shizukuBackend": "Privileged installer backend",
     "shizukuBackendAuto": "Automatic (prefer Shizuku)",

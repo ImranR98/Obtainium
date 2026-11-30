@@ -95,7 +95,6 @@
     "backgroundUpdateReqsExplanation": "সব অ্যাপের ক্ষেত্রে ব্যাকগ্রাউন্ড আপডেট সম্ভব নাও হতে পারে।",
     "badDownload": "APK-টি পার্স করা যায়নি (অসামঞ্জস্যপূর্ণ বা অসম্পূর্ণ ডাউনলোড)",
     "batteryOptimizationNote": "মনে রাখবেন, আপনি যদি Obtainium সেটিংসে \"ফোরগ্রাউন্ড সার্ভিস\"-এ পরিবর্তন করেন এবং/অথবা আপনার OS সেটিংসে Obtainium-এর জন্য ব্যাটারি অপ্টিমাইজেশন বন্ধ করেন, তবে ব্যাকগ্রাউন্ড ডাউনলোড আরও নির্ভরযোগ্যভাবে কাজ করতে পারে।",
-    "beforeNewInstallsShareToAppVerifier": "নতুন অ্যাপ ইনস্টল করার আগে \"Verified Apps\"-এ শেয়ার করুন (যদি থাকে)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "BG আপডেট অনুসন্ধানে {}টি আপডেট পাওয়া গেছে - প্রয়োজন হলে ব্যবহারকারীকে জানানো হবে",
         "other": "BG আপডেট অনুসন্ধানে {}টি আপডেট পাওয়া গেছে - প্রয়োজন হলে ব্যবহারকারীকে জানানো হবে"
@@ -560,6 +559,10 @@
     "settings": "সেটিংস",
     "share": "শেয়ার করুন",
     "shareAppConfigLinks": "অ্যাপ কনফিগারেশন HTML লিঙ্ক হিসেবে শেয়ার করুন",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "নির্বাচিত অ্যাপের URL-গুলো শেয়ার করুন",
     "shizukuBackend": "প্রিভিলেজড ইনস্টলার ব্যাকএন্ড",
     "shizukuBackendAuto": "স্বয়ংক্রিয় (Shizuku অগ্রাধিকার)",

@@ -95,7 +95,6 @@
     "backgroundUpdateReqsExplanation": "Bakgrundsuppdateringar är inte möjligt för alla appar.",
     "badDownload": "APK kunde inte analyseras (inkompatibel eller partiell nedladdning)",
     "batteryOptimizationNote": "Observera att nedladdningar i bakgrunden kan fungera mer tillförlitligt om du inaktiverar OS-batterioptimeringar för Obtainium.",
-    "beforeNewInstallsShareToAppVerifier": "Dela nya appar med \"Verified Apps\" (om tillgängligt)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "BG-uppdateringskontroll hittades {} uppdatering - kommer att meddela användaren om det behövs",
         "other": "BG-uppdateringskontroll hittades {} uppdateringar - kommer att meddela användaren om det behövs"
@@ -560,6 +559,10 @@
     "settings": "Inställningar",
     "share": "Dela",
     "shareAppConfigLinks": "Dela appkonfiguration som HTML-länk",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Dela Valda Appars URL:er",
     "shizukuBackend": "Privileged installer backend",
     "shizukuBackendAuto": "Automatic (prefer Shizuku)",

@@ -99,7 +99,6 @@
     "backgroundUpdateReqsExplanation": "Aktualizacje w tle mogą nie być możliwe dla wszystkich aplikacji.",
     "badDownload": "Nie można przetworzyć pliku APK (niekompatybilny lub pobrany częściowo)",
     "batteryOptimizationNote": "Pobieranie w tle będzie działać stabilniej, jeśli włączysz usługę pierwszoplanową w ustawieniach Obtainium i/lub wyłączysz optymalizację baterii dla tej aplikacji w ustawieniach systemu.",
-    "beforeNewInstallsShareToAppVerifier": "Udostępniaj nowe aplikacje do \"Zweryfikowanych aplikacji\" (jeśli dostępne)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "Sprawdzanie w tle znalazło {} aktualizację - powiadomię, jeśli to konieczne",
         "few": "Sprawdzanie w tle znalazło {} aktualizacje - powiadomię, jeśli to konieczne",
@@ -580,6 +579,10 @@
     "settings": "Ustawienia",
     "share": "Udostępnij",
     "shareAppConfigLinks": "Udostępnij konfigurację aplikacji w formie linku",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Udostępnij adresy URL wybranych aplikacji",
     "shizukuBackend": "Privileged installer backend",
     "shizukuBackendAuto": "Automatic (prefer Shizuku)",

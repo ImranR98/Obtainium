@@ -95,7 +95,6 @@
     "backgroundUpdateReqsExplanation": "Pembaruan latar belakang mungkin tidak dapat dilakukan untuk semua aplikasi.",
     "badDownload": "APK tidak dapat diurai (tidak kompatibel atau diunduh sebagian)",
     "batteryOptimizationNote": "Perhatikan bahwa unduhan latar belakang dapat bekerja lebih andal jika Anda menonaktifkan optimasi baterai OS untuk Obtainium.",
-    "beforeNewInstallsShareToAppVerifier": "Bagikan aplikasi baru dengan \"Verified Apps\" (jika tersedia)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "Pemeriksaan pembaruan latar belakang menemukan {} pembaruan - akan memberi tahu pengguna jika diperlukan",
         "other": "Pemeriksaan pembaruan latar belakang menemukan {} pembaruan - akan memberi tahu pengguna jika diperlukan"
@@ -560,6 +559,10 @@
     "settings": "Pengaturan",
     "share": "Bagikan",
     "shareAppConfigLinks": "Bagikan konfigurasi aplikasi sebagai tautan HTML",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Bagikan URL aplikasi terpilih",
     "shizukuBackend": "Privileged installer backend",
     "shizukuBackendAuto": "Automatic (prefer Shizuku)",

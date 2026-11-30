@@ -95,7 +95,6 @@
     "backgroundUpdateReqsExplanation": "Előfordulhat, hogy nem minden alkalmazásnál lehetséges a háttérbeli frissítés.",
     "badDownload": "Nem lehetett elemezni az APK-fájlt (inkompatibilitás vagy részleges letöltés miatt)",
     "batteryOptimizationNote": "Megjegyzés: A háttérfrissítések megbízhatóbban működhetnek, ha az Obtainium beállításaiban az „előtér-szolgáltatás” módot választja, és/vagy az operációs rendszer beállításaiban kikapcsolja az akkumulátor-optimalizálást az Obtainium számára.",
-    "beforeNewInstallsShareToAppVerifier": "Új alkalmazások megosztása a „Verified Apps” alkalmazással (ha elérhető)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "Frissítések ellenőrzése a háttérben {} frissítést talált; szükség esetén értesíti a felhasználót",
         "other": "Frissítések ellenőrzése a háttérben {} frissítést talált; szükség esetén értesíti a felhasználót"
@@ -560,6 +559,10 @@
     "settings": "Beállítások",
     "share": "Megosztás",
     "shareAppConfigLinks": "Alkalmazás-konfiguráció megosztása HTML-hivatkozásként",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Kiválasztott alkalmazás hivatkozásának megosztása",
     "shizukuBackend": "Kiemelt jogosultságú telepítési háttérprogram",
     "shizukuBackendAuto": "Automatikus (Shizuku előnyben részesítése)",

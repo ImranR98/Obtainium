@@ -95,7 +95,6 @@
     "backgroundUpdateReqsExplanation": "Achtergrondupdates zijn niet voor alle apps mogelijk.",
     "badDownload": "De APK kon niet worden verwerkt (incompatibele of gedeeltelijke installatie)",
     "batteryOptimizationNote": "Merk op dat installaties op de achtergrond mogelijk betrouwbaarder werken als je de batterijoptimalisatie van het besturingssysteem voor Obtainium uitschakelt.",
-    "beforeNewInstallsShareToAppVerifier": "Nieuwe Apps delen met \"Verified Apps\" (indien beschikbaar)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "Achtergrond-updatecontrole heeft {} update gevonden - zal de gebruiker op de hoogte stellen indien nodig",
         "other": "Achtergrond-updatecontrole heeft {} updates gevonden - zal de gebruiker op de hoogte stellen indien nodig"
@@ -560,6 +559,10 @@
     "settings": "Instellingen",
     "share": "Delen",
     "shareAppConfigLinks": "App-configuratie delen als HTML-link",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Geselecteerde app-URL's delen",
     "shizukuBackend": "Backend voor geprivilegieerde installatie",
     "shizukuBackendAuto": "Automatic (prefer Shizuku)",

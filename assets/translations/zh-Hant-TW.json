@@ -95,7 +95,6 @@
     "backgroundUpdateReqsExplanation": "部分應用程式可能無法進行背景更新。",
     "badDownload": "無法剖析 APK（不相容或下載未完成）",
     "batteryOptimizationNote": "請注意，如果您在 Obtainium 設定中切換為「前景服務」，和／或在作業系統設定中停用 Obtainium 的電池最佳化，背景下載可能會更可靠地運作。",
-    "beforeNewInstallsShareToAppVerifier": "將新的應用程式分享給 \"Verified Apps\"（如果可用）",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "背景更新檢查找到 {} 個更新 - 必要時將通知使用者",
         "other": "背景更新檢查找到 {} 個更新 - 必要時將通知使用者"
@@ -560,6 +559,10 @@
     "settings": "設定",
     "share": "分享",
     "shareAppConfigLinks": "將應用程式設定分享為 HTML 連結",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "分享選取的應用程式網址",
     "shizukuBackend": "Privileged installer backend",
     "shizukuBackendAuto": "Automatic (prefer Shizuku)",

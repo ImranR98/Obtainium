@@ -95,7 +95,6 @@
     "backgroundUpdateReqsExplanation": "Baggrundsopdateringer er måske ikke mulige for alle apps.",
     "badDownload": "APK'en kunne ikke analyseres (inkompatibel eller delvis hentning)",
     "batteryOptimizationNote": "Bemærk, at baggrundsdownloads kan fungere mere pålideligt, hvis du deaktiverer OS-batterioptimering for Obtainium.",
-    "beforeNewInstallsShareToAppVerifier": "Del nye apps med \"Verified Apps\" (hvis tilgængelig)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "Baggrundsopdateringstjek fandt {} opdatering. Underretter brugeren, hvis nødvendigt",
         "other": "Baggrundsopdateringstjek fandt {} opdateringer. Underretter brugeren, hvis nødvendigt"
@@ -560,6 +559,10 @@
     "settings": "Indstillinger",
     "share": "Del",
     "shareAppConfigLinks": "Del app-konfiguration som HTML-link",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Del valgte app-URL'er",
     "shizukuBackend": "Privileged installer backend",
     "shizukuBackendAuto": "Automatic (prefer Shizuku)",

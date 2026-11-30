@@ -95,7 +95,6 @@
     "backgroundUpdateReqsExplanation": "Les mises à jour en arrière-plan peuvent ne pas être possibles pour toutes les applications.",
     "badDownload": "L'APK n'a pas pu être analysé (téléchargement incomplet ou incompatible)",
     "batteryOptimizationNote": "À noter : les téléchargements en arrière-plan peuvent fonctionner de manière plus fiable si vous activez le « service au premier plan » dans les paramètres d'Obtainium et/ou désactivez l'optimisation de la batterie pour Obtainium dans les paramètres de votre système.",
-    "beforeNewInstallsShareToAppVerifier": "Partager les nouvelles applications avec « Applications vérifiées » (si disponible)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "La vérification des mises à jour en arrière-plan a trouvé {} mise à jour - l'utilisateur sera averti si nécessaire",
         "other": "La vérification des mises à jour en arrière-plan a trouvé {} mises à jour - l'utilisateur sera averti si nécessaire"
@@ -560,6 +559,10 @@
     "settings": "Paramètres",
     "share": "Partager",
     "shareAppConfigLinks": "Partager la configuration de l'application sous forme de lien HTML",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Partager les URL des applications sélectionnées",
     "shizukuBackend": "Moteur d'installation privilégié",
     "shizukuBackendAuto": "Automatique (préférer Shizuku)",

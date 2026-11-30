@@ -843,17 +843,6 @@ class _SettingsPageState extends State<SettingsPage> {
         onChanged: (value) => settingsProvider.parallelDownloads = value,
       ),
       ToggleTile(
-        label: tr('beforeNewInstallsShareToAppVerifier'),
-        value: settingsProvider.beforeNewInstallsShareToAppVerifier,
-        onChanged: (value) =>
-            settingsProvider.beforeNewInstallsShareToAppVerifier = value,
-        subtitle: LinkText(
-          text: tr('about'),
-          url: 'https://github.com/privacyguides/verified-apps-android',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      ),
-      ToggleTile(
         label: tr('verifySigningCertHashes'),
         value: settingsProvider.verifySigningCertHashes,
         onChanged: (value) => settingsProvider.verifySigningCertHashes = value,
@@ -930,6 +919,49 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       if (settingsProvider.installerMode == InstallerMode.external.name)
         const CardTile(child: _ExternalInstallerTile()),
+      _fieldTile(
+        context,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TvDropdownMenu<VerificationShareMode>(
+              expandedInsets: EdgeInsets.zero,
+              label: Text(tr('shareForVerification')),
+              initialSelection: settingsProvider.verificationShareMode,
+              dropdownMenuEntries: [
+                DropdownMenuEntry(
+                  value: VerificationShareMode.verifiedApps,
+                  label: tr('shareForVerificationVerifiedApps'),
+                ),
+                DropdownMenuEntry(
+                  value: VerificationShareMode.anyApp,
+                  label: tr('shareForVerificationAnyApp'),
+                ),
+                DropdownMenuEntry(
+                  value: VerificationShareMode.none,
+                  label: tr('none'),
+                ),
+              ],
+              onSelected: (value) {
+                if (value != null) {
+                  settingsProvider.verificationShareMode = value;
+                }
+              },
+            ),
+            Padding(
+              padding: AppPaddings.rowHorizontal.copyWith(
+                top: AppSpacings.xs,
+                bottom: AppSpacings.sm,
+              ),
+              child: LinkText(
+                text: tr('about'),
+                url: 'https://github.com/privacyguides/verified-apps-android',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ],
+        ),
+      ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -95,7 +95,6 @@
     "backgroundUpdateReqsExplanation": "Arka plan güncellemeleri bütün uygulamalar için mümkün olmayabilir.",
     "badDownload": "APK ayrıştırılamadı (uyumsuz veya kısmi indirme)",
     "batteryOptimizationNote": "Obtainium ayarlarından \"ön plan hizmeti\"ne geçerseniz ve/veya işletim sistemi ayarlarınızdan Obtainium için pil optimizasyonunu devre dışı bırakırsanız arka plan indirmelerinin daha düzgün çalışabileceğini unutmayın.",
-    "beforeNewInstallsShareToAppVerifier": "Yeni uygulamaları \"Verified Apps\" ile paylaş (mümkünse)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "Arka plan güncelleme denetlemesi {} güncelleme buldu - gerekirse kullanıcıya bildirilecek",
         "other": "Arka plan güncelleme denetlemesi {} güncelleme buldu - gerekirse kullanıcıya bildirilecek"
@@ -560,6 +559,10 @@
     "settings": "Ayarlar",
     "share": "Paylaş",
     "shareAppConfigLinks": "Uygulama yapılandırmasını HTML bağlantısı olarak paylaş",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Seçili uygulamaların URL'lerini paylaş",
     "shizukuBackend": "Privileged installer backend",
     "shizukuBackendAuto": "Automatic (prefer Shizuku)",

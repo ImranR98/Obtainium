@@ -95,7 +95,6 @@
     "backgroundUpdateReqsExplanation": "后台更新未必适用于所有的应用。",
     "badDownload": "无法解析 APK 文件（不兼容或文件不完整）",
     "batteryOptimizationNote": "请注意，在设置中切换为“前台服务”，并/或关闭操作系统对 Obtainium 的电池优化，可能会让后台下载更稳定。",
-    "beforeNewInstallsShareToAppVerifier": "通过 \"Verified Apps\" 校验新应用（如果可用）",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "后台检查发现 {} 个应用更新 - 如有需要将发送通知",
         "other": "后台检查发现 {} 个应用更新 - 如有需要将发送通知"
@@ -560,6 +559,10 @@
     "settings": "设置",
     "share": "分享",
     "shareAppConfigLinks": "通过链接分享应用配置",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "分享选中应用的 URL",
     "shizukuBackend": "提权安装器后端",
     "shizukuBackendAuto": "自动（优先使用 Shizuku）",

@@ -95,7 +95,6 @@
     "backgroundUpdateReqsExplanation": "Οι ενημερώσεις στο παρασκήνιο ενδέχεται να μην είναι εφικτές για όλες τις εφαρμογές.",
     "badDownload": "Δεν ήταν δυνατή η ανάλυση του APK (ασύμβατο ή μερική λήψη)",
     "batteryOptimizationNote": "Σημειώστε ότι οι λήψεις στο παρασκήνιο ενδέχεται να λειτουργούν πιο αξιόπιστα αν μεταβείτε στην «υπηρεσία προσκηνίου» στις ρυθμίσεις του Obtainium ή/και απενεργοποιήσετε τη βελτιστοποίηση μπαταρίας για το Obtainium στις ρυθμίσεις του λειτουργικού σας συστήματος.",
-    "beforeNewInstallsShareToAppVerifier": "Κοινή χρήση νέων εφαρμογών στο «Verified Apps» (αν είναι διαθέσιμο)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "Ο έλεγχος ενημερώσεων στο παρασκήνιο βρήκε {} ενημέρωση - θα ειδοποιηθεί ο χρήστης αν χρειάζεται",
         "other": "Ο έλεγχος ενημερώσεων στο παρασκήνιο βρήκε {} ενημερώσεις - θα ειδοποιηθεί ο χρήστης αν χρειάζεται"
@@ -560,6 +559,10 @@
     "settings": "Ρυθμίσεις",
     "share": "Κοινή χρήση",
     "shareAppConfigLinks": "Κοινή χρήση ρυθμίσεων εφαρμογής ως συνδέσμου HTML",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Κοινή χρήση επιλεγμένων URL εφαρμογών",
     "shizukuBackend": "Backend εγκατάστασης με προνόμια",
     "shizukuBackendAuto": "Αυτόματο (προτίμηση Shizuku)",

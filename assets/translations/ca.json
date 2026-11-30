@@ -95,7 +95,6 @@
     "backgroundUpdateReqsExplanation": "Les actualitzacions en segon pla és possible que no estiguin disponibles per a totes les aplicacions.",
     "badDownload": "L'APK no s'ha pogut analitzar (incompatible o descàrrega parcial)",
     "batteryOptimizationNote": "Tingues present que les descàrregues en segon pla funcionaran millor si inhabilites l'optimització de bateria per a Obtainium.",
-    "beforeNewInstallsShareToAppVerifier": "Comparteix les aplicacions noves amb \"Verified Apps\" (si està instal·lat)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "La comprovació d'actualitzacions en segon pla ha trobat {} actualització, t'ho notificarem si cal",
         "other": "La comprovació d'actualitzacions en segon pla ha trobat {} actualitzacions, t'ho notificarem si cal"
@@ -560,6 +559,10 @@
     "settings": "Paràmetres",
     "share": "Comparteix",
     "shareAppConfigLinks": "Comparteix la configuració de l'aplicació com a enllaç HTML",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Comparteix els URL de les aplicacions seleccionades",
     "shizukuBackend": "Privileged installer backend",
     "shizukuBackendAuto": "Automatic (prefer Shizuku)",

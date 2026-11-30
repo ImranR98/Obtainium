@@ -95,7 +95,6 @@
     "backgroundUpdateReqsExplanation": "قد لا تكون التحديثات في الخلفية مفعّلة لجميع التطبيقات.",
     "badDownload": "تعذر تحليل ملف APK (تنزيل غير متوافق أو غير مكتمل)",
     "batteryOptimizationNote": "لاحظ أن التنزيلات في الخلفية قد تعمل بشكل أكثر موثوقية إذا قمت بتعطيل تحسينات بطارية النظام لـ Obtainium.",
-    "beforeNewInstallsShareToAppVerifier": "مشاركة التطبيقات الجديدة مع \"Verified Apps\" (إذا كان متاحًا)",
     "bgCheckFoundUpdatesWillNotifyIfNeeded": {
         "one": "وجد التحقق من التحديثات في الخلفية {} تحديث - سيتم إخطار المستخدم إذا لزم الأمر",
         "other": "وجد التحقق من التحديثات في الخلفية {} تحديثات - سيتم إخطار المستخدم إذا لزم الأمر"
@@ -560,6 +559,10 @@
     "settings": "الإعدادات",
     "share": "شارك",
     "shareAppConfigLinks": "شارك تضبيط التطبيق كرابط HTML",
+    "shareForVerification": "Share apps for verification with",
+    "shareForVerificationAnyApp": "Any app (via share sheet)",
+    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "شارك روابط التطبيقات المحددة",
     "shizukuBackend": "Privileged installer backend",
     "shizukuBackendAuto": "Automatic (prefer Shizuku)",

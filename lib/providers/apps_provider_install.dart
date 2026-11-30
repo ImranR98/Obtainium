@@ -778,7 +778,7 @@ extension AppsProviderInstall on AppsProvider {
     List<DownloadedApk> additionalAPKs = const [],
   }) async {
     if (firstTimeWithContext != null) {
-      await _shareWithVerifiedApps(file, firstTimeWithContext);
+      await _shareForVerification(file, firstTimeWithContext);
     }
     final newInfo = await packageManager.getPackageArchiveInfo(
       archiveFilePath: file.file.path,
@@ -939,26 +939,33 @@ extension AppsProviderInstall on AppsProvider {
     }
   }
 
-  Future<void> _shareWithVerifiedApps(
+  Future<void> _shareForVerification(
     DownloadedApk file,
     BuildContext context,
   ) async {
-    if (!settingsProvider.beforeNewInstallsShareToAppVerifier) return;
-    var anyInstalled = false;
-    for (final id in _verifiedAppsPackageIds) {
-      if (await getInstalledInfo(id) != null) {
-        anyInstalled = true;
-        break;
+    final mode = settingsProvider.verificationShareMode;
+    if (mode == VerificationShareMode.none) return;
+    if (mode == VerificationShareMode.verifiedApps) {
+      var anyInstalled = false;
+      for (final id in _verifiedAppsPackageIds) {
+        if (await getInstalledInfo(id) != null) {
+          anyInstalled = true;
+          break;
+        }
       }
+      if (!anyInstalled) return;
     }
-    if (!anyInstalled) return;
     final XFile f = XFile(
       file.file.path,
       mimeType: 'application/vnd.android.package-archive',
     );
     unawaited(
       Fluttertoast.showToast(
-        msg: tr('appVerifierInstructionToast'),
+        msg: tr(
+          mode == VerificationShareMode.verifiedApps
+              ? 'appVerifierInstructionToast'
+              : 'shareForVerificationToast',
+        ),
         toastLength: Toast.LENGTH_LONG,
       ),
     );
