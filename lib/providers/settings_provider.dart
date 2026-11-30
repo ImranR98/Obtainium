@@ -1086,6 +1086,20 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> defaultLegacyVerifierUsersToAnyApp({
+    required bool isFirstRun,
+    required Future<bool> Function() legacyVerifierInstalled,
+  }) async {
+    if (_getBool('legacyVerifierCheckDone') == true) return;
+    if (!isFirstRun &&
+        _getString('verificationShareMode') == null &&
+        _getBool('beforeNewInstallsShareToAppVerifier') != false &&
+        await legacyVerifierInstalled()) {
+      verificationShareMode = VerificationShareMode.anyApp;
+    }
+    await prefs?.setBool('legacyVerifierCheckDone', true);
+  }
+
   /// Warn (and require confirmation) when a downloaded APK's signing
   /// certificate differs from the installed app's certificate. User-provided
   /// expected hashes are enforced regardless of this setting.

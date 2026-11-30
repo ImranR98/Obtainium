@@ -77,4 +77,71 @@ void main() {
     );
     await events.close();
   });
+
+  group('legacy verifier users', () {
+    Future<VerificationShareMode> modeAfterCheck(
+      Map<String, Object> prefs, {
+      required bool isFirstRun,
+      bool installed = true,
+    }) async {
+      final provider = await _providerWith(prefs);
+      await provider.defaultLegacyVerifierUsersToAnyApp(
+        isFirstRun: isFirstRun,
+        legacyVerifierInstalled: () async => installed,
+      );
+      return provider.verificationShareMode;
+    }
+
+    test(
+      'an existing install with a legacy verifier moves to any app',
+      () async {
+        expect(
+          await modeAfterCheck({}, isFirstRun: false),
+          VerificationShareMode.anyApp,
+        );
+        expect(
+          await modeAfterCheck({
+            'beforeNewInstallsShareToAppVerifier': true,
+          }, isFirstRun: false),
+          VerificationShareMode.anyApp,
+        );
+      },
+    );
+
+    test('an existing install without one keeps Verified Apps', () async {
+      expect(
+        await modeAfterCheck({}, isFirstRun: false, installed: false),
+        VerificationShareMode.verifiedApps,
+      );
+    });
+
+    test('a disabled toggle or an existing choice is left alone', () async {
+      expect(
+        await modeAfterCheck({
+          'beforeNewInstallsShareToAppVerifier': false,
+        }, isFirstRun: false),
+        VerificationShareMode.none,
+      );
+      expect(
+        await modeAfterCheck({
+          'verificationShareMode': 'verifiedApps',
+        }, isFirstRun: false),
+        VerificationShareMode.verifiedApps,
+      );
+    });
+
+    test('a new install keeps Verified Apps on later launches too', () async {
+      final provider = await _providerWith({});
+      for (final isFirstRun in [true, false]) {
+        await provider.defaultLegacyVerifierUsersToAnyApp(
+          isFirstRun: isFirstRun,
+          legacyVerifierInstalled: () async => true,
+        );
+      }
+      expect(
+        provider.verificationShareMode,
+        VerificationShareMode.verifiedApps,
+      );
+    });
+  });
 }
