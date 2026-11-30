@@ -60,7 +60,6 @@
     "appSource": "Sumber aplikasi",
     "appSourceURL": "Tambah sumber URL",
     "appURLList": "Daftar URL aplikasi",
-    "appVerifierInstructionToast": "Bagikan ke \"Verified Apps\", lalu kembali ke sini jika sudah siap.",
     "appWithIdOrNameNotFound": "Tidak ada aplikasi yang ditemukan dengan ID atau nama tersebut",
     "appearance": "Tampilan",
     "apps": {
@@ -561,7 +560,7 @@
     "shareAppConfigLinks": "Bagikan konfigurasi aplikasi sebagai tautan HTML",
     "shareForVerification": "Share apps for verification with",
     "shareForVerificationAnyApp": "Any app (via share sheet)",
-    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
     "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Bagikan URL aplikasi terpilih",
     "shizukuBackend": "Privileged installer backend",

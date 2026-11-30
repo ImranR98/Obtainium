@@ -986,7 +986,7 @@ extension AppsProviderInstall on AppsProvider {
       if (await intent.canResolveActivity() != true) continue;
       unawaited(
         Fluttertoast.showToast(
-          msg: tr('appVerifierInstructionToast'),
+          msg: tr('shareForVerificationToast'),
           toastLength: Toast.LENGTH_LONG,
         ),
       );

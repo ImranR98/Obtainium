@@ -60,7 +60,6 @@
     "appSource": "앱 소스",
     "appSourceURL": "앱 소스 URL",
     "appURLList": "앱 URL 목록",
-    "appVerifierInstructionToast": "\"Verified Apps\"에 공유한 후 준비가 되면 여기로 돌아오세요.",
     "appWithIdOrNameNotFound": "해당 ID 또는 이름의 앱을 찾을 수 없습니다",
     "appearance": "외관",
     "apps": {
@@ -561,7 +560,7 @@
     "shareAppConfigLinks": "앱 구성 HTML 링크로 공유",
     "shareForVerification": "Share apps for verification with",
     "shareForVerificationAnyApp": "Any app (via share sheet)",
-    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
     "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "선택한 앱 URL 공유",
     "shizukuBackend": "Privileged installer backend",

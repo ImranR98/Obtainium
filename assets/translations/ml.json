@@ -60,7 +60,6 @@
     "appSource": "ആപ്പ് ഉറവിടം",
     "appSourceURL": "ആപ്പ് ഉറവിട URL",
     "appURLList": "ആപ്പ് URL ലിസ്റ്റ്",
-    "appVerifierInstructionToast": "\"Verified Apps\"-ലേക്ക് പങ്കിടുക, തുടർന്ന് തയ്യാറാകുമ്പോൾ ഇവിടെ തിരിച്ചെത്തുക.",
     "appWithIdOrNameNotFound": "ആ ഐഡിയിലോ പേരിലോ ആപ്പുകളൊന്നും കണ്ടെത്തിയില്ല",
     "appearance": "രൂപം",
     "apps": {
@@ -561,7 +560,7 @@
     "shareAppConfigLinks": "ആപ്പ് കോൺഫിഗറേഷൻ HTML ലിങ്കായി പങ്കിടുക",
     "shareForVerification": "Share apps for verification with",
     "shareForVerificationAnyApp": "Any app (via share sheet)",
-    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
     "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "തിരഞ്ഞെടുത്ത ആപ്പ് URL-കൾ പങ്കിടുക",
     "shizukuBackend": "Privileged installer backend",

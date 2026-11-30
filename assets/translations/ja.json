@@ -60,7 +60,6 @@
     "appSource": "アプリのソース",
     "appSourceURL": "アプリのソースURL",
     "appURLList": "アプリのURLリスト",
-    "appVerifierInstructionToast": "\"Verified Apps\"に共有し、準備ができたらここに戻ってください。",
     "appWithIdOrNameNotFound": "そのIDや名前を持つアプリは見つかりませんでした",
     "appearance": "外観",
     "apps": {
@@ -561,7 +560,7 @@
     "shareAppConfigLinks": "アプリの設定をHTMLリンクとして共有する",
     "shareForVerification": "Share apps for verification with",
     "shareForVerificationAnyApp": "Any app (via share sheet)",
-    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
     "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "選択したアプリのURLを共有する",
     "shizukuBackend": "特権インストーラーのバックエンド",

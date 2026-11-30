@@ -60,7 +60,6 @@
     "appSource": "App-bron",
     "appSourceURL": "App-bron URL",
     "appURLList": "App URL-lijst",
-    "appVerifierInstructionToast": "Deel het met \"Verified Apps\" en keer daarna hier terug.",
     "appWithIdOrNameNotFound": "Er is geen app gevonden met die ID of die naam",
     "appearance": "Weergave",
     "apps": {
@@ -561,7 +560,7 @@
     "shareAppConfigLinks": "App-configuratie delen als HTML-link",
     "shareForVerification": "Share apps for verification with",
     "shareForVerificationAnyApp": "Any app (via share sheet)",
-    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
     "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Geselecteerde app-URL's delen",
     "shizukuBackend": "Backend voor geprivilegieerde installatie",

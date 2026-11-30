@@ -60,7 +60,6 @@
     "appSource": "Πηγή εφαρμογής",
     "appSourceURL": "URL πηγής εφαρμογής",
     "appURLList": "Λίστα URL εφαρμογών",
-    "appVerifierInstructionToast": "Κάντε κοινή χρήση στο «Verified Apps» και μετά επιστρέψτε εδώ όταν είστε έτοιμοι.",
     "appWithIdOrNameNotFound": "Δεν βρέθηκε εφαρμογή με αυτό το αναγνωριστικό ή όνομα",
     "appearance": "Εμφάνιση",
     "apps": {
@@ -561,7 +560,7 @@
     "shareAppConfigLinks": "Κοινή χρήση ρυθμίσεων εφαρμογής ως συνδέσμου HTML",
     "shareForVerification": "Share apps for verification with",
     "shareForVerificationAnyApp": "Any app (via share sheet)",
-    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
     "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Κοινή χρήση επιλεγμένων URL εφαρμογών",
     "shizukuBackend": "Backend εγκατάστασης με προνόμια",

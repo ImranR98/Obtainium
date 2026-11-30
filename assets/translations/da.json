@@ -60,7 +60,6 @@
     "appSource": "App-kilde",
     "appSourceURL": "URL til app-kilde",
     "appURLList": "Liste over app-URL'er",
-    "appVerifierInstructionToast": "Del til \"Verified Apps\", og vend tilbage, når du er klar.",
     "appWithIdOrNameNotFound": "Ingen app med det ID eller navn blev fundet",
     "appearance": "Udseende",
     "apps": {
@@ -561,7 +560,7 @@
     "shareAppConfigLinks": "Del app-konfiguration som HTML-link",
     "shareForVerification": "Share apps for verification with",
     "shareForVerificationAnyApp": "Any app (via share sheet)",
-    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
     "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Del valgte app-URL'er",
     "shizukuBackend": "Privileged installer backend",

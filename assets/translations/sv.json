@@ -60,7 +60,6 @@
     "appSource": "Appkälla",
     "appSourceURL": "URL till Appkälla",
     "appURLList": "App URL-lista",
-    "appVerifierInstructionToast": "Dela till \"Verified Apps\" och återvänd sedan hit när du är klar.",
     "appWithIdOrNameNotFound": "Ingen App funnen med det namnet eller ID",
     "appearance": "Utseende",
     "apps": {
@@ -561,7 +560,7 @@
     "shareAppConfigLinks": "Dela appkonfiguration som HTML-länk",
     "shareForVerification": "Share apps for verification with",
     "shareForVerificationAnyApp": "Any app (via share sheet)",
-    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
     "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Dela Valda Appars URL:er",
     "shizukuBackend": "Privileged installer backend",

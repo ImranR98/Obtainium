@@ -60,7 +60,6 @@
     "appSource": "Джерело застосунку",
     "appSourceURL": "URL-адреса джерела застосунку",
     "appURLList": "Список URL-адрес застосунків",
-    "appVerifierInstructionToast": "Надішліть на \"Verified Apps\", а потім поверніться сюди, коли будете готові.",
     "appWithIdOrNameNotFound": "Застосунок з таким ідентифікатором або назвою не знайдено",
     "appearance": "Вигляд",
     "apps": {
@@ -561,7 +560,7 @@
     "shareAppConfigLinks": "Поділитися посиланнями на конфігурацію Застосунку як HTML",
     "shareForVerification": "Share apps for verification with",
     "shareForVerificationAnyApp": "Any app (via share sheet)",
-    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
     "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Поділитися вибраними URL-адресами застосунків",
     "shizukuBackend": "Privileged installer backend",

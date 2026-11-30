@@ -60,7 +60,6 @@
     "appSource": "应用来源",
     "appSourceURL": "来源 URL",
     "appURLList": "应用 URL 列表",
-    "appVerifierInstructionToast": "分享至 \"Verified Apps\"，完成后返回此处。",
     "appWithIdOrNameNotFound": "未找到符合此 ID 或名称的应用",
     "appearance": "外观",
     "apps": {
@@ -561,7 +560,7 @@
     "shareAppConfigLinks": "通过链接分享应用配置",
     "shareForVerification": "Share apps for verification with",
     "shareForVerificationAnyApp": "Any app (via share sheet)",
-    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
     "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "分享选中应用的 URL",
     "shizukuBackend": "提权安装器后端",

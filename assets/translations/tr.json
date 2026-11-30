@@ -60,7 +60,6 @@
     "appSource": "Uygulama kaynağı",
     "appSourceURL": "Uygulama kaynak URL'si",
     "appURLList": "Uygulama URL listesi",
-    "appVerifierInstructionToast": "\"Verified Apps\" ile paylaşın, hazır olduğunuzda buraya dönün.",
     "appWithIdOrNameNotFound": "Bu kimlikle veya isimle bir uygulama bulunamadı",
     "appearance": "Görünüm",
     "apps": {
@@ -561,7 +560,7 @@
     "shareAppConfigLinks": "Uygulama yapılandırmasını HTML bağlantısı olarak paylaş",
     "shareForVerification": "Share apps for verification with",
     "shareForVerificationAnyApp": "Any app (via share sheet)",
-    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
     "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Seçili uygulamaların URL'lerini paylaş",
     "shizukuBackend": "Privileged installer backend",

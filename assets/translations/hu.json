@@ -60,7 +60,6 @@
     "appSource": "Alkalmazás forrása",
     "appSourceURL": "Alkalmazás forrásának webcíme",
     "appURLList": "Alkalmazás-webcímlista",
-    "appVerifierInstructionToast": "Ossza meg a „Verified Apps” alkalmazással, majd térjen vissza ide, ha kész.",
     "appWithIdOrNameNotFound": "Nem található alkalmazás ezzel az azonosítóval vagy névvel",
     "appearance": "Megjelenés",
     "apps": {
@@ -561,7 +560,7 @@
     "shareAppConfigLinks": "Alkalmazás-konfiguráció megosztása HTML-hivatkozásként",
     "shareForVerification": "Share apps for verification with",
     "shareForVerificationAnyApp": "Any app (via share sheet)",
-    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
     "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Kiválasztott alkalmazás hivatkozásának megosztása",
     "shizukuBackend": "Kiemelt jogosultságú telepítési háttérprogram",

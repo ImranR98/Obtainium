@@ -62,7 +62,6 @@
     "appSource": "Źródło aplikacji",
     "appSourceURL": "Adres URL źródła aplikacji",
     "appURLList": "Lista adresów URL aplikacji",
-    "appVerifierInstructionToast": "Udostępnij do \"Zweryfikowanych aplikacji\", a następnie wróć tutaj, gdy skończysz.",
     "appWithIdOrNameNotFound": "Nie znaleziono aplikacji o tej nazwie lub ID",
     "appearance": "Wygląd",
     "apps": {
@@ -581,7 +580,7 @@
     "shareAppConfigLinks": "Udostępnij konfigurację aplikacji w formie linku",
     "shareForVerification": "Share apps for verification with",
     "shareForVerificationAnyApp": "Any app (via share sheet)",
-    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
     "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Udostępnij adresy URL wybranych aplikacji",
     "shizukuBackend": "Privileged installer backend",

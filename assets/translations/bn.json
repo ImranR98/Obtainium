@@ -60,7 +60,6 @@
     "appSource": "অ্যাপের সোর্স",
     "appSourceURL": "অ্যাপ সোর্স URL",
     "appURLList": "অ্যাপ URL তালিকা",
-    "appVerifierInstructionToast": "\"Verified Apps\"-এ শেয়ার করুন, তারপর প্রস্তুত হলে এখানে ফিরে আসুন।",
     "appWithIdOrNameNotFound": "ওই ID বা নাম দিয়ে কোনো অ্যাপ পাওয়া যায়নি",
     "appearance": "অ্যাপিয়ারেন্স",
     "apps": {
@@ -561,7 +560,7 @@
     "shareAppConfigLinks": "অ্যাপ কনফিগারেশন HTML লিঙ্ক হিসেবে শেয়ার করুন",
     "shareForVerification": "Share apps for verification with",
     "shareForVerificationAnyApp": "Any app (via share sheet)",
-    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
     "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "নির্বাচিত অ্যাপের URL-গুলো শেয়ার করুন",
     "shizukuBackend": "প্রিভিলেজড ইনস্টলার ব্যাকএন্ড",

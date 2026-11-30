@@ -60,7 +60,6 @@
     "appSource": "Zdroj aplikace",
     "appSourceURL": "Zdrojová adresa URL aplikace",
     "appURLList": "Seznam adres aplikací",
-    "appVerifierInstructionToast": "Sdílejte do aplikace \"Verified Apps\" a po dokončení se sem vraťte.",
     "appWithIdOrNameNotFound": "Žádná aplikace s tímto ID nebo názvem nebyla nalezena",
     "appearance": "Vzhled",
     "apps": {
@@ -568,7 +567,7 @@
     "shareAppConfigLinks": "Sdílet konfiguraci aplikace jako odkaz HTML",
     "shareForVerification": "Share apps for verification with",
     "shareForVerificationAnyApp": "Any app (via share sheet)",
-    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
     "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Sdílet adresy URL vybraných aplikací",
     "shizukuBackend": "Privileged installer backend",

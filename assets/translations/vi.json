@@ -60,7 +60,6 @@
     "appSource": "Nguồn ứng dụng",
     "appSourceURL": "URL nguồn ứng dụng",
     "appURLList": "Danh sách URL ứng dụng",
-    "appVerifierInstructionToast": "Chia sẻ lên \"Verified Apps\", sau đó quay lại đây khi sẵn sàng.",
     "appWithIdOrNameNotFound": "Không tìm thấy ứng dụng nào có ID hoặc tên đó",
     "appearance": "Hiển thị",
     "apps": {
@@ -561,7 +560,7 @@
     "shareAppConfigLinks": "Chia sẻ cấu hình ứng dụng dưới dạng liên kết HTML",
     "shareForVerification": "Share apps for verification with",
     "shareForVerificationAnyApp": "Any app (via share sheet)",
-    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
     "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Chia sẻ URL ứng dụng đã chọn",
     "shizukuBackend": "Privileged installer backend",

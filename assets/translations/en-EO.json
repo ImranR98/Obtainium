@@ -60,7 +60,6 @@
     "appSource": "Apofonto",
     "appSourceURL": "URL de la apofonto",
     "appURLList": "Listo de URLj de la apo",
-    "appVerifierInstructionToast": "Diskonigu kun \"Verified Apps\", poste revenu ĉi tie kiam preta.",
     "appWithIdOrNameNotFound": "Neniu apo estas trovita kun tiu identigilo aŭ nomo",
     "appearance": "Aspekto",
     "apps": {
@@ -561,7 +560,7 @@
     "shareAppConfigLinks": "Diskonigi la apo-agordojn kiel HTML ligilo",
     "shareForVerification": "Share apps for verification with",
     "shareForVerificationAnyApp": "Any app (via share sheet)",
-    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
     "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Diskonigi la selektitajn apo-URLjn",
     "shizukuBackend": "Privileged installer backend",

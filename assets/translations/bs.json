@@ -60,7 +60,6 @@
     "appSource": "Izvor aplikacije",
     "appSourceURL": "Izvorni URL aplikacije",
     "appURLList": "Lista URL adresa aplikacija",
-    "appVerifierInstructionToast": "Dijeli sa \"Verified Apps\"-om, zatim se vratite kada ste spremni.",
     "appWithIdOrNameNotFound": "Nije pronađena aplikacija s tim ID-om ili imenom",
     "appearance": "Izgled",
     "apps": {
@@ -561,7 +560,7 @@
     "shareAppConfigLinks": "Podijelite konfiguraciju aplikacije kao HTML vezu",
     "shareForVerification": "Share apps for verification with",
     "shareForVerificationAnyApp": "Any app (via share sheet)",
-    "shareForVerificationToast": "Share the app for verification, then return here when ready.",
+    "shareForVerificationToast": "Check the app, then return to Obtainium to install it.",
     "shareForVerificationVerifiedApps": "Verified Apps (if available)",
     "shareSelectedAppURLs": "Podijeli odabrane URL-ove aplikacija",
     "shizukuBackend": "Privilegovan način za upravljanje instalacijom",
