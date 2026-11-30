@@ -60,7 +60,7 @@
     "appSource": "App source",
     "appSourceURL": "App source URL",
     "appURLList": "App URL list",
-    "appVerifierInstructionToast": "Share to \"Verified Apps\", then return here when ready.",
+    "appVerifierInstructionToast": "Check the app, then return to Obtainium to install it.",
     "appWithIdOrNameNotFound": "No app was found with that ID or name",
     "appearance": "Appearance",
     "apps": {

@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:flutter_fgbg/flutter_fgbg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:obtainium/providers/apps_provider_install.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -46,5 +50,31 @@ void main() {
       'beforeNewInstallsShareToAppVerifier': false,
     });
     expect(provider.verificationShareMode, VerificationShareMode.none);
+  });
+
+  test('waits for the user to leave and come back', () async {
+    final events = StreamController<FGBGType>.broadcast();
+    var returned = false;
+    final wait = waitForReturnFromOtherApp(
+      events.stream,
+    ).then((_) => returned = true);
+
+    events.add(FGBGType.background);
+    await pumpEventQueue();
+    expect(returned, isFalse);
+
+    events.add(FGBGType.foreground);
+    await wait;
+    expect(returned, isTrue);
+    await events.close();
+  });
+
+  test('stops waiting when the app never leaves the foreground', () async {
+    final events = StreamController<FGBGType>.broadcast();
+    await waitForReturnFromOtherApp(
+      events.stream,
+      leaveTimeout: const Duration(milliseconds: 10),
+    );
+    await events.close();
   });
 }
