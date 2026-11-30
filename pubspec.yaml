@@ -33,8 +33,8 @@ dependencies:
   animations: ^3.0.0
   android_package_installer: # TODO: Upstream PR pending; if not accepted, keep fork maintained
     git:
-      url: https://github.com/ImranR98/android_package_installer
-      ref: 94525707bd1fba8cba4d19b4cb2b928580913510
+      url: https://github.com/poodle64/android_package_installer
+      ref: c3ed7ed8cccad8e4d7aaed1030a6f613dabb1f0f
   android_package_manager: # TODO: Submit PR to upstream and switch back when merged
     git:
       url: https://github.com/ImranR98/android_package_manager

@@ -93,6 +93,9 @@ class StockInstaller extends Installer {
   }) async {
     final code = await AndroidPackageInstaller.installApk(
       apkFilePath: apkFilePaths.join(','),
+      gentleUpdateTimeout: installOptions['gentleUpdate'] == true
+          ? Duration(minutes: settingsProvider.updateInterval)
+          : null,
     );
     return InstallResult.fromPlatformCode(code);
   }

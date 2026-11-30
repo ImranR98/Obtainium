@@ -21,9 +21,9 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "94525707bd1fba8cba4d19b4cb2b928580913510"
-      resolved-ref: "94525707bd1fba8cba4d19b4cb2b928580913510"
-      url: "https://github.com/ImranR98/android_package_installer"
+      ref: c3ed7ed8cccad8e4d7aaed1030a6f613dabb1f0f
+      resolved-ref: c3ed7ed8cccad8e4d7aaed1030a6f613dabb1f0f
+      url: "https://github.com/poodle64/android_package_installer"
     source: git
     version: "0.0.1"
   android_package_manager:
