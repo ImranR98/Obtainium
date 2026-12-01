@@ -588,45 +588,66 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * Marks obtainium:// intents from privileged callers (ADB shell, system)
-     * with confirmedBy=system so the Dart side can distinguish trusted
-     * launches from browser-based phishing links. Any incoming confirmedBy
+     * Marks obtainium:// intents from ADB shell (`com.android.shell`) with
+     * confirmedBy=system so the Dart side can distinguish privileged CLI
+     * launches from app- or browser-initiated links. Any incoming confirmedBy
      * query parameter is stripped first so untrusted callers cannot spoof it.
      *
      * Intents carrying EXTRA_REFERRER or EXTRA_REFERRER_NAME are never
      * treated as privileged because any caller can forge those extras.
      * Without those extras, Activity.referrer reflects the ActivityManager's
-     * verified caller identity: null (system/root or older Android) or
-     * android-app://com.android.shell (`adb shell am start` on modern
-     * Android), whereas regular apps and browsers have their own package.
+     * verified caller identity (`android-app://com.android.shell` for `adb
+     * shell am start`). A null referrer is treated as untrusted because
+     * ordinary apps can also produce null (e.g. starts from a Service or
+     * non-Activity context, or certain PendingIntent paths).
      */
     private fun markTrustedIfPrivileged(intent: Intent): Intent {
-        val uri = intent.data ?: return intent
-        if (uri.scheme != "obtainium" || !uri.isHierarchical) return intent
+        val dataString = intent.dataString ?: return intent
+        val uri = Uri.parse(dataString)
+        if (!uri.scheme.equals("obtainium", ignoreCase = true) || !uri.isHierarchical) {
+            return intent
+        }
 
         val hasExplicitReferrer =
-            intent.hasExtra(Intent.EXTRA_REFERRER) ||
-                intent.hasExtra(Intent.EXTRA_REFERRER_NAME)
+            try {
+                intent.hasExtra(Intent.EXTRA_REFERRER) ||
+                    intent.hasExtra(Intent.EXTRA_REFERRER_NAME)
+            } catch (_: RuntimeException) {
+                true
+            }
         val actualReferrer = if (hasExplicitReferrer) null else referrer
         val isPrivileged =
             !hasExplicitReferrer &&
-                (actualReferrer == null ||
-                    (actualReferrer.scheme == "android-app" &&
-                        actualReferrer.authority == "com.android.shell"))
-        val hasIncomingConfirmedBy = uri.getQueryParameter("confirmedBy") != null
-        if (!isPrivileged && !hasIncomingConfirmedBy) return intent
+                actualReferrer?.scheme == "android-app" &&
+                actualReferrer.authority == "com.android.shell"
 
-        val builder = uri.buildUpon().clearQuery()
-        for (name in uri.queryParameterNames) {
-            if (name == "confirmedBy") continue
-            for (value in uri.getQueryParameters(name)) {
-                builder.appendQueryParameter(name, value)
+        val rawQuery = uri.encodedQuery
+        if (!isPrivileged && rawQuery == null) return intent
+
+        val keptParams = ArrayList<String>()
+        var strippedConfirmedBy = false
+        if (!rawQuery.isNullOrEmpty()) {
+            for (param in rawQuery.split('&')) {
+                if (param.isEmpty()) continue
+                val eq = param.indexOf('=')
+                val rawKey = if (eq >= 0) param.substring(0, eq) else param
+                val decodedKey = Uri.decode(rawKey.replace('+', ' '))
+                if (decodedKey.equals("confirmedBy", ignoreCase = true)) {
+                    strippedConfirmedBy = true
+                    continue
+                }
+                keptParams.add(param)
             }
         }
+        if (!isPrivileged && !strippedConfirmedBy) return intent
+
         if (isPrivileged) {
-            builder.appendQueryParameter("confirmedBy", "system")
+            keptParams.add("confirmedBy=system")
         }
-        intent.data = builder.build()
+        intent.data =
+            uri.buildUpon()
+                .encodedQuery(if (keptParams.isEmpty()) null else keptParams.joinToString("&"))
+                .build()
         return intent
     }
 

@@ -447,8 +447,8 @@ class _HomePageState extends State<HomePage> {
             await goToAddApp(data);
           }
         } else if (action == 'app' || action == 'apps') {
-          // confirm=true only works when the intent came from a trusted caller
-          // (adb shell / system), marked by confirmedBy=system in MainActivity.kt
+          // confirm=true only works when the intent came from ADB shell
+          // (com.android.shell), marked with confirmedBy=system in MainActivity
           final autoConfirm =
               uri.queryParameters['confirm'] == 'true' &&
               uri.queryParameters['confirmedBy'] == 'system';
