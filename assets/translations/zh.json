@@ -502,6 +502,7 @@
     "noPinnedCertificatesDescription": "请上传 PEM 或 DER 格式的证书以创建此证书固定配置。",
     "noUserPinSets": "无自定义证书固定配置",
     "noUserPinSetsDescription": "添加证书固定配置以替换特定主机使用的 Android 信任配置。",
+    "pasteFromClipboard": "Paste from clipboard",
     "pastePem": "粘贴 PEM",
     "pastePemHint": "-----BEGIN CERTIFICATE-----",
     "removeBuiltInCertificate": "移除证书",

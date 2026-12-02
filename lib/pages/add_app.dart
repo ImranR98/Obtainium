@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:obtainium/components/ui_widgets.dart';
 import 'package:obtainium/components/generated_form_renderer.dart';
 import 'package:obtainium/components/category_editor.dart';
@@ -927,6 +928,12 @@ class AddAppPageState extends State<AddAppPage> {
             }
           : null,
     );
+    final pasteAction = _fieldAction(
+      loading: false,
+      icon: Icons.content_paste_rounded,
+      tooltip: tr('pasteFromClipboard'),
+      onPressed: () => _pasteUrl(),
+    );
     final form = GeneratedForm(
       key: Key('url-$urlInputKey'),
       tileMode: true,
@@ -942,7 +949,10 @@ class AddAppPageState extends State<AddAppPage> {
                 ? null
                 : Padding(
                     padding: const EdgeInsets.only(right: AppSpacings.sm),
-                    child: addAction,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [pasteAction, addAction],
+                    ),
                   ),
             additionalValidators: [
               (value) {
@@ -1082,6 +1092,14 @@ class AddAppPageState extends State<AddAppPage> {
         return const SizedBox.shrink();
       },
     );
+  }
+
+  Future<void> _pasteUrl() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text?.trim() ?? '';
+    if (text.isEmpty || !mounted) return;
+    settingsProvider.selectionClick();
+    changeUserInput(text, true, false, updateUrlInput: true);
   }
 
   Widget _fieldAction({

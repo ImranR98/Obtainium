@@ -502,6 +502,7 @@
     "noPinnedCertificatesDescription": "Töltsön fel egy PEM vagy DER tanúsítványt a készlet létrehozásához.",
     "noUserPinSets": "Nincsenek egyéni tanúsítványkészletek",
     "noUserPinSetsDescription": "Adjon hozzá egy tanúsítványkészletet az Android megbízhatósági beállításainak felülírásához adott kiszolgálók esetén.",
+    "pasteFromClipboard": "Paste from clipboard",
     "pastePem": "PEM beillesztése",
     "pastePemHint": "-----TANÚSÍTVÁNY KEZDETE-----",
     "removeBuiltInCertificate": "Tanúsítvány eltávolítása",

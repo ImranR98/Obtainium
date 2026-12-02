@@ -514,6 +514,7 @@
     "noPinnedCertificatesDescription": "Загрузите сертификат PEM или DER, чтобы создать набор привязок.",
     "noUserPinSets": "Нет пользовательских наборов привязок",
     "noUserPinSetsDescription": "Добавьте набор привязок, чтобы изменить доверие Android к определённым узлам.",
+    "pasteFromClipboard": "Paste from clipboard",
     "pastePem": "Вставить PEM",
     "pastePemHint": "-----BEGIN CERTIFICATE-----",
     "removeBuiltInCertificate": "Удалить сертификат",

@@ -502,6 +502,7 @@
     "noPinnedCertificatesDescription": "Upload a PEM or DER certificate to create this pin set.",
     "noUserPinSets": "No custom pin sets",
     "noUserPinSetsDescription": "Add a pin set to replace Android's trust for specific hosts.",
+    "pasteFromClipboard": "Paste from clipboard",
     "pastePem": "Paste PEM",
     "pastePemHint": "-----BEGIN CERTIFICATE-----",
     "removeBuiltInCertificate": "Remove certificate",

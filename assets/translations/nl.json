@@ -502,6 +502,7 @@
     "noPinnedCertificatesDescription": "Upload een PEM- of DER-certificaat om deze pinset aan te maken.",
     "noUserPinSets": "Geen aangepaste pinsets",
     "noUserPinSetsDescription": "Voeg een pinset toe om het vertrouwen van Android voor specifieke hosts te vervangen.",
+    "pasteFromClipboard": "Paste from clipboard",
     "pastePem": "Paste PEM",
     "pastePemHint": "-----BEGIN CERTIFICATE-----",
     "removeBuiltInCertificate": "Certificaat verwijderen",

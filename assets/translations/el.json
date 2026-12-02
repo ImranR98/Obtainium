@@ -502,6 +502,7 @@
     "noPinnedCertificatesDescription": "Ανεβάστε ένα πιστοποιητικό PEM ή DER για να δημιουργήσετε αυτό το σύνολο καρφιτσών.",
     "noUserPinSets": "Δεν υπάρχουν προσαρμοσμένα σύνολα καρφιτσών",
     "noUserPinSetsDescription": "Προσθέστε ένα σύνολο καρφιτσών για να αντικαταστήσετε την εμπιστοσύνη του Android για συγκεκριμένους hosts.",
+    "pasteFromClipboard": "Paste from clipboard",
     "pastePem": "Επικόλληση PEM",
     "pastePemHint": "-----BEGIN CERTIFICATE-----",
     "removeBuiltInCertificate": "Αφαίρεση πιστοποιητικού",

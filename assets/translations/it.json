@@ -502,6 +502,7 @@
     "noPinnedCertificatesDescription": "Carica un certificato PEM o DER per creare questo set di pin.",
     "noUserPinSets": "Nessun set di pin personalizzato",
     "noUserPinSetsDescription": "Aggiungi un set di pin per sostituire l'attendibilità di Android per host specifici.",
+    "pasteFromClipboard": "Paste from clipboard",
     "pastePem": "Paste PEM",
     "pastePemHint": "-----BEGIN CERTIFICATE-----",
     "removeBuiltInCertificate": "Rimuovi certificato",
