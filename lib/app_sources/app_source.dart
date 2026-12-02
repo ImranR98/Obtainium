@@ -66,6 +66,7 @@ abstract class AppSource {
   bool allowIncludeZips = false;
   bool allowIncludeTarballs = false;
   bool enableHostRequestGate = false;
+  bool shareUpdateRequests = false;
   int maxConcurrentRequestsPerHost = 2;
   String get sourceIdentifier => runtimeType.toString();
 
@@ -150,6 +151,7 @@ abstract class AppSource {
         additionalSettingsPlusSourceConfig,
         followRedirects: followRedirects,
         postBody: postBody,
+        shareWithinUpdateBatch: shareUpdateRequests,
       );
     }
 

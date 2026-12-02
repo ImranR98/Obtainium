@@ -1,5 +1,7 @@
 // HTTP client creation, streaming requests, redirect/error handling.
 
+import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 
@@ -22,11 +24,30 @@ import 'package:obtainium/services/pinned_certificates.dart';
 typedef HttpServiceClientFactory =
     Future<http.Client> Function(Map<String, dynamic> settings);
 
+typedef _UpdateRequestKey = ({
+  String url,
+  String headers,
+  bool followRedirects,
+  bool allowInsecure,
+  bool allowInsecureRedirects,
+  bool enableCertificatePinning,
+});
+
 class HttpService {
   HttpService({HttpServiceClientFactory? clientFactory})
     : _clientFactory = clientFactory ?? _defaultClientFor;
 
   final HttpServiceClientFactory _clientFactory;
+
+  static final _updateCacheZoneKey = Object();
+
+  static Future<T> withUpdateRequestCache<T>(Future<T> Function() action) =>
+      runZoned(
+        action,
+        zoneValues: {
+          _updateCacheZoneKey: <_UpdateRequestKey, Future<http.Response>>{},
+        },
+      );
 
   static const int maxRedirects = 10;
 
@@ -310,19 +331,54 @@ class HttpService {
     Map<String, dynamic> additionalSettings, {
     bool followRedirects = true,
     Object? postBody,
+    bool shareWithinUpdateBatch = false,
   }) async {
-    final result = await requestStream(
-      method,
-      requestHeaders,
-      additionalSettings,
+    Future<http.Response> fetch() async {
+      final result = await requestStream(
+        method,
+        requestHeaders,
+        additionalSettings,
+        followRedirects: followRedirects,
+        postBody: postBody,
+      );
+      return streamedResponseToFinalResponse(
+        result.value,
+        method,
+        result.key.toString(),
+      );
+    }
+
+    final cache =
+        Zone.current[_updateCacheZoneKey]
+            as Map<_UpdateRequestKey, Future<http.Response>>?;
+    if (!shareWithinUpdateBatch ||
+        method != 'GET' ||
+        postBody != null ||
+        cache == null) {
+      return fetch();
+    }
+    final key = (
+      url: additionalSettings['url'] as String,
+      headers: jsonEncode(
+        SplayTreeMap<String, String>.of(requestHeaders ?? const {}),
+      ),
       followRedirects: followRedirects,
-      postBody: postBody,
+      allowInsecure: additionalSettings['allowInsecure'] == true,
+      allowInsecureRedirects:
+          additionalSettings['allowInsecureRedirects'] == true,
+      enableCertificatePinning:
+          (additionalSettings['enableCertificatePinning'] as bool?) ??
+          _defaultCertificatePinning,
     );
-    return streamedResponseToFinalResponse(
-      result.value,
-      method,
-      result.key.toString(),
-    );
+    final existing = cache[key];
+    if (existing != null) return existing;
+    final pending = cache[key] = fetch();
+    try {
+      return await pending;
+    } catch (_) {
+      cache.remove(key);
+      rethrow;
+    }
   }
 
   Future<http.Response> streamedResponseToFinalResponse(

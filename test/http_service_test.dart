@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,114 @@ void main() {
     'url': url,
     'allowInsecure': allowInsecure,
   };
+
+  group('update request cache', () {
+    const url = 'https://api.github.com/repos/owner/repo/releases?per_page=100';
+
+    test('shares concurrent and later GETs only within a batch', () async {
+      var requests = 0;
+      final release = Completer<void>();
+      final service = serviceFor(
+        MockClient((_) async {
+          requests++;
+          await release.future;
+          return http.Response('[{"assets": ["a.apk", "b.apk"]}]', 200);
+        }),
+      );
+      Future<http.Response> fetch({bool share = true}) => service.request(
+        'GET',
+        null,
+        settings(url),
+        shareWithinUpdateBatch: share,
+      );
+
+      await HttpService.withUpdateRequestCache(() async {
+        final first = fetch();
+        final second = fetch();
+        release.complete();
+        final responses = await Future.wait([first, second]);
+        expect(requests, 1);
+        final firstAssets = jsonDecode(responses[0].body)[0]['assets'] as List;
+        firstAssets.removeLast();
+        final secondAssets = jsonDecode(responses[1].body)[0]['assets'] as List;
+        expect(secondAssets, ['a.apk', 'b.apk']);
+        expect((await fetch()).body, responses[0].body);
+        expect(requests, 1);
+        await fetch(share: false);
+        expect(requests, 2);
+      });
+      await HttpService.withUpdateRequestCache(() => fetch());
+      expect(requests, 3);
+      await fetch();
+      await fetch();
+      expect(requests, 5);
+    });
+
+    test('separates endpoints, credentials and security settings', () async {
+      var requests = 0;
+      final service = serviceFor(
+        MockClient((_) async {
+          requests++;
+          return http.Response('[]', 200);
+        }),
+      );
+      Future<http.Response> fetch({
+        String endpoint = url,
+        Map<String, String>? headers,
+        bool followRedirects = true,
+        bool insecure = false,
+        bool insecureRedirects = false,
+        bool pinning = false,
+      }) => service.request(
+        'GET',
+        headers,
+        {
+          ...settings(endpoint, allowInsecure: insecure),
+          'allowInsecureRedirects': insecureRedirects,
+          'enableCertificatePinning': pinning,
+        },
+        followRedirects: followRedirects,
+        shareWithinUpdateBatch: true,
+      );
+
+      await HttpService.withUpdateRequestCache(() async {
+        await fetch();
+        await fetch(headers: {'authorization': 'Token a', 'accept': 'json'});
+        await fetch(headers: {'accept': 'json', 'authorization': 'Token a'});
+        await fetch(headers: {'authorization': 'Token b', 'accept': 'json'});
+        await fetch(endpoint: '$url&page=2');
+        await fetch(endpoint: 'https://proxy.example/$url');
+        await fetch(followRedirects: false);
+        await fetch(insecure: true);
+        await fetch(insecureRedirects: true);
+        await fetch(pinning: true);
+        expect(requests, 9);
+      });
+    });
+
+    test('evicts transport failures so retries can make a new GET', () async {
+      var requests = 0;
+      final service = serviceFor(
+        MockClient((_) async {
+          if (++requests == 1) throw http.ClientException('offline');
+          return http.Response('[]', 200);
+        }),
+      );
+      Future<http.Response> fetch() => service.request(
+        'GET',
+        null,
+        settings(url),
+        shareWithinUpdateBatch: true,
+      );
+
+      await HttpService.withUpdateRequestCache(() async {
+        await expectLater(fetch(), throwsA(isA<http.ClientException>()));
+        expect((await fetch()).statusCode, 200);
+        expect((await fetch()).statusCode, 200);
+        expect(requests, 2);
+      });
+    });
+  });
 
   group('HttpService redirects', () {
     test('follows same-origin redirects and forwards cookies', () async {
