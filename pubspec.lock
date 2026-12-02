@@ -52,6 +52,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.0"
+  app_archiving:
+    dependency: "direct main"
+    description:
+      path: "packages/app_archiving"
+      relative: true
+    source: path
+    version: "1.0.0"
   app_links:
     dependency: "direct main"
     description:

@@ -9,6 +9,9 @@ import 'package:obtainium/components/category_editor.dart';
 import 'package:obtainium/pages/app_additional_options.dart';
 import 'package:obtainium/components/ui_widgets.dart';
 import 'package:obtainium/components/app_detail_widgets.dart';
+import 'package:obtainium/custom_errors.dart';
+import 'package:obtainium/installers/install_utils.dart';
+import 'package:obtainium/providers/archive_bridge.dart';
 import 'package:obtainium/theme.dart';
 import 'package:obtainium/providers/apps_provider.dart';
 import 'package:obtainium/utils/format_utils.dart';
@@ -39,6 +42,8 @@ bool shouldProbeDownloadSize({
     !hasDownload &&
     !updating &&
     !areDownloadsRunning;
+
+const int _restoreWaitAttempts = 360;
 
 class AppPage extends StatefulWidget {
   const AppPage({
@@ -85,6 +90,58 @@ class _AppPageState extends State<AppPage> {
   // Best-effort download-size probe for the currently-selected APK URL.
   String? _sizeProbeKey;
   int? _probedDownloadSize;
+
+  String? _archiveCheckKey;
+  bool _canArchive = false;
+
+  void _maybeCheckArchivable(AppInMemory app) {
+    final key =
+        '${app.app.id}|${app.installedInfo?.lastUpdateTime}|${app.app.packageArchived}';
+    if (key == _archiveCheckKey) return;
+    _archiveCheckKey = key;
+    () async {
+      final canArchive =
+          app.installedInfo != null &&
+          await ArchiveBridge.instance.canArchive(app.app.id);
+      if (mounted && _archiveCheckKey == key && canArchive != _canArchive) {
+        setState(() => _canArchive = canArchive);
+      }
+    }();
+  }
+
+  Future<void> _archiveApp(AppInMemory app) async {
+    try {
+      final result = await ArchiveBridge.instance.requestArchive(app.app.id);
+      if (!result.isSuccess) {
+        throw ObtainiumError(result.message ?? tr('unexpectedError'));
+      }
+      await appsProvider.saveApps([app.app]);
+    } catch (e) {
+      if (mounted) showError(e, context);
+    }
+  }
+
+  Future<void> _restoreArchivedApp(AppInMemory app) async {
+    final id = app.app.id;
+    try {
+      setState(() => updating = true);
+      final result = await ArchiveBridge.instance.requestUnarchive(id);
+      if (!result.isSuccess) {
+        AppLogger.warn('Restore of $id was not started: ${result.status}');
+        return;
+      }
+      await waitForPackageInstall(
+        id,
+        const InstallBaseline(wasInstalled: false),
+        attempts: _restoreWaitAttempts,
+      );
+      await appsProvider.loadApps(singleId: id);
+    } catch (e) {
+      if (mounted) showError(e, context);
+    } finally {
+      if (mounted) setState(() => updating = false);
+    }
+  }
 
   void _maybeProbeDownloadSize(AppInMemory app) {
     final int apkIndex =
@@ -490,6 +547,18 @@ class _AppPageState extends State<AppPage> {
         (installed == null || installed != latest) &&
         !areDownloadsRunning;
     final trackOnly = app?.app.settings.getBool('trackOnly') == true;
+    if (app != null && app.app.packageArchived) {
+      final canRestore = !updating && !areDownloadsRunning;
+      return FilledButton.icon(
+        onPressed: canRestore ? () => _restoreArchivedApp(app) : null,
+        autofocus:
+            canRestore &&
+            widget.onClose == null &&
+            context.read<SettingsProvider>().isTV,
+        icon: const Icon(Icons.unarchive_outlined),
+        label: Text(tr('restore')),
+      );
+    }
     return FilledButton.icon(
       onPressed: hasAction ? () => _handleInstallOrUpdate(context, app) : null,
       autofocus:
@@ -559,6 +628,14 @@ class _AppPageState extends State<AppPage> {
           },
           icon: const Icon(Icons.settings),
           tooltip: tr('settings'),
+        ),
+      if (app != null && _canArchive && !app.app.packageArchived)
+        IconButton(
+          onPressed: app.downloadProgress != null || updating
+              ? null
+              : () => _archiveApp(app),
+          icon: const Icon(Icons.archive_outlined),
+          tooltip: tr('archive'),
         ),
       if (app != null && showAppWebpageFinal)
         IconButton(
@@ -1246,6 +1323,11 @@ class _AppPageState extends State<AppPage> {
       // the key guard inside makes repeat scheduling a cheap no-op.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _maybeProbeDownloadSize(app);
+      });
+    }
+    if (app != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _maybeCheckArchivable(app);
       });
     }
     final source = this.source;

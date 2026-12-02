@@ -109,6 +109,8 @@ extension AppsProviderInstall on AppsProvider {
   /// Returns the [Installer] strategy for [app]'s install method, or for the
   /// global installer mode setting when the app doesn't set one.
   Installer getInstaller([App? app]) {
+    final override = installerOverride;
+    if (override != null) return override;
     switch (installerModeFor(app, settingsProvider.installerMode)) {
       case 'shizuku':
         return ShizukuInstaller(settingsProvider);
@@ -1319,6 +1321,32 @@ extension AppsProviderInstall on AppsProvider {
     }
 
     return installedIds;
+  }
+
+  Future<bool> downloadAndInstallForUnarchive(String id) async {
+    final errors = MultiAppMultiError();
+    final res = await _downloadAppForInstall(id, null, null, true, errors);
+    if (errors.idsByErrorString.isNotEmpty) throw errors;
+    if (res.downloadedFile == null && res.downloadedDir == null) {
+      throw ObtainiumError(tr('downloadFailed'))..url = apps[id]?.app.url;
+    }
+    final installedIds = <String>[];
+    try {
+      await _installDownloadedApp(
+        res.id,
+        false,
+        res.downloadedFile,
+        res.downloadedDir,
+        installedIds,
+        errors,
+        null,
+        null,
+      );
+    } finally {
+      apps[res.id]?.downloadProgress = null;
+    }
+    if (errors.idsByErrorString.isNotEmpty) throw errors;
+    return installedIds.contains(res.id);
   }
 
   Future<List<String>> downloadAppAssets(

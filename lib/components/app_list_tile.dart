@@ -1177,6 +1177,9 @@ class _VersionLabel extends StatelessWidget {
     if (app.disabled) {
       return tr('disabled');
     }
+    if (app.packageArchived) {
+      return tr('archived');
+    }
     final installed = app.installedVersion;
     final latest = app.latestVersion;
     if (isVersionUpdate(app)) {

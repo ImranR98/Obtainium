@@ -27,6 +27,7 @@ const int silentUpdateNotificationId = 3;
 const int errorCheckingUpdatesNotificationId = 5;
 const int trackOnlyUpdateNotificationId = 7;
 const int silentUpdateAttemptNotificationId = 8;
+const int unarchiveFailedNotificationId = 9;
 const int downloadNotificationBaseId = 100;
 
 Future<void> clearStaleUpdateNotification(
@@ -220,6 +221,20 @@ class ErrorCheckingUpdatesNotification extends ObtainiumNotification {
         tr('errorCheckingUpdatesNotifDescription'),
         Importance.high,
         payload: "${tr('errorCheckingUpdates')}\n$error",
+        style: BigTextStyleInformation(error),
+      );
+}
+
+class UnarchiveFailedNotification extends ObtainiumNotification {
+  UnarchiveFailedNotification(String appName, String error, {super.appId})
+    : super(
+        unarchiveFailedNotificationId,
+        tr('couldNotRestoreX', args: [appName]),
+        error,
+        'UNARCHIVE',
+        tr('appRestoreNotifChannel'),
+        tr('appRestoreNotifDescription'),
+        Importance.high,
         style: BigTextStyleInformation(error),
       );
 }

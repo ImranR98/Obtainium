@@ -12,6 +12,7 @@ import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
 import 'package:obtainium/utils/native_features.dart';
 import 'package:obtainium/pages/home.dart';
+import 'package:obtainium/services/unarchive_worker.dart';
 import 'package:obtainium/theme.dart';
 import 'package:obtainium/utils/dynamic_color_utils.dart';
 import 'package:provider/provider.dart';
@@ -92,6 +93,9 @@ void callbackDispatcher() {
     }
   });
 }
+
+@pragma('vm:entry-point')
+Future<void> unarchiveMain() => runUnarchiveWorker();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

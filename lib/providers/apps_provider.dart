@@ -15,6 +15,7 @@ import 'package:crypto/crypto.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:obtainium/custom_errors.dart';
+import 'package:obtainium/installers/installer.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/providers/notifications_provider.dart';
 import 'package:obtainium/providers/settings_provider.dart';
@@ -816,6 +817,7 @@ class AppsProvider with ChangeNotifier {
   Stream<FGBGType>? foregroundStream;
   StreamSubscription<FGBGType>? foregroundSubscription;
   late final SettingsProvider settingsProvider;
+  Installer? installerOverride;
   Directory? _apkDir;
   Directory? _iconsCacheDir;
   Directory? cachedAppsDir;

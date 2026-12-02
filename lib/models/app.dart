@@ -140,6 +140,7 @@ class App {
   final int? newerReleasesFilteredOut;
   final bool updateHealthEnabled;
   final String? updateHealthDismissedVersion;
+  final bool packageArchived;
 
   const App({
     required this.id,
@@ -169,6 +170,7 @@ class App {
     this.newerReleasesFilteredOut,
     this.updateHealthEnabled = true,
     this.updateHealthDismissedVersion,
+    this.packageArchived = false,
   });
 
   @override
@@ -228,6 +230,7 @@ class App {
     Object? newerReleasesFilteredOut = _sentinel,
     bool? updateHealthEnabled,
     Object? updateHealthDismissedVersion = _sentinel,
+    bool? packageArchived,
   }) {
     return App(
       id: id ?? this.id,
@@ -284,6 +287,7 @@ class App {
       updateHealthDismissedVersion: updateHealthDismissedVersion == _sentinel
           ? this.updateHealthDismissedVersion
           : updateHealthDismissedVersion as String?,
+      packageArchived: packageArchived ?? this.packageArchived,
     );
   }
 
@@ -344,6 +348,7 @@ class App {
         updateHealthEnabled: json['updateHealthEnabled'] ?? true,
         updateHealthDismissedVersion:
             json['updateHealthDismissedVersion'] as String?,
+        packageArchived: json['packageArchived'] == true,
       );
     } on TypeError catch (e) {
       AppLogger.error(
@@ -383,6 +388,7 @@ class App {
     'newerReleasesFilteredOut': newerReleasesFilteredOut,
     'updateHealthEnabled': updateHealthEnabled,
     'updateHealthDismissedVersion': updateHealthDismissedVersion,
+    'packageArchived': packageArchived,
   };
 }
 

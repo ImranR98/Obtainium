@@ -658,7 +658,7 @@ class AppsPageState extends State<AppsPage> {
     final newInstallIds = <String>[];
     final trackOnlyUpdateIds = <String>[];
     for (final app in apps) {
-      if (app.disabled) continue;
+      if (app.disabled || app.packageArchived) continue;
       final trackOnly = app.settings.getBool('trackOnly');
       if (trackOnly) {
         if (isAppUpdateable(app, settingsProvider)) {
