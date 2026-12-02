@@ -502,6 +502,7 @@
     "noPinnedCertificatesDescription": "Importez un certificat PEM ou DER pour créer ce jeu d'épinglages.",
     "noUserPinSets": "Aucun jeu d'épinglages personnalisé",
     "noUserPinSetsDescription": "Ajoutez un jeu d'épinglages pour remplacer la confiance d'Android pour des hôtes spécifiques.",
+    "pasteFromClipboard": "Paste from clipboard",
     "pastePem": "Coller le PEM",
     "pastePemHint": "-----BEGIN CERTIFICATE-----",
     "removeBuiltInCertificate": "Supprimer le certificat",
