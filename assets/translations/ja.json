@@ -502,6 +502,7 @@
     "noPinnedCertificatesDescription": "PEM形式またはDER形式の証明書をアップロードして、このピンセットを作成してください。",
     "noUserPinSets": "カスタムピンセットがありません",
     "noUserPinSetsDescription": "ピンセットを追加すると、指定したホストのAndroidの信頼設定を置き換えられます。",
+    "pasteFromClipboard": "Paste from clipboard",
     "pastePem": "PEMを貼り付け",
     "pastePemHint": "-----BEGIN CERTIFICATE-----",
     "removeBuiltInCertificate": "証明書を削除",
