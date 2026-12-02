@@ -502,6 +502,7 @@
     "noPinnedCertificatesDescription": "Suba un certificado PEM o DER para crear este conjunto de fijación.",
     "noUserPinSets": "Sin conjuntos de fijación personalizados",
     "noUserPinSetsDescription": "Añada un conjunto de fijación para reemplazar la confianza de Android en hosts concretos.",
+    "pasteFromClipboard": "Paste from clipboard",
     "pastePem": "Pegar PEM",
     "pastePemHint": "-----BEGIN CERTIFICATE-----",
     "removeBuiltInCertificate": "Eliminar certificado",
