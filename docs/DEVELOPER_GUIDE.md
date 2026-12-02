@@ -616,6 +616,14 @@ Background work is scheduled via **`workmanager`** (Android periodic tasks). The
   persists each chunk with a **single `saveApps()`** call. This is the key fix for the
   pull-to-refresh UI freeze: it caps concurrent network/parse load and cuts rebuilds from
   O(N) to O(N/chunk).
+- GitHub opts into a batch-scoped HTTP response cache shared by the check workers.
+  Identical GETs (including release lists, optional latest-tag verification and
+  repository metadata) share both in-flight and completed responses. The cache
+  keys include the effective URL, headers, redirect and TLS settings, so distinct
+  proxies, credentials and security policies are not conflated. Each app decodes
+  and filters its own release data. Transport exceptions are not retained, and a
+  new batch starts with an empty cache; the configured update interval is unchanged.
+  Individual checks outside the batch and APK downloads do not use this cache.
 
 ### Update health detection (`utils/update_health.dart`)
 

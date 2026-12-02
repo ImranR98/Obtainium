@@ -4,9 +4,12 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
+import 'package:http/testing.dart';
 import 'package:obtainium/app_sources/forgejo_pagination.dart';
 import 'package:obtainium/app_sources/github.dart';
 import 'package:obtainium/custom_errors.dart';
+import 'package:obtainium/models/app.dart';
+import 'package:obtainium/services/http_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, dynamic> _release(String tag, String name, DateTime publishedAt) =>
@@ -151,6 +154,56 @@ void main() {
         throwsA(isA<NoReleasesError>()),
       );
     });
+  });
+
+  test('shared GitHub release data keeps app-specific filters', () async {
+    final source = GitHub();
+    const standardUrl = 'https://github.com/owner/repo';
+    const requestUrl =
+        'https://api.github.com/repos/owner/repo/releases?per_page=100';
+    final release = _release('v1', 'Release 1', DateTime(2026, 1, 1));
+    release['assets'] = [
+      for (final name in ['a.apk', 'b.apk'])
+        {
+          'name': name,
+          'url': 'https://example.com/$name',
+          'browser_download_url': 'https://example.com/$name',
+        },
+    ];
+    var requests = 0;
+    final client = MockClient((_) async {
+      requests++;
+      return Response(jsonEncode([release]), 200);
+    });
+    final service = HttpService(clientFactory: (_) async => client);
+    Future<APKDetails> check(String filter) =>
+        source.fetchReleaseDetailsWithTagFallback(
+          standardUrl,
+          {
+            'sortMethodChoice': 'date',
+            'apkFilterRegEx': filter,
+            'updateHealthArchived': 'off',
+            'minimumUpdateAgeDays': '0',
+          },
+          (_) async => requestUrl,
+          null,
+          releaseListLoader: (url) async {
+            final response = await service.request(
+              'GET',
+              null,
+              {'url': url},
+              shareWithinUpdateBatch: source.shareUpdateRequests,
+            );
+            return jsonDecode(response.body) as List<dynamic>;
+          },
+        );
+
+    final results = await HttpService.withUpdateRequestCache(
+      () => Future.wait([check(r'^a\.apk$'), check(r'^b\.apk$')]),
+    );
+    expect(requests, 1);
+    expect(results[0].apkUrls.single.key, 'a.apk');
+    expect(results[1].apkUrls.single.key, 'b.apk');
   });
 
   test('selects a stable release after filtering out nightlies', () async {
