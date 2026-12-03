@@ -30,6 +30,13 @@ const e2eTestPackageId = 'com.obtainium.e2etest';
 /// Second fixture package used by the install-ordering suite (#2611).
 const e2eSecondTestPackageId = 'com.obtainium.e2etest2';
 
+const e2eRunArchive = bool.fromEnvironment(
+  'E2E_RUN_ARCHIVE',
+  defaultValue: false,
+);
+
+const e2eArchivePackageId = 'com.obtainium.e2earchive';
+
 /// Seeds SharedPreferences with deterministic defaults. Must run before
 /// [launchApp].
 Future<void> seedPrefs({Map<String, Object> overrides = const {}}) async {
