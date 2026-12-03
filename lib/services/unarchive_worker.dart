@@ -143,10 +143,12 @@ class UnarchiveRequestHandler {
         appsProvider.apps[_id]!.app = app;
         await appsProvider.saveApps([app]);
       }
+      final expectedBytes =
+          app.apkSizeBytes ?? await _probeExpectedBytes(app, apkUrl.value);
       _statusReported = true;
       _sessionStarted = await bridge.beginUnarchiveSession(
         request,
-        expectedBytes: app.apkSizeBytes ?? 0,
+        expectedBytes: expectedBytes,
       );
       if (!_sessionStarted) {
         AppLogger.warn('Not enough storage to restore $_id');
@@ -179,6 +181,30 @@ class UnarchiveRequestHandler {
       );
     } finally {
       progress?.removeListener(onProgress);
+    }
+  }
+
+  Future<int> _probeExpectedBytes(App app, String apkUrlValue) async {
+    try {
+      final source = SourceProvider().getSource(
+        app.url,
+        overrideSource: app.overrideSource,
+      );
+      final urls = splitMultiApkUrl(
+        apkUrlValue,
+      ).where((u) => u.isNotEmpty && u != 'placeholder').toList();
+      if (urls.isEmpty) return 0;
+      return await probeApkDownloadSize(
+            app,
+            source,
+            urls,
+            enableCertificatePinning:
+                appsProvider.settingsProvider.enableCertificatePinning,
+          ) ??
+          0;
+    } catch (e) {
+      AppLogger.info('Could not probe the download size of $_id: $e');
+      return 0;
     }
   }
 

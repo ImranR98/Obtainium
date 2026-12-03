@@ -703,6 +703,36 @@ Future<int?> getDownloadSize(
   }
 }
 
+Future<int?> probeApkDownloadSize(
+  App app,
+  AppSource source,
+  List<String> urls, {
+  bool enableCertificatePinning = false,
+}) async {
+  final sizes = await Future.wait(
+    urls.map((url) async {
+      final resolvedUrl = await source.assetUrlPrefetchModifier(
+        url,
+        app.url,
+        app.additionalSettings,
+      );
+      final headers = await source.getRequestHeaders(
+        app.additionalSettings,
+        resolvedUrl,
+        forAPKDownload: true,
+      );
+      return getDownloadSize(
+        resolvedUrl,
+        headers: headers,
+        allowInsecure: app.settings.getBool('allowInsecure'),
+        enableCertificatePinning: enableCertificatePinning,
+      );
+    }),
+  );
+  final knownSizes = sizes.whereType<int>();
+  return knownSizes.isEmpty ? null : knownSizes.reduce((a, b) => a + b);
+}
+
 Future<List<PackageInfo>> getAllInstalledInfo() async {
   return await packageManager.getInstalledPackages(flags: packageInfoFlags) ??
       [];
