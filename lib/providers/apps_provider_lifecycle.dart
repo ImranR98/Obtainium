@@ -13,6 +13,7 @@ import 'package:obtainium/app_sources/html.dart';
 import 'package:obtainium/components/generated_form_renderer.dart';
 import 'package:obtainium/utils/color_utils.dart';
 import 'package:obtainium/providers/app_json_migration.dart';
+import 'package:obtainium/providers/archive_bridge.dart';
 import 'package:obtainium/providers/apps_provider.dart';
 import 'package:obtainium/providers/notifications_provider.dart';
 import 'package:obtainium/providers/settings_provider.dart';
@@ -209,8 +210,17 @@ extension AppsProviderLifecycle on AppsProvider {
 
   /// Reconciles reported vs. real installed/latest versions for [app].
   /// Returns the modified app if any corrections were made, or null.
-  App? reconcileInstallStatus(App app, PackageInfo? installedInfo) {
+  App? reconcileInstallStatus(
+    App app,
+    PackageInfo? installedInfo, {
+    bool packageArchived = false,
+  }) {
     var modded = false;
+    final archived = installedInfo == null && packageArchived;
+    if (app.packageArchived != archived) {
+      app = app.copyWith(packageArchived: archived);
+      modded = true;
+    }
     final trackOnly = app.settings.getBool('trackOnly');
     final versionDetectionIsStandard = app.settings.getBool('versionDetection');
     final naiveStandardVersionDetection = _getNaiveStandardVersionDetection(
@@ -222,7 +232,7 @@ extension AppsProviderLifecycle on AppsProvider {
     );
     // 1. Compare reported vs. real installed versions where one is null.
     if (shouldClearInstalledVersion(
-      installedInfoMissing: installedInfo == null,
+      installedInfoMissing: installedInfo == null && !archived,
       trackOnly: trackOnly,
       isBackground: isBg,
       versionDetectionIsStandard: versionDetectionIsStandard,
@@ -275,6 +285,7 @@ extension AppsProviderLifecycle on AppsProvider {
       final sp = SourceProvider();
       final List<List<String>> errors = [];
       final installedAppsData = await getAllInstalledInfo();
+      final archivedIds = await ArchiveBridge.instance.archivedPackages();
       final Map<String, PackageInfo> installedAppsMap = {
         for (var i in installedAppsData)
           if (i.packageName != null) i.packageName!: i,
@@ -344,12 +355,17 @@ extension AppsProviderLifecycle on AppsProvider {
                         )
                       : installedAppsMap[app.id];
                   // Reconcile differences between the installed and recorded install info
-                  final moddedApp = reconcileInstallStatus(app, installedInfo);
+                  final moddedApp = reconcileInstallStatus(
+                    app,
+                    installedInfo,
+                    packageArchived: archivedIds.contains(app.id),
+                  );
                   if (moddedApp != null) {
                     app = moddedApp;
                     correctedApps.add(app);
                     // Note the app ID if it was uninstalled externally
-                    if (moddedApp.installedVersion == null) {
+                    if (moddedApp.installedVersion == null &&
+                        !moddedApp.packageArchived) {
                       removedAppIds.add(moddedApp.id);
                     }
                   }
@@ -477,6 +493,7 @@ extension AppsProviderLifecycle on AppsProvider {
     bool onlyIfExists = true,
     bool reuseInstalledInfo = false,
   }) async {
+    Future<Set<String>>? archivedLookup;
     await Future.wait(
       apps.map((a) async {
         var app = a.copyWith();
@@ -496,8 +513,18 @@ extension AppsProviderLifecycle on AppsProvider {
             name: await (info?.applicationInfo?.getAppLabel()) ?? app.name,
           );
         }
+        final bool archived = canReuse
+            ? app.packageArchived
+            : info == null &&
+                  (await (archivedLookup ??= ArchiveBridge.instance
+                          .archivedPackages()))
+                      .contains(app.id);
         if (attemptToCorrectInstallStatus) {
-          app = reconcileInstallStatus(app, info) ?? app;
+          app =
+              reconcileInstallStatus(app, info, packageArchived: archived) ??
+              app;
+        } else if (app.packageArchived != archived) {
+          app = app.copyWith(packageArchived: archived);
         }
         if (!onlyIfExists || this.apps.containsKey(app.id)) {
           await _writeAppJson(app);
@@ -511,7 +538,7 @@ extension AppsProviderLifecycle on AppsProvider {
         } else if (!onlyIfExists) {
           this.apps[app.id] = AppInMemory(app, null, info, icon);
         }
-        if (info == null) {
+        if (info == null && !archived) {
           final cachedIcon = File('${iconsCacheDir.path}/${app.id}.png');
           if (cachedIcon.existsSync()) cachedIcon.deleteSync();
         } else if (!canReuse && icon != null) {

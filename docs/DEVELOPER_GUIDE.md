@@ -81,14 +81,20 @@ lib/
 │  ├─ logs_provider.dart          sqflite-backed logs + Logger/AppLogger
 │  ├─ notifications_provider.dart Local notifications
 │  ├─ document_tree_bridge.dart   Document-tree picker + Downloads exports (Android 10+, picker-less TVs)
-│  └─ external_install_bridge.dart External installer discovery + content-URI conversion
+│  ├─ external_install_bridge.dart External installer discovery + content-URI conversion
+│  └─ archive_bridge.dart         Dart side of the app_archiving plugin (Android 15+ archiving)
 ├─ installers/                    Install strategy abstraction
 │  ├─ installer.dart              Abstract Installer + InstallResult
 │  ├─ stock_installer.dart        AndroidPackageInstaller
 │  ├─ shizuku_installer.dart      Shizuku/Dhizuku/Sui
 │  ├─ external_installer.dart     Third-party installer hand-off
-│  └─ root_installer.dart         Root `su` + `pm install`
+│  ├─ root_installer.dart         Root `su` + `pm install`
+│  └─ unarchive_installer.dart    Installs into the system's unarchive session (used only by the unarchive worker)
+├─ services/unarchive_worker.dart Headless restore of archived apps (`unarchiveMain` entry point)
 └─ app_sources/                  One file per supported source (29 sources + githubstars)
+
+packages/
+└─ app_archiving/                 Local Flutter plugin: unarchive receiver, foreground service, session + archive APIs
 ```
 
 ---
@@ -705,6 +711,78 @@ installation-source metadata, not APK signatures or privileged permissions.
 The selection logic (in `apps_provider_install.dart`) checks: self-update → `ShizukuInstaller`;
 user has chosen an external installer → `ExternalInstaller`; otherwise → `StockInstaller`.
 
+### App archiving (Android 15+)
+
+Android 15 can archive an app: the APKs are removed but the package record, data,
+signing certificates and launcher icon stay. Restoring it sends
+`Intent.ACTION_UNARCHIVE_PACKAGE` to the app's responsible installer (update owner,
+else installing package), so apps that Obtainium installed come back to Obtainium.
+Android only lets an installer archive apps when it declares a receiver for that
+action, which is why `pm archive` fails for Obtainium-installed apps without it.
+
+The native side lives in the local plugin `packages/app_archiving` (a plugin rather
+than `MainActivity`, so the channel exists in every engine: UI, WorkManager and the
+restore worker). All of it is disabled below API 35 through
+`@bool/app_archiving_supported`.
+
+Restore flow:
+
+1. `UnarchiveReceiver` gets the broadcast (package name, unarchive ID). The system
+   sends it with a 2-minute allowance to start a foreground service, so the receiver
+   starts `UnarchiveService` (type `dataSync`). It does not reach a package in the
+   *stopped* state (force-stopped or never launched), which is normal broadcast
+   behaviour.
+2. The service queues the request and starts a headless `FlutterEngine` running
+   `unarchiveMain` (`lib/main.dart`), which calls `runUnarchiveWorker()`.
+3. `UnarchiveRequestHandler` (`lib/services/unarchive_worker.dart`) loads the entry
+   fresh from `app_data`, then checks it in order. A missing, track-only or
+   disabled entry reports `UNARCHIVAL_GENERIC_ERROR`. No usable network reports
+   `UNARCHIVAL_ERROR_NO_CONNECTIVITY`. Otherwise it runs `checkUpdate` and
+   `confirmAppFileUrl`; network failures report no connectivity and anything else
+   (no release, no matching APK) reports the generic error.
+4. `beginUnarchiveSession` reports `UNARCHIVAL_ERROR_INSUFFICIENT_STORAGE` when the
+   known APK size will not fit, otherwise reports `UNARCHIVAL_OK` and immediately
+   creates a session with `setUnarchiveId` + `setAppPackageName`. That claims the
+   system's draft session (the unarchive ID *is* the draft session ID), which the
+   system abandons if nothing claims it within two minutes.
+5. `downloadAndInstallForUnarchive` reuses the normal download, container
+   extraction and signature checks, with `AppsProvider.installerOverride` set to
+   `UnarchiveInstaller`, which writes the APKs into the claimed session and commits
+   it. An installer-of-record unarchive session needs no user confirmation; Android
+   still rejects an APK whose signer differs from the archived certificates
+   (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
+
+AOSP documents that `UNARCHIVAL_OK` must be sent before the download, and a status
+can be reported only once per ID, so failures after that point (download, install)
+abandon the session and post an `UnarchiveFailedNotification` instead.
+
+Archived apps are tracked with `App.packageArchived` (refreshed from
+`archivedPackages()` in `loadApps` and `saveApps`). An archived app keeps its
+installed version, is never "updateable", is skipped by pending-update lists and
+background installs, and is not removed by "remove on external uninstall". The app
+page shows **Restore** (`requestUnarchive`, which shows the system confirmation) for
+archived apps and an **Archive** action (`requestArchive`) for apps whose
+responsible installer is this Obtainium build.
+
+Platform rules that affect the entry points (all outside Obtainium's control):
+
+- Restoring by launching the archived app's activity only works for the default
+  launcher (or the shell UID); the launcher's request then needs the system's
+  "Restore this app?" confirmation before the broadcast is sent.
+- Settings → App info → Archive is only enabled while the app's "Manage app if
+  unused" switch is on; Settings → Restore needs no confirmation.
+- Google's PermissionController (not AOSP) may archive unused apps when that
+  switch is on. Declaring the receiver makes Obtainium-installed apps eligible.
+- `EXTRA_UNARCHIVE_ALL_USERS` is ignored: the system already sends the request
+  for the current user, and installing for other users needs privileges
+  Obtainium does not have.
+
+To test on an Android 15+ device, install an app with Obtainium (or
+`adb install -i dev.imranr.obtainium.debug <apk>`, using an APK that has a launcher
+activity, since Android cannot archive an app without one), then run
+`adb shell pm archive <pkg>` and `adb shell pm request-unarchive <pkg>`, or tap the
+archived icon on the home screen. Logs use the `ObtainiumArchiving` tag.
+
 ### Credentials
 
 Source credentials (e.g. `github-creds`, `gitlab-creds`) are stored in
@@ -834,9 +912,14 @@ afterwards.
 - Requires a running emulator/device (launching it is left to you) and an
   Android SDK (`ANDROID_HOME`, defaulting to `~/Android/Sdk`) with build-tools
   and a platform JAR. Set `E2E_DEVICE=<serial>` when more than one device is
-  attached.
+  attached. Emulators reach the fixture server at `10.0.2.2`; physical devices
+  get an `adb reverse` and use `localhost`. Flutter's device discovery hangs if
+  any attached emulator is unresponsive, so detach it first.
 - Phone/tablet suites: `smoke_test`, `add_remove_app_test`,
-  `screens_navigation_test`, `install_update_test`. TV-only suites:
+  `screens_navigation_test`, `install_update_test`, and on Android 15+
+  `archive_restore_test` (the runner archives the `com.obtainium.e2earchive`
+  fixture first, then restores it with `pm request-unarchive` and checks that
+  version 2 was installed). TV-only suites:
   `tv_navigation_test`, `tv_controls_test`, `tv_layout_test`.
 - Fixture APKs are generated by `tool/e2e_assets.sh` into `build/e2e_assets/`
   and are never committed.

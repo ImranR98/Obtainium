@@ -76,6 +76,32 @@ EOF
   done
 done
 
+for v in 1 2; do
+  cat > "$work/AndroidManifest-archive-$v.xml" <<EOF
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.obtainium.e2earchive"
+    android:versionCode="$v"
+    android:versionName="$v">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
+    <application android:label="E2E Archive App" android:hasCode="false">
+        <activity android:name="android.app.Activity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+EOF
+  "$AAPT2" link -o "$work/unsigned-archive-$v.apk" \
+    --manifest "$work/AndroidManifest-archive-$v.xml" \
+    -I "$PLATFORM_JAR"
+  "$ALIGN" -f -p 4 "$work/unsigned-archive-$v.apk" "$work/aligned-archive-$v.apk"
+  "$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass pass:android \
+    --key-pass pass:android --ks-key-alias androiddebugkey \
+    --out "$OUT_DIR/archiveapp-v$v.apk" "$work/aligned-archive-$v.apk"
+done
+
 # Signature-verification fixture (#2922): the same package/version as
 # testapp-v2.apk but signed with a different key, so updating an installed
 # debug-signed package is rejected.

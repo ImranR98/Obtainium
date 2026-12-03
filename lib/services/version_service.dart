@@ -411,6 +411,7 @@ String? reconcileTrackedVersion({
 /// "hide downgrades" setting is enabled — otherwise a downgrade is still
 /// presented as an update.
 bool isAppUpdateable(App app, SettingsProvider settingsProvider) {
+  if (app.packageArchived) return false;
   final installed = app.installedVersion;
   final latest = app.latestVersion;
   if (installed == null || installed == latest) {

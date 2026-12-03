@@ -11,6 +11,9 @@ import 'package:provider/provider.dart';
 
 String appInstalledVersionText(App? app) {
   final installed = app?.installedVersion;
+  if (app?.packageArchived == true) {
+    return installed == null ? tr('archived') : '$installed ${tr('archived')}';
+  }
   if (installed == null) return tr('notInstalled');
   final upToDate = installed == app?.latestVersion;
   return '$installed ${tr('installed')}${upToDate ? ' / ${tr('latest')}' : ''}';

@@ -372,7 +372,7 @@ extension AppsProviderUpdates on AppsProvider {
     final List<String> updateAppIds = [];
     for (final appId in apps.keys) {
       final app = apps[appId]!.app;
-      if (app.disabled) continue;
+      if (app.disabled || app.packageArchived) continue;
       final installed = app.installedVersion;
       if (installedOnly) {
         if (installed == null) continue;
