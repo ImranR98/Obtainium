@@ -68,8 +68,12 @@ Or, contribute some configurations to the website by creating a PR at [this repo
 [<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
     alt="Get it on F-Droid"
     height="80">](https://f-droid.org/packages/dev.imranr.obtainium.fdroid/)
-     
-Verification info:
+
+### Google TV or Fire TV
+
+Use the app `Downloader` with the code 4982362.
+
+### Verification info
 
 - Package name: `dev.imranr.obtainium`
 - SHA-256 hash of signing certificate:
