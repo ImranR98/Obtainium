@@ -31,13 +31,13 @@ should follow when working in this codebase.
   user-friendly "close" screen rather than the default Flutter red screen.
 - Providers are created in `main()` (not inside the widget tree) so background tasks
   can use the same instances: `AppsProvider`, `SettingsProvider`, `NotificationsProvider`,
-  `LogsProvider`, `SourceProvider`. Read them everywhere via `context.read/watch/select`.
+  `SourceProvider`. Read them everywhere via `context.read/watch/select`.
 - `buildObtainiumTheme()` builds the app-wide Material 3 Expressive `ThemeData` once;
   **all shape/motion character lives here** (squircle `RoundedSuperellipseBorder`
   cards/dialogs, `StadiumBorder` pill buttons, emphasized page transitions, Material 3
   expressive sliders/progress indicators). Do not re-style these per widget — extend the theme.
 - `_ObtainiumState` runs **side effects in `initState` (post-frame), not in `build()`**:
-  permission requests, WorkManager scheduling (`_scheduleWorkManager`),
+  permission requests, WorkManager scheduling (`_syncWorkManager`),
   first-run handling (`_handleFirstRun`), and the launch-by-notification check. Each is
   guarded so it runs once; a `SettingsProvider` listener re-runs service/first-run logic
   on settings changes. **Follow this pattern — never trigger navigation, dialogs, or
@@ -69,7 +69,6 @@ lib/
 │  ├─ generated_form_model.dart   Form data model (pure Dart)
 │  ├─ generated_form_renderer.dart Form widget rendering (includes modal/dialog wrapper)
 │  ├─ ui_widgets.dart             AppIcon, EmptyState, ConnectedCard, LinkText, CustomAppBar, showMessage/showError, positional tile helpers
-│  ├─ settings_widgets.dart       SettingsGroup, SettingsTile, etc.
 │  ├─ app_list_tile.dart          AppListTile, AppListBuilder, changelog helpers
 │  ├─ app_detail_widgets.dart     AppInfoDialog, AppFilePicker
 │  └─ category_editor.dart        Category management UI
@@ -105,7 +104,7 @@ narrowly** to avoid rebuild amplification:
   `AppsProvider`; prefer `select`. (Several perf fixes in this codebase were exactly
   "replace `watch` with `select`".)
 
-### The `App` model (`source_provider.dart`)
+### The `App` model (`models/app.dart`)
 
 `App` is the persisted unit. Key fields: `id` (Android package id or a temp hash),
 `url`, `author`, `name`, `installedVersion`, `latestVersion`, `apkUrls`
@@ -147,9 +146,9 @@ cached `icon` bytes, and a `sourceType` field for tracking which source produced
 ## 4. The Source system (the core extensibility model)
 
 This is the heart of Obtainium. **To add support for a new app source, add one file in
-`lib/app_sources/` and register it in `SourceProvider._buildSources()`.**
+`lib/app_sources/` and register it in `SourceProvider._sourceFactories`.**
 
-### `AppSource` (abstract, in `source_provider.dart`)
+### `AppSource` (abstract, in `app_sources/app_source.dart`)
 
 A source is a subclass of `AppSource`. The base class is effectively **immutable after
 construction** (all config is set in the subclass constructor body — a few sources
@@ -214,7 +213,7 @@ the same URL can appear under multiple profiles without losing its settings.
   that bounds metadata concurrency and short-circuits a host for a window after a
   `429`/`503`/Cloudflare challenge (APKMirror uses 2 concurrent).
 - `filterApks`, `filterApksByArch`, `extractVersion`, `findStandardFormatsForVersion`,
-  `getLinksFromParsedHTML`, `getApkUrlsFromUrls`.
+  `getApkUrlsFromUrls`.
 
 ### Networking and certificates
 
@@ -437,7 +436,7 @@ APKMirror is track-only and keeps regular-page traffic to a minimum:
 
 - **Singleton** (`factory SourceProvider() => _instance`). All `SourceProvider()` calls
   return the same object.
-- `sources` is a **cached, shared, read-only** list built lazily by `_buildSources()`.
+- `sources` is a **cached, shared, read-only** list built lazily from `_sourceFactories`.
   Because sources are immutable, this is safe. **The only mutating path** is
   `getSource(url, overrideSource: ...)`, which builds a *throwaway* fresh instance so the
   cache stays pristine.
@@ -504,7 +503,7 @@ App details button that opens their page.
 
 Prefer these over bespoke widgets:
 
-- **`theme.dart`** — `positionalTileShape({isFirst, isLast})`, `StadiumBorder`,
+- **`theme.dart`** — `positionalTileRadius({isFirst, isLast})`, `StadiumBorder`,
   `ExpressiveMotion.{emphasized, short, medium}` motion tokens. All shape and motion
   characters are defined here.
 - **`ui_widgets.dart`** —
@@ -514,17 +513,15 @@ Prefer these over bespoke widgets:
     read as one block),
   - `EmptyState` (centered icon + caption for empty/loading/no-results),
   - `LinkText` (tappable external link, `Semantics(link: true)`),
-  - `HighlightableButton` (FilledButton when "highlight touch targets" is on, else
-    TextButton),
   - `CustomAppBar` (wrapping `SliverAppBar.large`),
   - `copyToClipboard(context, text)`, `showConfirmDialog(...) -> Future<bool>`,
     `showHelpDialog(context, title, content)`,
-  - `showMessage(dynamic e, BuildContext, {bool isError})` — logs via `LogsProvider`
+  - `showMessage(dynamic e, BuildContext, {bool isError})` — logs via `AppLogger`
     and shows a snackbar (informational) or dialog (unexpected errors).
   - `showError(dynamic e, BuildContext)` — convenience wrapper around `showMessage`
     with `isError: true`.
-- **`settings_widgets.dart`** — `SettingsGroup`, `SettingsSectionHeader`, `SettingsTile`,
-  `SettingsToggleRow`, and `shapeSettingsTiles()` which auto-connects consecutive tiles.
+  - `SectionHeader`, `CardTile`, `ToggleTile`, and `shapeCardTiles()` which auto-connects
+    consecutive tiles.
 - **`generated_form_renderer.dart`** — `GeneratedForm` widget (renders form items) and
   `GeneratedFormModal` (a `GeneratedForm` inside an `AlertDialog`; the standard way
   to ask the user for structured input or confirmation).
@@ -551,7 +548,7 @@ them:
 - `GeneratedFormTextField` (with optional autocomplete, password, multi-line,
   validators, help URL/dialog)
 - `GeneratedFormSwitch` (bool; supports `disabled`)
-- `GeneratedFormDropdown` (`opts`, `disabledOptKeys`)
+- `GeneratedFormDropdown` (`opts`)
 - `GeneratedFormSubForm` (nested repeatable groups, e.g. HTML intermediate links)
 - `GeneratedFormHeader` (non-input section label; an optional `id` lets callers
   scroll a form to that section with `GlobalObjectKey`)
@@ -574,7 +571,7 @@ groups the per-app dialog (and add-app form) into sections: the source's own sec
 
 Background work is scheduled via **`workmanager`** (Android periodic tasks). The flow:
 
-1. `_scheduleWorkManager()` (in `lib/main.dart`) registers a periodic task (`obtainiumBgUpdateCheck`)
+1. `_syncWorkManager()` (in `lib/main.dart`) registers a periodic task (`obtainiumBgUpdateCheck`)
    with a 15-minute minimum interval, requiring network connectivity.
 2. When triggered, Android invokes **`callbackDispatcher()`** (`lib/main.dart:64`), a top-level
    function annotated `@pragma('vm:entry-point')` registered via `Workmanager().initialize()`.
@@ -757,7 +754,7 @@ Source credentials (e.g. `github-creds`, `gitlab-creds`) are stored in
   be created in background tasks where no translation context is available.
 - `MultiAppMultiError` bundles multiple per-app errors for batch operations; use
   `errors.add(appId, error, appName:)` to collect them.
-- Never silently swallow exceptions. Log them via `LogsProvider().add(...)` or the
+- Never silently swallow exceptions. Log them via the
   `Logger`/`AppLogger` abstraction (preferred for structured logging: `logger.debug()`,
   `logger.info()`, `logger.warn()`, `logger.error()`).
 
@@ -790,7 +787,7 @@ Source credentials (e.g. `github-creds`, `gitlab-creds`) are stored in
   labels and update-health indicators stay consistent.
 - All user-facing strings go through `tr()` / `plural()` with a key in **every**
   `assets/translations/*.json` (at minimum `en.json`).
-- Reuse `ConnectedCard`/`SettingsTile`/`positionalTileShape` for grouped tiles instead of
+- Reuse `ConnectedCard`/`CardTile`/`positionalTileRadius` for grouped tiles instead of
   hand-rolling `Material(shape: ...)`.
 
 ---
@@ -853,11 +850,11 @@ afterwards.
 
 | Task | Start here |
 | --- | --- |
-| Add a new app source | New file in `app_sources/`, register in `SourceProvider._buildSources()` |
-| Add a per-app option | The source's `additionalSourceAppSpecificSettingFormItems` (or the base `_commonAppSettingFormItems` accessed via `combinedAppSpecificSettingFormItems`) |
-| Add a global setting | A typed getter/setter in `settings_provider.dart` + a corresponding widget in `settings.dart` (e.g. `SettingsToggleRow`, `GeneratedFormDropdown`). Settings are organized into sections via `_buildUpdatesSection()` and `_buildAppearanceSection()` — add your control to the appropriate section. |
+| Add a new app source | New file in `app_sources/`, register in `SourceProvider._sourceFactories` |
+| Add a per-app option | The source's `additionalSourceAppSpecificSettingFormItems` (or the base `_versionAppSettingFormItems`, `_apkAppSettingFormItems`, `_updateAppSettingFormItems` and `_appAppSettingFormItems` accessed via `combinedAppSpecificSettingFormItems`) |
+| Add a global setting | A typed getter/setter in `settings_provider.dart` + a corresponding widget in `settings.dart` (e.g. `ToggleTile`, `GeneratedFormDropdown`). Settings are organized into sections via `_buildUpdatesSection()` and `_buildAppearanceSection()` — add your control to the appropriate section. |
 | Change update logic | `apps_provider_updates.dart` (foreground) / `bgUpdateCheck` (background) |
 | Change install behaviour | `apps_provider_install.dart` |
 | Add a reusable widget/dialog | `components/ui_widgets.dart` (or a dedicated component file) |
-| Theme/shape/motion tweaks | `buildObtainiumTheme()` in `lib/theme.dart` (`positionalTileShape`, `StadiumBorder`, `ExpressiveMotion` tokens all live here) |
+| Theme/shape/motion tweaks | `buildObtainiumTheme()` in `lib/theme.dart` (`positionalTileRadius`, `StadiumBorder`, `ExpressiveMotion` tokens all live here) |
 | Add or change an end-to-end test | `integration_test/` suites; run them with `tool/e2e.sh` (see "End-to-end tests" above) |
