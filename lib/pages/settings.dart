@@ -723,6 +723,66 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       ),
       ToggleTile(
+        label: tr('socksProxy'),
+        value: settingsProvider.socksProxyEnabled,
+        onChanged: (value) => settingsProvider.socksProxyEnabled = value,
+        helpWidgets: [Text(tr('socksProxyHelp'))],
+      ),
+      if (settingsProvider.socksProxyEnabled)
+        GeneratedForm(
+          tileMode: true,
+          joinedTiles: false,
+          items: [
+            [
+              GeneratedFormTextField(
+                'socksProxyHost',
+                label: tr('socksProxyHost'),
+                hint: '127.0.0.1',
+              )..value = settingsProvider.socksProxyHost,
+            ],
+            [
+              GeneratedFormTextField(
+                'socksProxyPort',
+                label: tr('socksProxyPort'),
+                hint: '9050',
+                additionalValidators: [
+                  (value) {
+                    final port = int.tryParse(value ?? '');
+                    return port == null || port < 1 || port > 65535
+                        ? tr('invalidInput')
+                        : null;
+                  },
+                ],
+              )..value = settingsProvider.socksProxyPort.toString(),
+            ],
+            [
+              GeneratedFormTextField(
+                'socksProxyUsername',
+                label: tr('socksProxyUsername'),
+                required: false,
+              )..value = settingsProvider.socksProxyUsername,
+            ],
+            [
+              GeneratedFormTextField(
+                'socksProxyPassword',
+                label: tr('socksProxyPassword'),
+                required: false,
+                password: true,
+              )..value = settingsProvider.socksProxyPassword,
+            ],
+          ],
+          onValueChanges: (values, valid, isBuilding) {
+            if (valid && !isBuilding) {
+              settingsProvider.setSocksProxySettings(
+                host: values['socksProxyHost'] as String,
+                port: int.parse(values['socksProxyPort'] as String),
+                username: values['socksProxyUsername'] as String,
+                password: values['socksProxyPassword'] as String,
+              );
+            }
+          },
+        ),
+      ToggleTile(
         label: tr('checkOnStart'),
         value: settingsProvider.checkOnStart,
         onChanged: (value) => settingsProvider.checkOnStart = value,

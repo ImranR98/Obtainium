@@ -14,6 +14,7 @@ import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/services/dcl_support.dart';
 import 'package:obtainium/services/pin_store.dart';
 import 'package:obtainium/services/pinned_certificates.dart';
+import 'package:obtainium/services/socks_proxy.dart';
 
 // ========================================================================
 // HttpService — HTTP client creation, streaming requests, and error mapping.
@@ -66,8 +67,41 @@ class HttpService {
   static bool _defaultCertificatePinning = false;
   static bool _loggedCertStoreDisabled = false;
   static bool _loggedDclRestricted = false;
+  static SocksProxyConfig? _socksProxy;
 
   static bool get isCronetInUse => _cronetClient != null;
+
+  static SocksProxyConfig? get socksProxy => _socksProxy;
+
+  static void setSocksProxy(SocksProxyConfig? proxy) {
+    if (proxy == _socksProxy) return;
+    _socksProxy = proxy;
+    _pinnedClients.clear();
+    _ioClients.clear();
+  }
+
+  static HttpClient _ioHttpClient({
+    SecurityContext? context,
+    bool Function(X509Certificate cert, String host, int port)?
+    badCertificateCallback,
+  }) {
+    final httpClient = HttpClient(context: context)
+      ..connectionTimeout = const Duration(seconds: 30);
+    if (badCertificateCallback != null) {
+      httpClient.badCertificateCallback = badCertificateCallback;
+    }
+    final proxy = _socksProxy;
+    if (proxy != null) {
+      httpClient
+        ..findProxy = ((_) => 'DIRECT')
+        ..connectionFactory = socksConnectionFactory(
+          proxy,
+          context: context,
+          onBadCertificate: badCertificateCallback,
+        );
+    }
+    return httpClient;
+  }
 
   static void setDefaultCertificatePinning(bool enabled) {
     _defaultCertificatePinning = enabled;
@@ -99,6 +133,10 @@ class HttpService {
         (settings['enableCertificatePinning'] as bool?) ??
         _defaultCertificatePinning;
     final insecure = settings['allowInsecure'] == true;
+    final proxy = _socksProxy;
+    if (proxy != null && !proxy.isValid) {
+      throw ObtainiumError(tr('socksProxyInvalid'));
+    }
 
     if (pinning && Uri.parse(url).scheme == 'https') {
       final store = PinStore.instance;
@@ -112,25 +150,29 @@ class HttpService {
             final pem = await certificate.loadPem();
             securityContext.setTrustedCertificatesBytes(utf8.encode(pem));
           }
-          final httpClient = HttpClient(context: securityContext)
-            ..connectionTimeout = const Duration(seconds: 30)
-            ..badCertificateCallback = (cert, host, port) => false;
-          return IOClient(httpClient);
+          return IOClient(
+            _ioHttpClient(
+              context: securityContext,
+              badCertificateCallback: (cert, host, port) => false,
+            ),
+          );
         });
       }
     }
 
     if (insecure) {
-      return _ioClients.putIfAbsent('insecure', () async {
-        final httpClient = HttpClient()
-          ..connectionTimeout = const Duration(seconds: 30)
-          ..badCertificateCallback = (cert, host, port) => true;
-        return IOClient(httpClient);
-      });
+      return _ioClients.putIfAbsent(
+        'insecure',
+        () async => IOClient(
+          _ioHttpClient(badCertificateCallback: (cert, host, port) => true),
+        ),
+      );
     }
 
-    final cronetClient = _tryCronetClient();
-    if (cronetClient != null) return cronetClient;
+    if (proxy == null) {
+      final cronetClient = _tryCronetClient();
+      if (cronetClient != null) return cronetClient;
+    }
 
     if (extractRootHost(host) == 'rustore.ru') {
       return _ioClients.putIfAbsent('rustore', () async {
@@ -139,17 +181,14 @@ class HttpService {
         securityContext.setTrustedCertificatesBytes(
           cert.buffer.asUint8List(cert.offsetInBytes, cert.lengthInBytes),
         );
-        final httpClient = HttpClient(context: securityContext)
-          ..connectionTimeout = const Duration(seconds: 30);
-        return IOClient(httpClient);
+        return IOClient(_ioHttpClient(context: securityContext));
       });
     }
 
-    return _ioClients.putIfAbsent('default', () async {
-      final httpClient = HttpClient()
-        ..connectionTimeout = const Duration(seconds: 30);
-      return IOClient(httpClient);
-    });
+    return _ioClients.putIfAbsent(
+      'default',
+      () async => IOClient(_ioHttpClient()),
+    );
   }
 
   static http.Client? _tryCronetClient() {

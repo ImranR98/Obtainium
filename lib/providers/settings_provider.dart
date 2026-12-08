@@ -15,6 +15,7 @@ import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/providers/document_tree_bridge.dart';
 import 'package:obtainium/providers/source_provider.dart';
 import 'package:obtainium/services/dcl_support.dart';
+import 'package:obtainium/services/socks_proxy.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -107,6 +108,7 @@ class SettingsProvider with ChangeNotifier {
     HttpService.setAndroidCertStoreEnabled(
       useAndroidCertStore && !memoryDclRestricted,
     );
+    HttpService.setSocksProxy(socksProxy);
     _cachedDefaultAppDir ??= (await getAppStorageDir()).path;
     if (_cachedIsTV == null) {
       final info = await DeviceInfoPlugin().androidInfo;
@@ -703,6 +705,45 @@ class SettingsProvider with ChangeNotifier {
   set useAndroidCertStore(bool value) {
     prefs?.setBool('useAndroidCertStore', value);
     HttpService.setAndroidCertStoreEnabled(value && !memoryDclRestricted);
+    notifyListeners();
+  }
+
+  bool get socksProxyEnabled => _getBool('socksProxyEnabled') ?? false;
+
+  String get socksProxyHost => _getString('socksProxyHost') ?? '';
+
+  int get socksProxyPort => _getInt('socksProxyPort') ?? 9050;
+
+  String get socksProxyUsername => _getString('socksProxyUsername-creds') ?? '';
+
+  String get socksProxyPassword => _getString('socksProxyPassword-creds') ?? '';
+
+  SocksProxyConfig? get socksProxy => socksProxyEnabled
+      ? SocksProxyConfig(
+          host: socksProxyHost,
+          port: socksProxyPort,
+          username: socksProxyUsername,
+          password: socksProxyPassword,
+        )
+      : null;
+
+  set socksProxyEnabled(bool value) {
+    prefs?.setBool('socksProxyEnabled', value);
+    HttpService.setSocksProxy(socksProxy);
+    notifyListeners();
+  }
+
+  void setSocksProxySettings({
+    required String host,
+    required int port,
+    required String username,
+    required String password,
+  }) {
+    prefs?.setString('socksProxyHost', host.trim());
+    prefs?.setInt('socksProxyPort', port);
+    prefs?.setString('socksProxyUsername-creds', username);
+    prefs?.setString('socksProxyPassword-creds', password);
+    HttpService.setSocksProxy(socksProxy);
     notifyListeners();
   }
 
