@@ -746,6 +746,13 @@ class _SettingsPageState extends State<SettingsPage> {
         helpWidgets: [Text(tr('allowAddingAppsWithoutCheckHelp'))],
       ),
       ToggleTile(
+        label: tr('runLinkActionsWithoutAsking'),
+        value: settingsProvider.runLinkActionsWithoutAsking,
+        onChanged: (value) =>
+            settingsProvider.runLinkActionsWithoutAsking = value,
+        helpWidgets: [Text(tr('runLinkActionsWithoutAskingHelp'))],
+      ),
+      ToggleTile(
         label: tr('onlyCheckInstalledOrTrackOnlyApps'),
         value: settingsProvider.onlyCheckInstalledOrTrackOnlyApps,
         onChanged: (value) =>
