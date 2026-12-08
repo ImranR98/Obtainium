@@ -675,6 +675,15 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  bool get runLinkActionsWithoutAsking {
+    return _getBool('runLinkActionsWithoutAsking') ?? false;
+  }
+
+  set runLinkActionsWithoutAsking(bool value) {
+    prefs?.setBool('runLinkActionsWithoutAsking', value);
+    notifyListeners();
+  }
+
   bool get enableBackgroundUpdates {
     return _getBool('enableBackgroundUpdates') ?? true;
   }
