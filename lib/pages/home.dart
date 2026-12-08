@@ -17,6 +17,7 @@ import 'package:obtainium/providers/notifications_provider.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
 import 'package:obtainium/theme.dart';
+import 'package:obtainium/utils/deep_link_actions.dart';
 import 'package:obtainium/utils/nav_helper.dart';
 import 'package:obtainium/main.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -226,12 +227,9 @@ class _HomePageState extends State<HomePage> {
 
     Future<void> handleUpdateLink(Uri uri) async {
       final notificationsProvider = context.read<NotificationsProvider>();
-      final path = uri.path.toLowerCase();
-      final isAll = path == '/all' || path == '/update';
+      final isAll = deepLinkIsUpdateAll(uri);
       final forceAll = uri.queryParameters['forceAll'] != 'false';
-      final autoInstall =
-          uri.queryParameters['autoInstall'] == 'true' ||
-          (isAll && uri.queryParameters['autoInstall'] != 'false');
+      final autoInstall = deepLinkAutoInstall(uri);
       final silentOnly =
           uri.queryParameters['silentOnly'] == 'true' ||
           uri.queryParameters['silent'] == 'true';
@@ -408,6 +406,38 @@ class _HomePageState extends State<HomePage> {
       await maybeExit(uri);
     }
 
+    Future<bool> confirmLinkChange(Uri uri) async {
+      final change = deepLinkChange(uri);
+      if (change == null || settingsProvider.runLinkActionsWithoutAsking) {
+        return true;
+      }
+      if (!mounted) return false;
+      final result = await showDialog<Map<String, dynamic>?>(
+        context: context,
+        builder: (BuildContext ctx) {
+          return GeneratedFormModal(
+            title: tr('confirmLinkAction'),
+            message: tr(
+              change == DeepLinkChange.settings
+                  ? 'confirmLinkActionSettings'
+                  : 'confirmLinkActionInstall',
+            ),
+            items: const [],
+            additionalWidgets: [
+              Text(
+                uri.toString(),
+                style: const TextStyle(fontFamily: 'monospace'),
+              ),
+            ],
+          );
+        },
+      );
+      if (result == null) {
+        AppLogger.info('Deep-link action declined: ${uri.host}${uri.path}');
+      }
+      return result != null;
+    }
+
     Future<void> interpretLink(Uri uri) async {
       final action = uri.host;
       final data =
@@ -539,9 +569,9 @@ class _HomePageState extends State<HomePage> {
             specificIds: targetId != null ? [targetId] : null,
           );
         } else if (action == 'update') {
-          await handleUpdateLink(uri);
+          if (await confirmLinkChange(uri)) await handleUpdateLink(uri);
         } else if (action == 'settings') {
-          await handleSettingsLink(uri);
+          if (await confirmLinkChange(uri)) await handleSettingsLink(uri);
         } else {
           throw ObtainiumError(tr('unknown'));
         }
