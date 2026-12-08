@@ -982,6 +982,9 @@ class _AppPageState extends State<AppPage> {
               );
             }
           },
+          imageBuilder: HttpService.socksProxy == null
+              ? null
+              : (uri, title, alt) => Text(alt ?? ''),
           extensionSet: md.ExtensionSet(
             md.ExtensionSet.gitHubFlavored.blockSyntaxes,
             [
@@ -1218,10 +1221,11 @@ class _AppPageState extends State<AppPage> {
     final appsProvider = context.read<AppsProvider>();
     final settingsProvider = context.watch<SettingsProvider>();
     final showAppWebpageFinal =
-        (settingsProvider.showAppWebpage &&
-            !widget.showOppositeOfPreferredView) ||
-        (!settingsProvider.showAppWebpage &&
-            widget.showOppositeOfPreferredView);
+        settingsProvider.socksProxy == null &&
+        ((settingsProvider.showAppWebpage &&
+                !widget.showOppositeOfPreferredView) ||
+            (!settingsProvider.showAppWebpage &&
+                widget.showOppositeOfPreferredView));
     final bool areDownloadsRunning = context.select<AppsProvider, bool>(
       (p) => p.areDownloadsRunning(),
     );

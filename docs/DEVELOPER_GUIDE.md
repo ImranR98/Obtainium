@@ -229,7 +229,19 @@ the same URL can appear under multiple profiles without losing its settings.
   `android/build.gradle.kts` forces `cronetHttpNoPlay=true`, embedding Cronet in
   every build (including F-Droid). Do not remove it.
 - Cronet cannot disable TLS verification, so requests with `allowInsecure` use
-  `dart:io` via `IOClient`. This is the only intentional exception.
+  `dart:io` via `IOClient`. The other intentional exception is the SOCKS5
+  proxy below.
+- The optional SOCKS5 proxy (Settings → Updates) is applied in `HttpService`.
+  While it is on, every `dart:io` client it builds gets a connection factory
+  from `lib/services/socks_proxy.dart`, which opens the tunnel and sends the
+  host name to the proxy, so DNS is resolved there and not on the device.
+  Cronet has no SOCKS support, so it is skipped while the proxy is on. TLS
+  runs inside the tunnel with the same security context and certificate
+  callback the client would have used, so pinning, the RuStore root and
+  `allowInsecure` behave as without the proxy. Incomplete settings make
+  requests fail instead of going direct. The in-app web page and changelog
+  images do not go through `HttpService`, so they are not shown while the
+  proxy is on. `test/socks_proxy_test.dart` runs a fake SOCKS5 server.
 - Cronet needs Dart FFI callback trampolines, which require executable anonymous
   memory. `lib/services/dcl_support.dart` checks the process's GrapheneOS flags
   (`/proc/self/attr/grapheneos_flags`, older builds:
