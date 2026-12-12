@@ -397,6 +397,7 @@
     "updateHealthDetectedApps": "Обнаруженные приложения",
     "updateHealthFailedChecksCheck": "Помечать приложения, если было неудачных проверок более",
     "updateHealthFilteredReleasesCheck": "Помечать приложения, если фильтрами скрыто новых выпусков более",
+    "updateHealthHideNonInstalled": "Hide non-installed apps",
     "updateHealthIgnoredApps": "Игнорируемые приложения",
     "updateHealthIgnoredForVersion": "Игнорируемое для текущей версии",
     "updateHealthIgnoredNote": "Проверка работоспособности обновления для этого приложения не выполняется",

@@ -388,6 +388,7 @@
     "updateHealthDetectedApps": "Identifierade appar",
     "updateHealthFailedChecksCheck": "Markera appar efter så här många misslyckade kontroller",
     "updateHealthFilteredReleasesCheck": "Markera appar med så här många nyare utgåvor som döljs av filter",
+    "updateHealthHideNonInstalled": "Hide non-installed apps",
     "updateHealthIgnoredApps": "Ignorerade appar",
     "updateHealthIgnoredForVersion": "Ignorerad för den här versionen",
     "updateHealthIgnoredNote": "Kontroller av uppdateringsstatus ignoreras för den här appen",

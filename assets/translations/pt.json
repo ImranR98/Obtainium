@@ -388,6 +388,7 @@
     "updateHealthDetectedApps": "Aplicações detetadas",
     "updateHealthFailedChecksCheck": "Sinalizar aplicações após este número de verificações falhadas",
     "updateHealthFilteredReleasesCheck": "Sinalizar aplicações com este número de versões mais recentes ocultadas por filtros",
+    "updateHealthHideNonInstalled": "Hide non-installed apps",
     "updateHealthIgnoredApps": "Aplicações ignoradas",
     "updateHealthIgnoredForVersion": "Ignorado para a versão atual",
     "updateHealthIgnoredNote": "As verificações do estado das atualizações são ignoradas para esta aplicação",

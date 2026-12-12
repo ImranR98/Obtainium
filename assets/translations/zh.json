@@ -388,6 +388,7 @@
     "updateHealthDetectedApps": "检测到的应用",
     "updateHealthFailedChecksCheck": "判定连续检查失败的次数阈值",
     "updateHealthFilteredReleasesCheck": "判定更新发行版被隐藏的数量阈值",
+    "updateHealthHideNonInstalled": "Hide non-installed apps",
     "updateHealthIgnoredApps": "已忽略的应用",
     "updateHealthIgnoredForVersion": "已忽略当前版本",
     "updateHealthIgnoredNote": "此应用已忽略更新健康度检查",

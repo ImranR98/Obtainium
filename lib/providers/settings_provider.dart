@@ -995,6 +995,15 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  bool get updateHealthHideNonInstalled {
+    return _getBool('updateHealthHideNonInstalled') ?? false;
+  }
+
+  set updateHealthHideNonInstalled(bool val) {
+    prefs?.setBool('updateHealthHideNonInstalled', val);
+    notifyListeners();
+  }
+
   int get exportSettings {
     return _getInt('exportSettings') ?? 1;
   }

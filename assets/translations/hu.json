@@ -388,6 +388,7 @@
     "updateHealthDetectedApps": "Észlelt alkalmazások",
     "updateHealthFailedChecksCheck": "Alkalmazások megjelölése ennyi sikertelen ellenőrzés után",
     "updateHealthFilteredReleasesCheck": "Alkalmazások megjelölése, ha ennyi újabb kiadás rejtve van a szűrők miatt",
+    "updateHealthHideNonInstalled": "Hide non-installed apps",
     "updateHealthIgnoredApps": "Mellőzött alkalmazások",
     "updateHealthIgnoredForVersion": "Mellőzve a jelenlegi verziónál",
     "updateHealthIgnoredNote": "Ennél az alkalmazásnál az esetleges hibákra vonatkozó ellenőrzések mellőzve vannak",
