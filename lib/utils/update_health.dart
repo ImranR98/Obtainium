@@ -165,6 +165,10 @@ bool hasUpdateHealthIssues(App app, SettingsProvider settingsProvider) {
   ).isNotEmpty;
 }
 
+bool isHiddenFromUpdateHealth(App app, SettingsProvider settingsProvider) =>
+    settingsProvider.updateHealthHideNonInstalled &&
+    app.installedVersion == null;
+
 String updateHealthReasonLabel(
   UpdateHealthReason reason,
   App app,

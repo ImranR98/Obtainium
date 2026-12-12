@@ -8,6 +8,7 @@ import 'package:obtainium/utils/update_health.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 App _app({
+  String? installedVersion,
   String latestVersion = '1.0.0',
   DateTime? releaseDate,
   DateTime? latestVersionChangedAt,
@@ -24,6 +25,7 @@ App _app({
   url: 'https://example.com/app',
   author: 'Author',
   name: 'App',
+  installedVersion: installedVersion,
   latestVersion: latestVersion,
   preferredApkIndex: 0,
   additionalSettings: additionalSettings,
@@ -327,6 +329,40 @@ void main() {
           settings,
         ),
         isFalse,
+      );
+    });
+  });
+
+  group('isHiddenFromUpdateHealth', () {
+    late SettingsProvider settings;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      settings = SettingsProvider();
+      settings.prefs = await SharedPreferences.getInstance();
+    });
+
+    test('shows every app by default', () {
+      expect(settings.updateHealthHideNonInstalled, isFalse);
+      expect(isHiddenFromUpdateHealth(_app(), settings), isFalse);
+      expect(
+        isHiddenFromUpdateHealth(_app(installedVersion: '1.0.0'), settings),
+        isFalse,
+      );
+    });
+
+    test('hides only non-installed apps when enabled', () async {
+      settings.updateHealthHideNonInstalled = true;
+      expect(isHiddenFromUpdateHealth(_app(), settings), isTrue);
+      expect(
+        isHiddenFromUpdateHealth(_app(installedVersion: '0.9.0'), settings),
+        isFalse,
+      );
+      expect(
+        (await SharedPreferences.getInstance()).getBool(
+          'updateHealthHideNonInstalled',
+        ),
+        isTrue,
       );
     });
   });

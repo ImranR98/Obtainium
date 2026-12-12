@@ -328,7 +328,11 @@ class _SettingsPageState extends State<SettingsPage> {
         .apps
         .values
         .map((e) => e.app)
-        .where((a) => hasUpdateHealthIssues(a, settingsProvider))
+        .where(
+          (a) =>
+              !isHiddenFromUpdateHealth(a, settingsProvider) &&
+              hasUpdateHealthIssues(a, settingsProvider),
+        )
         .length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

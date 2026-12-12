@@ -388,6 +388,7 @@
     "updateHealthDetectedApps": "Otkrivene aplikacije",
     "updateHealthFailedChecksCheck": "Označite aplikacije nakon ovoliko neuspjelih provjera",
     "updateHealthFilteredReleasesCheck": "Označite aplikacije koje imaju ovoliko novih izdanja koja su skrivena zbog filtera",
+    "updateHealthHideNonInstalled": "Hide non-installed apps",
     "updateHealthIgnoredApps": "Ignorirane aplikacije",
     "updateHealthIgnoredForVersion": "Ignorirano za trenutnu verziju",
     "updateHealthIgnoredNote": "Nove provjere zdravlja aplikacija zanemaruju se za ovu aplikaciju",

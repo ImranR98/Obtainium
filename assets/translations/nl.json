@@ -388,6 +388,7 @@
     "updateHealthDetectedApps": "Gedetecteerde apps",
     "updateHealthFailedChecksCheck": "Apps markeren na dit aantal mislukte controles",
     "updateHealthFilteredReleasesCheck": "Apps markeren met dit aantal nieuwere publicaties die door filters verborgen zijn",
+    "updateHealthHideNonInstalled": "Hide non-installed apps",
     "updateHealthIgnoredApps": "Genegeerde apps",
     "updateHealthIgnoredForVersion": "Genegeerd voor de huidige versie",
     "updateHealthIgnoredNote": "Updatestatuscontroles worden voor deze app genegeerd",

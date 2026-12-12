@@ -388,6 +388,7 @@
     "updateHealthDetectedApps": "Εντοπισμένες εφαρμογές",
     "updateHealthFailedChecksCheck": "Επισήμανση εφαρμογών μετά από τόσους αποτυχημένους ελέγχους",
     "updateHealthFilteredReleasesCheck": "Επισήμανση εφαρμογών με τόσες νεότερες εκδόσεις κρυμμένες από φίλτρα",
+    "updateHealthHideNonInstalled": "Hide non-installed apps",
     "updateHealthIgnoredApps": "Αγνοημένες εφαρμογές",
     "updateHealthIgnoredForVersion": "Αγνοήθηκε για την τρέχουσα έκδοση",
     "updateHealthIgnoredNote": "Οι έλεγχοι υγείας ενημερώσεων αγνοούνται για αυτή την εφαρμογή",

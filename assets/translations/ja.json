@@ -388,6 +388,7 @@
     "updateHealthDetectedApps": "検出されたアプリ",
     "updateHealthFailedChecksCheck": "アップデート確認の連続失敗に対する警告の基準回数",
     "updateHealthFilteredReleasesCheck": "フィルターで非表示になった新しいリリース数の警告基準",
+    "updateHealthHideNonInstalled": "Hide non-installed apps",
     "updateHealthIgnoredApps": "無視しているアプリ",
     "updateHealthIgnoredForVersion": "現在のバージョンでは無視しています",
     "updateHealthIgnoredNote": "このアプリではアップデートの健全性チェックを無視しています",

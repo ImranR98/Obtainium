@@ -406,6 +406,7 @@
     "updateHealthDetectedApps": "Detected apps",
     "updateHealthFailedChecksCheck": "Flag apps after this many failed checks",
     "updateHealthFilteredReleasesCheck": "Flag apps with this many newer releases hidden by filters",
+    "updateHealthHideNonInstalled": "Hide non-installed apps",
     "updateHealthIgnoredApps": "Ignored apps",
     "updateHealthIgnoredForVersion": "Ignored for the current version",
     "updateHealthIgnoredNote": "Update health checks are ignored for this app",

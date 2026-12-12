@@ -388,6 +388,7 @@
     "updateHealthDetectedApps": "শনাক্তকৃত অ্যাপসমূহ",
     "updateHealthFailedChecksCheck": "পরপর এতবার চেক ব্যর্থ হলে অ্যাপ চিহ্নিত করুন",
     "updateHealthFilteredReleasesCheck": "ফিল্টারের কারণে এতগুলো নতুন রিলিজ লুকানো থাকলে চিহ্নিত করুন",
+    "updateHealthHideNonInstalled": "Hide non-installed apps",
     "updateHealthIgnoredApps": "উপেক্ষিত অ্যাপসমূহ",
     "updateHealthIgnoredForVersion": "বর্তমান ভার্সনের জন্য উপেক্ষিত",
     "updateHealthIgnoredNote": "এই অ্যাপের জন্য আপডেট হেলথ চেক উপেক্ষা করা হয়েছে",
