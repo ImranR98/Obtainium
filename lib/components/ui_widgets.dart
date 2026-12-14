@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:obtainium/theme.dart';
 import 'package:obtainium/components/generated_form_renderer.dart';
-import 'package:obtainium/components/m3e_switch.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/providers/settings_provider.dart';
@@ -933,7 +932,7 @@ class ToggleTile extends StatelessWidget {
               enabled: onChanged != null,
               excludeSemantics: true,
               onTap: onChanged == null ? null : () => onChanged!(!value),
-              child: M3ESwitch(value: value, onChanged: onChanged),
+              child: Switch(value: value, onChanged: onChanged),
             ),
           ],
         ),
