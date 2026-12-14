@@ -103,6 +103,15 @@ ThemeData buildObtainiumTheme(
     ),
     listTileTheme: ListTileThemeData(shape: fieldShape),
     chipTheme: const ChipThemeData(shape: StadiumBorder()),
+    // Checkmark/cross on switch thumb when on/off
+    switchTheme: SwitchThemeData(
+      thumbIcon: WidgetStateProperty.resolveWith<Icon?>((states) {
+        if (states.contains(WidgetState.selected)) {
+          return const Icon(Icons.check, size: 16);
+        }
+        return const Icon(Icons.close, size: 16);
+      }),
+    ),
     focusColor: isTV ? colorScheme.primary.withValues(alpha: 0.4) : null,
     iconButtonTheme: isTV
         ? IconButtonThemeData(
@@ -220,7 +229,6 @@ BorderRadius positionalTileRadius({
 
 abstract final class ExpressiveMotion {
   static const Curve emphasized = Curves.easeInOutCubicEmphasized;
-
   static const Duration short = Durations.short4;
   static const Duration medium = Durations.medium2;
 }
@@ -233,7 +241,6 @@ abstract final class AppSpacings {
   static const double lg = 16;
   static const double xl = 24;
   static const double xxl = 32;
-
   static const double elementGap = sm;
   static const double sectionGap = xl;
   static const double connectedGap = 3;
@@ -245,10 +252,7 @@ abstract final class AppPaddings {
     horizontal: AppSpacings.lg,
   );
   static const EdgeInsets page = EdgeInsets.fromLTRB(
-    AppSpacings.lg,
-    0,
-    AppSpacings.lg,
-    0,
+    AppSpacings.lg, 0, AppSpacings.lg, 0,
   );
   static const EdgeInsets cardInner = EdgeInsets.all(AppSpacings.lg);
   static const EdgeInsets inputContent = EdgeInsets.symmetric(
@@ -256,31 +260,19 @@ abstract final class AppPaddings {
     vertical: AppSpacings.lg,
   );
   static const EdgeInsets listOuter = EdgeInsets.fromLTRB(
-    AppSpacings.md,
-    AppSpacings.xs,
-    AppSpacings.md,
-    AppSpacings.xs,
+    AppSpacings.md, AppSpacings.xs, AppSpacings.md, AppSpacings.xs,
   );
   static const EdgeInsets rowHorizontal = EdgeInsets.symmetric(
     horizontal: AppSpacings.lg,
   );
   static const EdgeInsets sliderTile = EdgeInsets.fromLTRB(
-    AppSpacings.lg,
-    AppSpacings.sm,
-    AppSpacings.lg,
-    AppSpacings.sm,
+    AppSpacings.lg, AppSpacings.sm, AppSpacings.lg, AppSpacings.sm,
   );
   static const EdgeInsets sectionHeader = EdgeInsets.fromLTRB(
-    AppSpacings.lg,
-    AppSpacings.xl,
-    AppSpacings.lg,
-    AppSpacings.sm,
+    AppSpacings.lg, AppSpacings.xl, AppSpacings.lg, AppSpacings.sm,
   );
   static const EdgeInsets listSectionHeader = EdgeInsets.fromLTRB(
-    28,
-    0,
-    28,
-    AppSpacings.sm,
+    28, 0, 28, AppSpacings.sm,
   );
 }
 
