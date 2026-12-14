@@ -40,7 +40,8 @@ Future<bool> showConfirmDialog(
           // On TV, focus the safe option unless the caller asked for the
           // confirm button: an unfocused dialog would let remote input fall
           // through to the page behind it.
-          autofocus: !autofocusConfirm && context.read<SettingsProvider>().isTV,
+          autofocus: !autofocusConfirm &&
+              context.read<SettingsProvider>().isTV,
           onPressed: () => Navigator.of(ctx).pop(false),
           child: Text(cancelText ?? tr('no')),
         ),
@@ -342,9 +343,7 @@ class AppIcon extends StatelessWidget {
   final Uint8List? bytes;
   final double size;
   final double radius;
-
   final double glyphSize;
-
   final bool dimmed;
 
   const AppIcon({
@@ -539,8 +538,7 @@ class _TvFocusRingState extends State<TvFocusRing> {
     final isTV = context.select<SettingsProvider, bool>((p) => p.isTV);
     if (!isTV) return widget.child;
     final color = widget.color ?? Theme.of(context).colorScheme.primary;
-    final baseShape =
-        widget.shape ??
+    final baseShape = widget.shape ??
         RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(widget.borderRadius),
         );
@@ -714,7 +712,8 @@ class _TvInitialFocusState extends State<TvInitialFocus> {
       if (scope.hasFocus) return;
       final policy = FocusTraversalGroup.maybeOf(context);
       if (policy == null) return;
-      FocusNode? first = policy.findFirstFocus(scope, ignoreCurrentFocus: true);
+      FocusNode? first =
+          policy.findFirstFocus(scope, ignoreCurrentFocus: true);
       // Skip leading app-bar buttons (e.g. Back) so the first content
       // control gets the ring.
       for (var i = 0; i < 4 && first != null; i++) {
@@ -908,7 +907,9 @@ class ToggleTile extends StatelessWidget {
     return TvFocusRing(
       shape: tileShape,
       child: ListTile(
-        contentPadding: noPadding ? EdgeInsets.zero : AppPaddings.rowHorizontal,
+        contentPadding: noPadding
+            ? EdgeInsets.zero
+            : AppPaddings.rowHorizontal,
         title: Text(label),
         subtitle: subtitle,
         shape: tileShape,
@@ -919,8 +920,11 @@ class ToggleTile extends StatelessWidget {
               IconButton(
                 icon: const Icon(Icons.help_outline),
                 tooltip: tr('about'),
-                onPressed: () =>
-                    showHelpDialog(context, title: label, content: helpWidgets),
+                onPressed: () => showHelpDialog(
+                  context,
+                  title: label,
+                  content: helpWidgets,
+                ),
               ),
             Semantics(
               container: true,
@@ -929,10 +933,7 @@ class ToggleTile extends StatelessWidget {
               enabled: onChanged != null,
               excludeSemantics: true,
               onTap: onChanged == null ? null : () => onChanged!(!value),
-              child: M3ESwitch(
-                value: value,
-                onChanged: onChanged,
-              ),
+              child: M3ESwitch(value: value, onChanged: onChanged),
             ),
           ],
         ),
@@ -1005,13 +1006,9 @@ class _NumericOptionSliderTileState extends State<NumericOptionSliderTile> {
       divisions: widget.options.length > 1 ? widget.options.length - 1 : null,
       label: _label,
       onChanged: (double value) {
-        setState(() {
-          sliderVal = value;
-        });
+        setState(() => sliderVal = value);
       },
-      onChangeEnd: (double value) {
-        _commit();
-      },
+      onChangeEnd: (double value) => _commit(),
     );
 
     final Widget slider = context.read<SettingsProvider>().isTV
@@ -1022,9 +1019,8 @@ class _NumericOptionSliderTileState extends State<NumericOptionSliderTile> {
                 onPressed: sliderVal <= 0
                     ? null
                     : () {
-                        setState(() {
-                          sliderVal = (sliderVal - 1).clamp(0.0, max);
-                        });
+                        setState(() =>
+                            sliderVal = (sliderVal - 1).clamp(0.0, max));
                         _commit();
                       },
               ),
@@ -1034,9 +1030,8 @@ class _NumericOptionSliderTileState extends State<NumericOptionSliderTile> {
                 onPressed: sliderVal >= max
                     ? null
                     : () {
-                        setState(() {
-                          sliderVal = (sliderVal + 1).clamp(0.0, max);
-                        });
+                        setState(() =>
+                            sliderVal = (sliderVal + 1).clamp(0.0, max));
                         _commit();
                       },
               ),
@@ -1159,7 +1154,7 @@ class _TvColourPickerDialogState extends State<_TvColourPickerDialog> {
         if (seen.add(c.toARGB32())) c,
     ];
     return AlertDialog(
-      title: widget.title,
+      title: Text(widget.title),
       content: SingleChildScrollView(
         child: Wrap(
           spacing: AppSpacings.elementGap,
@@ -1243,8 +1238,7 @@ class _TvColourSwatch extends StatelessWidget {
                       ? Icon(
                           Icons.check,
                           size: 20,
-                          color:
-                              ThemeData.estimateBrightnessForColor(color) ==
+                          color: ThemeData.estimateBrightnessForColor(color) ==
                                   Brightness.dark
                               ? Colors.white
                               : Colors.black,
