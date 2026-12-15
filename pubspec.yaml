@@ -64,8 +64,8 @@ dependencies:
       ref: 7efa523a0cb40fb243318450c60dfd0e882e6b0c
   shizuku_apk_installer: # TODO: Forked dependency; watch upstream for releases
     git:
-      url: https://github.com/ImranR98/shizuku_apk_installer
-      ref: 447d88a0d134ec80d986064fdf458b55644d2ab3
+      url: https://github.com/meiser79/shizuku_apk_installer
+      ref: 7537147091f37ac279349d1b2748e8d02419041f
   markdown: ^7.3.1
   flutter_typeahead: ^7.0.1
   battery_plus: ^7.1.2

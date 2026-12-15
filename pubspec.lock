@@ -1068,11 +1068,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "447d88a0d134ec80d986064fdf458b55644d2ab3"
-      resolved-ref: "447d88a0d134ec80d986064fdf458b55644d2ab3"
-      url: "https://github.com/ImranR98/shizuku_apk_installer"
+      ref: "7537147091f37ac279349d1b2748e8d02419041f"
+      resolved-ref: "7537147091f37ac279349d1b2748e8d02419041f"
+      url: "https://github.com/meiser79/shizuku_apk_installer"
     source: git
-    version: "1.4.0"
+    version: "1.5.0"
   sky_engine:
     dependency: transitive
     description: flutter

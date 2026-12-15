@@ -145,22 +145,17 @@ class ExternalInstallerBridge {
     return result;
   }
 
-  /// Hands [uri] to Android's own package installer, started by the shell
-  /// through Shizuku, with [installerPackageName] as the installer of record
-  /// when not empty, and waits for the tracked result.
-  Future<ExternalInstallResult> launchInstallAsShell({
+  /// Waits for the install of [expectedPackageName] from [uri] in Android's
+  /// package installer, opened by shizuku_apk_installer; ends the installer's
+  /// read access to [uri] once settled. Start it before opening the installer.
+  Future<ExternalInstallResult> watchPackageInstall({
     required String uri,
-    required String type,
     required String expectedPackageName,
-    String installerPackageName = '',
   }) async {
-    final raw = await _channel
-        .invokeMethod<Map<dynamic, dynamic>>('launchInstallAsShell', {
-          'uri': uri,
-          'type': type,
-          'installerPackageName': installerPackageName,
-          'expectedPackageName': expectedPackageName,
-        });
+    final raw = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'watchPackageInstall',
+      {'uri': uri, 'expectedPackageName': expectedPackageName},
+    );
     final result = externalInstallResultFromNative(raw);
     if (result == null) {
       throw PlatformException(
@@ -170,4 +165,9 @@ class ExternalInstallerBridge {
     }
     return result;
   }
+
+  /// Settles a pending [watchPackageInstall] as not installed, for when the
+  /// package installer could not be opened.
+  Future<void> stopWatchingPackageInstall() =>
+      _channel.invokeMethod<void>('stopWatchingPackageInstall');
 }
