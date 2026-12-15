@@ -986,6 +986,15 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  bool get updateHealthMissingCertHashEnabled {
+    return _getBool('updateHealthMissingCertHashEnabled') ?? false;
+  }
+
+  set updateHealthMissingCertHashEnabled(bool val) {
+    prefs?.setBool('updateHealthMissingCertHashEnabled', val);
+    notifyListeners();
+  }
+
   bool get showUpdateHealthIndicator {
     return _getBool('showUpdateHealthIndicator') ?? true;
   }
