@@ -144,4 +144,30 @@ class ExternalInstallerBridge {
     }
     return result;
   }
+
+  /// Hands [uri] to Android's own package installer, started by the shell
+  /// through Shizuku, with [installerPackageName] as the installer of record
+  /// when not empty, and waits for the tracked result.
+  Future<ExternalInstallResult> launchInstallAsShell({
+    required String uri,
+    required String type,
+    required String expectedPackageName,
+    String installerPackageName = '',
+  }) async {
+    final raw = await _channel
+        .invokeMethod<Map<dynamic, dynamic>>('launchInstallAsShell', {
+          'uri': uri,
+          'type': type,
+          'installerPackageName': installerPackageName,
+          'expectedPackageName': expectedPackageName,
+        });
+    final result = externalInstallResultFromNative(raw);
+    if (result == null) {
+      throw PlatformException(
+        code: 'UNAVAILABLE',
+        message: 'Package installer result tracking is unavailable',
+      );
+    }
+    return result;
+  }
 }

@@ -1646,6 +1646,9 @@ extension AppsProviderInstall on AppsProvider {
           googlePlayDefault: settingsProvider.shizukuPretendToBeGooglePlay,
         ),
         'requestUpdateOwnership': appEntry.installedInfo == null,
+        'throughPackageInstaller': appEntry.app.settings.getBool(
+          throughPackageInstallerSetting,
+        ),
       };
       if (downloadedFile != null) {
         if (needBGWorkaround) {

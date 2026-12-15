@@ -388,6 +388,13 @@ abstract class AppSource {
     ],
     [
       GeneratedFormSwitch(
+        'shizukuThroughPackageInstaller',
+        label: tr('shizukuThroughPackageInstaller'),
+        value: false,
+      ),
+    ],
+    [
+      GeneratedFormSwitch(
         'allowInsecure',
         label: tr('allowInsecure'),
         value: false,

@@ -91,6 +91,8 @@ class MainActivity : FlutterActivity() {
     private inner class InstallWatcher(
         private val methodResult: MethodChannel.Result,
         private val expectedPackageName: String,
+        /** Runs once the handoff is settled, whichever way. */
+        private val cleanup: () -> Unit = {},
     ) {
         var responded = false
         var focusLost = false
@@ -121,8 +123,7 @@ class MainActivity : FlutterActivity() {
             installHandler.removeCallbacks(graceRunnable)
         }
 
-        fun complete(installed: Boolean, errorCode: Int?) {
-            if (responded) return
+        private fun settle() {
             responded = true
             if (installWatcher === this) {
                 installWatcher = null
@@ -132,6 +133,12 @@ class MainActivity : FlutterActivity() {
                 unregisterReceiver(receiver)
             } catch (_: Exception) {
             }
+            cleanup()
+        }
+
+        fun complete(installed: Boolean, errorCode: Int?) {
+            if (responded) return
+            settle()
             methodResult.success(
                 mapOf(
                     "installed" to installed,
@@ -142,15 +149,7 @@ class MainActivity : FlutterActivity() {
 
         fun completeError(code: String, message: String?) {
             if (responded) return
-            responded = true
-            if (installWatcher === this) {
-                installWatcher = null
-            }
-            installHandler.removeCallbacksAndMessages(null)
-            try {
-                unregisterReceiver(receiver)
-            } catch (_: Exception) {
-            }
+            settle()
             methodResult.error(code, message, null)
         }
     }
@@ -210,6 +209,27 @@ class MainActivity : FlutterActivity() {
                             type,
                             targetPackage,
                             targetActivity,
+                            expectedPackageName,
+                            result,
+                        )
+                    }
+                }
+                "launchInstallAsShell" -> {
+                    val uri = call.argument<String>("uri")
+                    val type = call.argument<String>("type") ?: APK_MIME
+                    val installerPackageName = call.argument<String>("installerPackageName")
+                    val expectedPackageName = call.argument<String>("expectedPackageName")
+                    if (uri.isNullOrEmpty() || expectedPackageName.isNullOrEmpty()) {
+                        result.error(
+                            "BAD_ARGS",
+                            "Missing uri or expectedPackageName",
+                            null,
+                        )
+                    } else {
+                        launchInstallAsShell(
+                            uri,
+                            type,
+                            installerPackageName,
                             expectedPackageName,
                             result,
                         )
@@ -331,7 +351,52 @@ class MainActivity : FlutterActivity() {
                 component = ComponentName(targetPackage, targetActivity)
             }
         }
-        val watcher = InstallWatcher(methodResult, expectedPackageName)
+        val watcher = watchInstall(InstallWatcher(methodResult, expectedPackageName))
+        try {
+            startActivityForResult(intent, THIRD_PARTY_INSTALL_REQUEST_CODE)
+        } catch (e: Exception) {
+            watcher.completeError("INSTALL_ERROR", e.message)
+        }
+    }
+
+    /**
+     * Hands [uri] to Android's own package installer, started by the shell through Shizuku, and
+     * resolves [methodResult] once the install outcome is known; see [ShellInstall]. Started
+     * outside this activity, the installer reports no result: the package-change broadcast, the
+     * cancel grace once focus returns, or the timeout settles it.
+     */
+    private fun launchInstallAsShell(
+        uri: String,
+        type: String,
+        installerPackageName: String?,
+        expectedPackageName: String,
+        methodResult: MethodChannel.Result,
+    ) {
+        installWatcher?.complete(installed = false, errorCode = null)
+        val installer = ShellInstall.systemInstaller(this)
+        if (installer == null) {
+            methodResult.error("INSTALL_ERROR", "No system package installer found", null)
+            return
+        }
+        // The installer reads the file as itself; the shell cannot pass on Obtainium's access.
+        val fileUri = Uri.parse(uri)
+        grantUriPermission(installer.packageName, fileUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val watcher = watchInstall(
+            InstallWatcher(methodResult, expectedPackageName) {
+                revokeUriPermission(
+                    installer.packageName,
+                    fileUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            },
+        )
+        ShellInstall.start(this, installer, uri, type, installerPackageName) { error ->
+            if (error != null) watcher.completeError("INSTALL_ERROR", error)
+        }
+    }
+
+    /** Makes [watcher] the tracked handoff: package changes and the hard timeout settle it. */
+    private fun watchInstall(watcher: InstallWatcher): InstallWatcher {
         installWatcher = watcher
         registerReceiver(
             watcher.receiver,
@@ -345,11 +410,7 @@ class MainActivity : FlutterActivity() {
             { watcher.complete(installed = false, errorCode = null) },
             INSTALL_TIMEOUT_MS,
         )
-        try {
-            startActivityForResult(intent, THIRD_PARTY_INSTALL_REQUEST_CODE)
-        } catch (e: Exception) {
-            watcher.completeError("INSTALL_ERROR", e.message)
-        }
+        return watcher
     }
 
     @Suppress("DEPRECATION")

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/installers/shizuku_installer.dart';
+import 'package:obtainium/models/app.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shizuku_apk_installer/shizuku_apk_installer_platform_interface.dart';
@@ -179,4 +180,55 @@ void main() {
       expect(fake.mode, 'auto');
     },
   );
+
+  group('through Android\'s package installer', () {
+    App app(bool through) => App(
+      id: 'com.example.app',
+      url: 'https://example.com/app',
+      author: 'Author',
+      name: 'App',
+      latestVersion: '1.0.0',
+      preferredApkIndex: 0,
+      additionalSettings: {throughPackageInstallerSetting: through},
+    );
+
+    test('is never silent, as the package installer asks', () async {
+      final installer = ShizukuInstaller(settings);
+      expect(await installer.canInstallSilently(app(false)), isTrue);
+      expect(await installer.canInstallSilently(app(true)), isFalse);
+    });
+
+    test('is rejected for the Dhizuku backend', () async {
+      settings.shizukuInstallerMode = 'dhizuku';
+      await expectLater(
+        ShizukuInstaller(settings).installApk(
+          ['/tmp/base.apk'],
+          appId: 'com.example.app',
+          installOptions: {'throughPackageInstaller': true},
+        ),
+        throwsA(isA<ObtainiumError>()),
+      );
+      expect(fake.installs, isEmpty);
+    });
+
+    test('uses Google Play unless another store is chosen', () {
+      expect(packageInstallerSource(''), 'com.android.vending');
+      expect(
+        packageInstallerSource('com.sec.android.app.samsungapps'),
+        'com.sec.android.app.samsungapps',
+      );
+    });
+
+    test('takes a single APK only', () async {
+      await expectLater(
+        ShizukuInstaller(settings).installApk(
+          ['/tmp/base.apk', '/tmp/split.apk'],
+          appId: 'com.example.app',
+          installOptions: {'throughPackageInstaller': true},
+        ),
+        throwsA(isA<ObtainiumError>()),
+      );
+      expect(fake.installs, isEmpty);
+    });
+  });
 }
