@@ -437,6 +437,8 @@
         "one": "Видалити застосунок?",
         "other": "Видалити застосунки?"
     },
+    "removeDialogRemoveEntryDefault": "When removing an app, \"Remove from Obtainium\" starts on",
+    "removeDialogUninstallDefault": "When removing an app, \"Uninstall from device\" starts on",
     "removeFromObtainium": "Видалити з Obtainium",
     "removeOnExternalUninstall": "Автоматично видаляти застосунки, які було видалено зовнішнім чином",
     "removeOutdatedFilter": "Видалити фільтр застарілих застосунків",

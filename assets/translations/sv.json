@@ -437,6 +437,8 @@
         "one": "Ta Bort App?",
         "other": "Ta Bort Appar?"
     },
+    "removeDialogRemoveEntryDefault": "When removing an app, \"Remove from Obtainium\" starts on",
+    "removeDialogUninstallDefault": "When removing an app, \"Uninstall from device\" starts on",
     "removeFromObtainium": "Ta bort från Obtainium",
     "removeOnExternalUninstall": "Ta bort externt avinstallerade appar automatiskt",
     "removeOutdatedFilter": "Ta bort Utgånga App-filtret",

@@ -437,6 +437,8 @@
         "one": "App entfernen?",
         "other": "Apps entfernen?"
     },
+    "removeDialogRemoveEntryDefault": "When removing an app, \"Remove from Obtainium\" starts on",
+    "removeDialogUninstallDefault": "When removing an app, \"Uninstall from device\" starts on",
     "removeFromObtainium": "Aus Obtainium entfernen",
     "removeOnExternalUninstall": "Extern deinstallierte Apps automatisch entfernen",
     "removeOutdatedFilter": "App-Filter ‚Nicht aktuell‘ entfernen",

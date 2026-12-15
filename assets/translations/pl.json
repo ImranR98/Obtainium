@@ -457,6 +457,8 @@
         "many": "Usunąć aplikacje?",
         "other": "Usunąć aplikacje?"
     },
+    "removeDialogRemoveEntryDefault": "When removing an app, \"Remove from Obtainium\" starts on",
+    "removeDialogUninstallDefault": "When removing an app, \"Uninstall from device\" starts on",
     "removeFromObtainium": "Usuń z Obtainium",
     "removeOnExternalUninstall": "Automatyczne usuwaj aplikacje odinstalowane zewnętrznie",
     "removeOutdatedFilter": "Usuń filtr nieaktualnych aplikacji",

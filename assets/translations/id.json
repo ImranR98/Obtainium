@@ -437,6 +437,8 @@
         "one": "Hapus aplikasi?",
         "other": "Hapus aplikasi?"
     },
+    "removeDialogRemoveEntryDefault": "When removing an app, \"Remove from Obtainium\" starts on",
+    "removeDialogUninstallDefault": "When removing an app, \"Uninstall from device\" starts on",
     "removeFromObtainium": "Hapus dari Obtainium",
     "removeOnExternalUninstall": "Hapus otomatis aplikasi yang dicopot pemasangannya dari luar",
     "removeOutdatedFilter": "Hapus filter aplikasi yang usang",

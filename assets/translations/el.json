@@ -437,6 +437,8 @@
         "one": "Αφαίρεση εφαρμογής;",
         "other": "Αφαίρεση εφαρμογών;"
     },
+    "removeDialogRemoveEntryDefault": "When removing an app, \"Remove from Obtainium\" starts on",
+    "removeDialogUninstallDefault": "When removing an app, \"Uninstall from device\" starts on",
     "removeFromObtainium": "Αφαίρεση από το Obtainium",
     "removeOnExternalUninstall": "Αυτόματη αφαίρεση εφαρμογών που απεγκαταστάθηκαν εξωτερικά",
     "removeOutdatedFilter": "Αφαίρεση φίλτρου παρωχημένων εφαρμογών",

@@ -581,13 +581,14 @@ extension AppsProviderLifecycle on AppsProvider {
                     GeneratedFormSwitch(
                       'rmAppEntry',
                       label: tr('removeFromObtainium'),
-                      value: true,
+                      value: settingsProvider.removeDialogRemoveEntryDefault,
                     ),
                   ],
                   [
                     GeneratedFormSwitch(
                       'uninstallApp',
                       label: tr('uninstallFromDevice'),
+                      value: settingsProvider.removeDialogUninstallDefault,
                     ),
                   ],
                 ],

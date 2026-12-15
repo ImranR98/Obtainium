@@ -437,6 +437,8 @@
         "one": "Biztosan eltávolítja az alkalmazást?",
         "other": "Biztosan eltávolítja az alkalmazásokat?"
     },
+    "removeDialogRemoveEntryDefault": "When removing an app, \"Remove from Obtainium\" starts on",
+    "removeDialogUninstallDefault": "When removing an app, \"Uninstall from device\" starts on",
     "removeFromObtainium": "Eltávolítás az Obtainiumból",
     "removeOnExternalUninstall": "Külsőleg eltávolított alkalmazások automatikus eltávolítása",
     "removeOutdatedFilter": "Elavult alkalmazás-szűrő eltávolítása",

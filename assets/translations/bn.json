@@ -437,6 +437,8 @@
         "one": "অ্যাপটি সরাবেন?",
         "other": "অ্যাপগুলো সরাবেন?"
     },
+    "removeDialogRemoveEntryDefault": "When removing an app, \"Remove from Obtainium\" starts on",
+    "removeDialogUninstallDefault": "When removing an app, \"Uninstall from device\" starts on",
     "removeFromObtainium": "Obtainium থেকে সরান",
     "removeOnExternalUninstall": "বাইরে থেকে আনইনস্টল করা অ্যাপগুলো স্বয়ংক্রিয়ভাবে সরান",
     "removeOutdatedFilter": "পুরোনো অ্যাপের ফিল্টার সরান",

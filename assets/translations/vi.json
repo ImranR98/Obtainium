@@ -437,6 +437,8 @@
         "one": "Gỡ ứng dụng?",
         "other": "Gỡ ứng dụng?"
     },
+    "removeDialogRemoveEntryDefault": "When removing an app, \"Remove from Obtainium\" starts on",
+    "removeDialogUninstallDefault": "When removing an app, \"Uninstall from device\" starts on",
     "removeFromObtainium": "Loại khỏi Obtainium",
     "removeOnExternalUninstall": "Tự động xóa ứng dụng đã gỡ cài đặt bên ngoài",
     "removeOutdatedFilter": "Xóa bộ lọc ứng dụng lỗi thời",

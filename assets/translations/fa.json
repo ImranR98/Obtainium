@@ -437,6 +437,8 @@
         "one": "برنامه حذف شود؟",
         "other": "برنامه ها حذف شوند؟"
     },
+    "removeDialogRemoveEntryDefault": "When removing an app, \"Remove from Obtainium\" starts on",
+    "removeDialogUninstallDefault": "When removing an app, \"Uninstall from device\" starts on",
     "removeFromObtainium": "از Obtainium حذف کنید",
     "removeOnExternalUninstall": "حذف خودکار برنامه های حذف نصب شده خارجی",
     "removeOutdatedFilter": "فیلتر برنامه قدیمی را حذف کنید",
