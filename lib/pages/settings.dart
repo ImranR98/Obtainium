@@ -1127,6 +1127,11 @@ class _SettingsPageState extends State<SettingsPage> {
         value: settingsProvider.buryNonInstalled,
         onChanged: (value) => settingsProvider.buryNonInstalled = value,
       ),
+      ToggleTile(
+        label: tr('keepApkNameAndIcon'),
+        value: settingsProvider.keepApkNameAndIcon,
+        onChanged: (value) => settingsProvider.keepApkNameAndIcon = value,
+      ),
       _fieldTile(
         context,
         TvDropdownMenu<String>(

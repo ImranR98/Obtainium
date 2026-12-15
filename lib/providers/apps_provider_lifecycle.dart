@@ -7,6 +7,7 @@ import 'package:android_intent_plus/android_intent.dart';
 import 'package:android_package_manager/android_package_manager.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:obtainium/providers/apk_info_bridge.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/app_sources/html.dart';
@@ -426,6 +427,35 @@ extension AppsProviderLifecycle on AppsProvider {
     }
   }
 
+  Future<void> rememberApkLabelAndIcon(
+    String appId,
+    ApkLabelAndIcon apkInfo,
+  ) async {
+    final entry = apps[appId];
+    if (entry == null || entry.installedInfo != null) return;
+    if (apkInfo.packageName != appId) {
+      AppLogger.warn(
+        'Not keeping the APK name and icon for $appId: the APK is ${apkInfo.packageName}',
+      );
+      return;
+    }
+    await writeCachedAppIconSafely(
+      File('${iconsCacheDir.path}/$appId.png'),
+      apkInfo.icon,
+    );
+    entry.icon = apkInfo.icon;
+    final label = apkInfo.label.trim();
+    if (label.isNotEmpty && label != entry.app.name) {
+      await saveApps(
+        [entry.app.copyWith(name: label)],
+        attemptToCorrectInstallStatus: false,
+        reuseInstalledInfo: true,
+      );
+    } else {
+      notify();
+    }
+  }
+
   Future<void> updateAppIcon(String? appId, {bool ignoreCache = false}) async {
     final app = apps[appId];
     final cachedIcon = File('${iconsCacheDir.path}/$appId.png');
@@ -512,8 +542,10 @@ extension AppsProviderLifecycle on AppsProvider {
           this.apps[app.id] = AppInMemory(app, null, info, icon);
         }
         if (info == null) {
-          final cachedIcon = File('${iconsCacheDir.path}/${app.id}.png');
-          if (cachedIcon.existsSync()) cachedIcon.deleteSync();
+          if (!settingsProvider.keepApkNameAndIcon) {
+            final cachedIcon = File('${iconsCacheDir.path}/${app.id}.png');
+            if (cachedIcon.existsSync()) cachedIcon.deleteSync();
+          }
         } else if (!canReuse && icon != null) {
           // Persist the freshly fetched icon so future cold starts can reuse
           // it (and so a changed icon replaces the stale cached one).

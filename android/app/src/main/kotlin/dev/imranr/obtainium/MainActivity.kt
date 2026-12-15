@@ -10,6 +10,8 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -23,6 +25,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
@@ -37,6 +40,8 @@ class MainActivity : FlutterActivity() {
         const val EXTERNAL_INSTALL_CHANNEL = "dev.imranr.obtainium/external_install"
         const val DOCUMENT_TREE_CHANNEL = "dev.imranr.obtainium/document_tree"
         const val CERTIFICATE_CHANNEL = "dev.imranr.obtainium/certificate"
+        const val APK_INFO_CHANNEL = "dev.imranr.obtainium/apk_info"
+        const val APK_ICON_SIZE_PX = 192
         const val APK_MIME = "application/vnd.android.package-archive"
 
         /** Request code for tracked external-installer launches. */
@@ -234,6 +239,28 @@ class MainActivity : FlutterActivity() {
                             onSuccess = { result.success(it) },
                             onError = {
                                 result.error("CERT_PARSE_FAILED", it.message, null)
+                            },
+                        )
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            APK_INFO_CHANNEL,
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "readLabelAndIcon" -> {
+                    val path = call.argument<String>("path")
+                    if (path.isNullOrEmpty()) {
+                        result.error("BAD_ARGS", "Missing APK path", null)
+                    } else {
+                        runOffThread(
+                            work = { readApkLabelAndIcon(path) },
+                            onSuccess = { result.success(it) },
+                            onError = {
+                                result.error("APK_INFO_FAILED", it.message, null)
                             },
                         )
                     }
@@ -469,6 +496,32 @@ class MainActivity : FlutterActivity() {
     }
 
     /** Parses DER certificates using the platform X.509 implementation. */
+    private fun readApkLabelAndIcon(path: String): Map<String, Any?> {
+        val pm = packageManager
+        val info = pm.getPackageArchiveInfo(path, 0)
+            ?: throw IllegalArgumentException("Not a readable APK: $path")
+        val appInfo = info.applicationInfo
+            ?: throw IllegalArgumentException("No application info in $path")
+        appInfo.sourceDir = path
+        appInfo.publicSourceDir = path
+        val drawable = appInfo.loadIcon(pm)
+        val bitmap = Bitmap.createBitmap(
+            APK_ICON_SIZE_PX,
+            APK_ICON_SIZE_PX,
+            Bitmap.Config.ARGB_8888,
+        )
+        drawable.setBounds(0, 0, APK_ICON_SIZE_PX, APK_ICON_SIZE_PX)
+        drawable.draw(Canvas(bitmap))
+        val png = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, png)
+        bitmap.recycle()
+        return mapOf(
+            "packageName" to info.packageName,
+            "label" to appInfo.loadLabel(pm).toString(),
+            "icon" to png.toByteArray(),
+        )
+    }
+
     private fun parseCertificates(ders: List<ByteArray>): List<Map<String, Any?>> {
         val factory = CertificateFactory.getInstance("X.509")
         return ders.map { der ->
