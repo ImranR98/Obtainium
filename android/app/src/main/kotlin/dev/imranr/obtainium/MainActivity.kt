@@ -214,10 +214,8 @@ class MainActivity : FlutterActivity() {
                         )
                     }
                 }
-                "launchInstallAsShell" -> {
+                "watchPackageInstall" -> {
                     val uri = call.argument<String>("uri")
-                    val type = call.argument<String>("type") ?: APK_MIME
-                    val installerPackageName = call.argument<String>("installerPackageName")
                     val expectedPackageName = call.argument<String>("expectedPackageName")
                     if (uri.isNullOrEmpty() || expectedPackageName.isNullOrEmpty()) {
                         result.error(
@@ -226,14 +224,12 @@ class MainActivity : FlutterActivity() {
                             null,
                         )
                     } else {
-                        launchInstallAsShell(
-                            uri,
-                            type,
-                            installerPackageName,
-                            expectedPackageName,
-                            result,
-                        )
+                        watchPackageInstall(uri, expectedPackageName, result)
                     }
+                }
+                "stopWatchingPackageInstall" -> {
+                    installWatcher?.complete(installed = false, errorCode = null)
+                    result.success(null)
                 }
                 else -> result.notImplemented()
             }
@@ -360,39 +356,22 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * Hands [uri] to Android's own package installer, started by the shell through Shizuku, and
-     * resolves [methodResult] once the install outcome is known; see [ShellInstall]. Started
-     * outside this activity, the installer reports no result: the package-change broadcast, the
-     * cancel grace once focus returns, or the timeout settles it.
+     * Resolves [methodResult] once the install of [expectedPackageName] from [uri], in Android's
+     * package installer opened by shizuku_apk_installer, is known. Started outside this activity,
+     * the installer reports no result: the package-change broadcast, the cancel grace once focus
+     * returns, or the timeout settles it. The installer's read access to [uri] ends with it.
      */
-    private fun launchInstallAsShell(
+    private fun watchPackageInstall(
         uri: String,
-        type: String,
-        installerPackageName: String?,
         expectedPackageName: String,
         methodResult: MethodChannel.Result,
     ) {
         installWatcher?.complete(installed = false, errorCode = null)
-        val installer = ShellInstall.systemInstaller(this)
-        if (installer == null) {
-            methodResult.error("INSTALL_ERROR", "No system package installer found", null)
-            return
-        }
-        // The installer reads the file as itself; the shell cannot pass on Obtainium's access.
-        val fileUri = Uri.parse(uri)
-        grantUriPermission(installer.packageName, fileUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        val watcher = watchInstall(
+        watchInstall(
             InstallWatcher(methodResult, expectedPackageName) {
-                revokeUriPermission(
-                    installer.packageName,
-                    fileUri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                )
+                revokeUriPermission(Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION)
             },
         )
-        ShellInstall.start(this, installer, uri, type, installerPackageName) { error ->
-            if (error != null) watcher.completeError("INSTALL_ERROR", error)
-        }
     }
 
     /** Makes [watcher] the tracked handoff: package changes and the hard timeout settle it. */

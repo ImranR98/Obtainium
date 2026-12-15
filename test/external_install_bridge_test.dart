@@ -75,26 +75,26 @@ void main() {
     });
   });
 
-  group('launchInstallAsShell', () {
-    testWidgets('passes the installer of record and returns the result', (
+  group('watchPackageInstall', () {
+    testWidgets('watches the expected package and returns the result', (
       tester,
     ) async {
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
         call,
       ) async {
-        expect(call.method, 'launchInstallAsShell');
-        expect(call.arguments['installerPackageName'], 'com.android.vending');
+        expect(call.method, 'watchPackageInstall');
+        expect(
+          call.arguments['uri'],
+          'content://dev.imranr.obtainium.probe/sample.apk',
+        );
         expect(call.arguments['expectedPackageName'], 'com.example.app');
         return {'installed': true, 'errorCode': null};
       });
 
-      final result = await ExternalInstallerBridge.instance
-          .launchInstallAsShell(
-            uri: 'content://dev.imranr.obtainium.probe/sample.apk',
-            type: 'application/vnd.android.package-archive',
-            expectedPackageName: 'com.example.app',
-            installerPackageName: 'com.android.vending',
-          );
+      final result = await ExternalInstallerBridge.instance.watchPackageInstall(
+        uri: 'content://dev.imranr.obtainium.probe/sample.apk',
+        expectedPackageName: 'com.example.app',
+      );
 
       expect(result.installed, isTrue);
     });
@@ -106,9 +106,8 @@ void main() {
       );
 
       expect(
-        ExternalInstallerBridge.instance.launchInstallAsShell(
+        ExternalInstallerBridge.instance.watchPackageInstall(
           uri: 'content://dev.imranr.obtainium.probe/sample.apk',
-          type: 'application/vnd.android.package-archive',
           expectedPackageName: 'com.example.app',
         ),
         throwsA(isA<PlatformException>()),

@@ -137,7 +137,7 @@ class ShizukuInstaller extends Installer {
     return InstallResult.fromPlatformCode(code);
   }
 
-  /// Installs through Android's package installer, started by the shell
+  /// Installs through Android's package installer, opened by the shell
   /// through Shizuku. Android then records the package installer as the
   /// initiating package and keeps [installSource] as the installer of record,
   /// as for an install from Google Play; Android Auto on car head units lists
@@ -161,12 +161,22 @@ class ShizukuInstaller extends Installer {
     if (uri == null) {
       throw ObtainiumError(tr('badDownload'));
     }
-    final result = await ExternalInstallerBridge.instance.launchInstallAsShell(
+    await _applyBackend();
+    final bridge = ExternalInstallerBridge.instance;
+    final watch = bridge.watchPackageInstall(
       uri: uri,
-      type: 'application/vnd.android.package-archive',
       expectedPackageName: appId,
+    );
+    final error = await ShizukuApkInstaller().openPackageInstaller(
+      uri,
       installerPackageName: installSource,
     );
+    if (error != null) {
+      await bridge.stopWatchingPackageInstall();
+      await watch;
+      throw ObtainiumError(error);
+    }
+    final result = await watch;
     final verified = await waitForPackageInstall(
       appId,
       baseline,

@@ -47,11 +47,6 @@ android {
     }
     ndkVersion = "28.2.13676358"
 
-    // IShellService, the interface of the Shizuku user service.
-    buildFeatures {
-        aidl = true
-    }
-
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
@@ -143,8 +138,6 @@ android.applicationVariants.configureEach {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
-    // The version shizuku_apk_installer uses, for the user service behind ShellInstall.
-    implementation("dev.rikka.shizuku:api:13.1.5")
 }
 
 flutter {
