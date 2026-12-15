@@ -338,6 +338,7 @@
         "few": "{} минуты",
         "other": "{} минут"
     },
+    "monochrome": "Monochrome",
     "more": "Ещё",
     "moveNonInstalledAppsToBottom": "Показывать неустановленные приложения внизу списка",
     "multipleSigners": "Несколько подписей",

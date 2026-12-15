@@ -1047,7 +1047,8 @@ class _SettingsPageState extends State<SettingsPage> {
           onChanged: (value) => settingsProvider.useBlackTheme = value,
         ),
       _fieldTile(context, const _ColourSchemeDropdown()),
-      if (settingsProvider.colourSchemeMode != ColourSchemeMode.materialYou)
+      if (settingsProvider.colourSchemeMode != ColourSchemeMode.materialYou &&
+          settingsProvider.colourSchemeMode != ColourSchemeMode.monochrome)
         // Colour picker as CardTile so shapeCardTiles finds it.
         CardTile(
           child: ListTile(
@@ -1803,6 +1804,10 @@ class _ColourSchemeDropdown extends StatelessWidget {
         DropdownMenuEntry(
           value: ColourSchemeMode.materialYou,
           label: tr('useMaterialYou'),
+        ),
+        DropdownMenuEntry(
+          value: ColourSchemeMode.monochrome,
+          label: tr('monochrome'),
         ),
       ],
       onSelected: (value) {

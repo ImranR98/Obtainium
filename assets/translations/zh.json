@@ -329,6 +329,7 @@
         "one": "{} 分钟",
         "other": "{} 分钟"
     },
+    "monochrome": "Monochrome",
     "more": "更多",
     "moveNonInstalledAppsToBottom": "将未安装应用置底",
     "multipleSigners": "多个签名人",

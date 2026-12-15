@@ -59,7 +59,7 @@ enum SortColumnSettings { added, nameAuthor, authorName, releaseDate }
 
 enum SortOrderSettings { ascending, descending }
 
-enum ColourSchemeMode { standard, vibrant, expressive, materialYou }
+enum ColourSchemeMode { standard, vibrant, expressive, materialYou, monochrome }
 
 enum ActionBannerMode { all, updatesOnly, none }
 

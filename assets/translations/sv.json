@@ -329,6 +329,7 @@
         "one": "{} minut",
         "other": "{} minuter"
     },
+    "monochrome": "Monochrome",
     "more": "Mer",
     "moveNonInstalledAppsToBottom": "Flytta icke-installerade appar till botten av appvyn",
     "multipleSigners": "Flera signers",

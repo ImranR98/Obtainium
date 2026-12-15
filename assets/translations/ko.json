@@ -329,6 +329,7 @@
         "one": "{}분",
         "other": "{}분"
     },
+    "monochrome": "Monochrome",
     "more": "더보기",
     "moveNonInstalledAppsToBottom": "설치되지 않은 앱을 앱 보기 하단으로 이동",
     "multipleSigners": "다수 Signers",

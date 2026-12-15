@@ -329,6 +329,7 @@
         "one": "{} minuto",
         "other": "{} minutos"
     },
+    "monochrome": "Monochrome",
     "more": "Mais",
     "moveNonInstalledAppsToBottom": "Mover apps não instalados ao final da tela de apps",
     "multipleSigners": "Assinantes Múltiplos",

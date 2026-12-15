@@ -329,6 +329,7 @@
         "one": "{} 分",
         "other": "{} 分"
     },
+    "monochrome": "Monochrome",
     "more": "その他",
     "moveNonInstalledAppsToBottom": "未インストールのアプリをアプリ一覧の下部に移動させる",
     "multipleSigners": "複数の署名者",

@@ -329,6 +329,7 @@
         "one": "{} minuto",
         "other": "{} minuti"
     },
+    "monochrome": "Monochrome",
     "more": "Altro",
     "moveNonInstalledAppsToBottom": "Sposta le app non installate in fondo alla lista",
     "multipleSigners": "Segnali multipli",
