@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_archive/flutter_archive.dart';
 import 'package:flutter_fgbg/flutter_fgbg.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:obtainium/providers/apk_info_bridge.dart';
 import 'package:obtainium/components/app_detail_widgets.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/installers/external_installer.dart';
@@ -191,6 +192,15 @@ extension AppsProviderInstall on AppsProvider {
   }
 
   /// Downloads the preferred APK for [app], returning a [DownloadedApk] or [DownloadedDir].
+  Future<ApkLabelAndIcon?> _readApkLabelAndIconToKeep(String apkPath) async {
+    try {
+      return await ApkInfoBridge.instance.readLabelAndIcon(apkPath);
+    } on ObtainiumError catch (e) {
+      AppLogger.warn('Not keeping the APK name and icon of $apkPath: $e');
+      return null;
+    }
+  }
+
   Future<Object> downloadApp(
     App app,
     BuildContext? context, {
@@ -319,6 +329,7 @@ extension AppsProviderInstall on AppsProvider {
         unawaited(notificationsProvider?.notify(notif));
       }
       PackageInfo? newInfo;
+      String? newInfoPath;
       final originalAssetName = app.apkUrls[app.preferredApkIndex].key
           .toLowerCase();
       var isAPK = downloadedFile.path.toLowerCase().endsWith('.apk');
@@ -335,6 +346,8 @@ extension AppsProviderInstall on AppsProvider {
         );
         if (newInfo == null) {
           isAPK = false;
+        } else {
+          newInfoPath = downloadedFile.path;
         }
       }
       if (!isAPK || multipleApks) {
@@ -443,6 +456,7 @@ extension AppsProviderInstall on AppsProvider {
               archiveFilePath: apks[i].path,
             );
             if (newInfo != null) {
+              newInfoPath = apks[i].path;
               break;
             }
           } catch (e) {
@@ -459,6 +473,10 @@ extension AppsProviderInstall on AppsProvider {
         }
         throw ObtainiumError(tr('couldNotGetIdFromApk'))..url = app.url;
       }
+      final ApkLabelAndIcon? apkLabelAndIcon =
+          settingsProvider.keepApkNameAndIcon && newInfoPath != null
+          ? await _readApkLabelAndIconToKeep(newInfoPath)
+          : null;
       final (renamedFile, resolvedApp) = await handleAPKIDChange(
         app,
         newInfo,
@@ -467,6 +485,9 @@ extension AppsProviderInstall on AppsProvider {
       );
       downloadedFile = renamedFile;
       final String resolvedAppId = resolvedApp.id;
+      if (apkLabelAndIcon != null) {
+        await rememberApkLabelAndIcon(resolvedAppId, apkLabelAndIcon);
+      }
       // Delete older versions of the file if any (keyed to the resolved id,
       // since the id may have changed from a placeholder to the real package).
       for (var file in downloadedFile.parent.listSync()) {
