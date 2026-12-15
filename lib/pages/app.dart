@@ -391,6 +391,15 @@ class _AppPageState extends State<AppPage> {
     unawaited(appsProvider.saveApps([app.app]));
   }
 
+  void toggleSkippedVersion(AppInMemory app) {
+    settingsProvider.selectionClick();
+    final skipped = app.app.skippedVersion == app.app.latestVersion;
+    app.app = app.app.copyWith(
+      skippedVersion: skipped ? null : app.app.latestVersion,
+    );
+    unawaited(appsProvider.saveApps([app.app]));
+  }
+
   Future<bool> removeApp(BuildContext context, AppInMemory? app) async {
     if (app == null) return false;
     return await appsProvider.removeAppsWithModal(context, [app.app]) == true;
@@ -597,6 +606,22 @@ class _AppPageState extends State<AppPage> {
               : () => showMarkUpdatedDialog(context),
           tooltip: tr('markUpdated'),
           icon: const Icon(Icons.done),
+        ),
+      if (app != null &&
+          !trackOnly &&
+          canSkipLatestVersion(app.app, settingsProvider))
+        IconButton(
+          onPressed: app.downloadProgress != null || updating
+              ? null
+              : () => toggleSkippedVersion(app),
+          tooltip: app.app.skippedVersion == app.app.latestVersion
+              ? tr('stopSkippingVersion')
+              : tr('skipThisVersion'),
+          icon: Icon(
+            app.app.skippedVersion == app.app.latestVersion
+                ? Icons.undo_rounded
+                : Icons.skip_next_rounded,
+          ),
         ),
       if ((!isVersionDetectionStandard || trackOnly) &&
           app?.app.installedVersion != null &&
@@ -817,6 +842,10 @@ class _AppPageState extends State<AppPage> {
     var label = appInstalledVersionText(app);
     if (app?.installedVersion != app?.latestVersion) {
       label += '\n${app?.latestVersion} ${tr('latest')}';
+      if (app?.skippedVersion != null &&
+          app?.skippedVersion == app?.latestVersion) {
+        label += ' (${tr('versionSkipped')})';
+      }
     }
     return label;
   }

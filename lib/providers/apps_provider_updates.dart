@@ -27,6 +27,7 @@ App recordLatestVersionChange(App currentApp, App newApp, {DateTime? now}) {
   return newApp.copyWith(
     latestVersionChangedAt: changedAt,
     releaseDate: useDetectionDate ? changedAt : newApp.releaseDate,
+    skippedVersion: versionChanged ? null : newApp.skippedVersion,
   );
 }
 
