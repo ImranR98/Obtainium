@@ -1679,6 +1679,9 @@ extension AppsProviderInstall on AppsProvider {
         ),
         'requestUpdateOwnership': appEntry.installedInfo == null,
         'gentleUpdate': needBGWorkaround,
+        'throughPackageInstaller': appEntry.app.settings.getBool(
+          throughPackageInstallerSetting,
+        ),
       };
       if (downloadedFile != null) {
         if (needBGWorkaround) {

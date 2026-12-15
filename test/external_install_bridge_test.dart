@@ -74,4 +74,45 @@ void main() {
       );
     });
   });
+
+  group('launchInstallAsShell', () {
+    testWidgets('passes the installer of record and returns the result', (
+      tester,
+    ) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        expect(call.method, 'launchInstallAsShell');
+        expect(call.arguments['installerPackageName'], 'com.android.vending');
+        expect(call.arguments['expectedPackageName'], 'com.example.app');
+        return {'installed': true, 'errorCode': null};
+      });
+
+      final result = await ExternalInstallerBridge.instance
+          .launchInstallAsShell(
+            uri: 'content://dev.imranr.obtainium.probe/sample.apk',
+            type: 'application/vnd.android.package-archive',
+            expectedPackageName: 'com.example.app',
+            installerPackageName: 'com.android.vending',
+          );
+
+      expect(result.installed, isTrue);
+    });
+
+    testWidgets('throws when the native payload is missing', (tester) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        (call) async => null,
+      );
+
+      expect(
+        ExternalInstallerBridge.instance.launchInstallAsShell(
+          uri: 'content://dev.imranr.obtainium.probe/sample.apk',
+          type: 'application/vnd.android.package-archive',
+          expectedPackageName: 'com.example.app',
+        ),
+        throwsA(isA<PlatformException>()),
+      );
+    });
+  });
 }
