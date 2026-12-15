@@ -1269,7 +1269,9 @@ class AppsPageState extends State<AppsPage> {
       groupBy,
       sourceProvider,
     );
-    if (!_collapseStateInitDone) {
+    if (!_collapseStateInitDone &&
+        !appsProvider.loadingApps &&
+        appsProvider.apps.isNotEmpty) {
       _collapseStateInitDone = true;
       if (settingsProvider.collapseGroupsOnStartup) {
         collapsedGroups = Set<String?>.from(listedGroups);
