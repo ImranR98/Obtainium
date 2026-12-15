@@ -986,6 +986,15 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  bool get keepApkNameAndIcon {
+    return _getBool('keepApkNameAndIcon') ?? false;
+  }
+
+  set keepApkNameAndIcon(bool val) {
+    prefs?.setBool('keepApkNameAndIcon', val);
+    notifyListeners();
+  }
+
   bool get showUpdateHealthIndicator {
     return _getBool('showUpdateHealthIndicator') ?? true;
   }
