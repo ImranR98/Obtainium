@@ -276,6 +276,21 @@ void main() {
       );
     });
 
+    test('collapses a release tag prefixed with a channel label', () {
+      expect(
+        trackedAfter(tracked: '1.81', real: '1.81', latest: 'beta-1.81'),
+        'beta-1.81',
+      );
+      expect(
+        trackedAfter(tracked: 'beta-1.80', real: '1.81', latest: 'beta-1.81'),
+        'beta-1.81',
+      );
+      expect(
+        trackedAfter(tracked: '1.80', real: '1.80', latest: 'beta-1.81'),
+        '1.80',
+      );
+    });
+
     test('does not collapse a rolling major-only pre-release tag', () {
       expect(
         reconcileTrackedVersion(
