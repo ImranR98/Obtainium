@@ -16,6 +16,7 @@ import 'package:obtainium/providers/notifications_provider.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
+import 'package:obtainium/providers/web_view_theme_bridge.dart';
 import 'package:obtainium/utils/update_health.dart';
 import 'package:obtainium/utils/locale_utils.dart';
 import 'package:obtainium/main.dart';
@@ -72,6 +73,7 @@ class _AppPageState extends State<AppPage> {
   bool _webViewReady = false;
   bool get webViewReady => _webViewReady;
   String? _webViewError;
+  bool? _webViewDark;
   bool _pendingAppIdChange = false;
   AppInMemory? prevApp;
   bool updating = false;
@@ -457,6 +459,15 @@ class _AppPageState extends State<AppPage> {
           ),
         ),
       );
+    }
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    if (_webViewDark != dark) {
+      if (_webViewDark != null) {
+        webViewController = null;
+        webViewLoaded = false;
+      }
+      _webViewDark = dark;
+      unawaited(WebViewThemeBridge.instance.setDark(dark));
     }
     final webController = ensureWebViewController(app.app.url)
       ..setBackgroundColor(Theme.of(context).colorScheme.surface);
