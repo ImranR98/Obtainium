@@ -182,5 +182,25 @@ void main() {
         '$_multiAbiRepo/app-universal.apk',
       ]);
     });
+
+    test('a universal build wins over a secondary ABI build', () async {
+      final index = _multiAbiIndex({
+        'a': _build(10, '1.0', 'app-universal.apk', null),
+        'b': _build(11, '1.0', 'app-armv7.apk', ['armeabi-v7a']),
+      });
+      expect(await _multiAbiApkUrls(arm64Device, index), [
+        '$_multiAbiRepo/app-universal.apk',
+      ]);
+    });
+
+    test('a secondary ABI build is used when nothing else fits', () async {
+      final index = _multiAbiIndex({
+        'a': _build(10, '1.0', 'app-armv7.apk', ['armeabi-v7a']),
+        'b': _build(11, '1.0', 'app-x86_64.apk', ['x86_64']),
+      });
+      expect(await _multiAbiApkUrls(arm64Device, index), [
+        '$_multiAbiRepo/app-armv7.apk',
+      ]);
+    });
   });
 }
