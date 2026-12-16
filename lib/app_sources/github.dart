@@ -43,6 +43,12 @@ bool isReleaseExcluded(
 class GitHub extends AppSource {
   static const int _fallbackCacheSeconds = 3600;
 
+  @override
+  String get versionSourceStandardLabel => tr('releaseTag');
+
+  @override
+  String get versionSourceStandardSummaryLabel => tr('theReleaseTag');
+
   GitHub({bool hostChanged = false}) {
     name = 'GitHub';
     hosts = ['github.com'];

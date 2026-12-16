@@ -70,6 +70,10 @@ abstract class AppSource {
   bool allowIncludeTarballs = false;
   bool enableHostRequestGate = false;
   int maxConcurrentRequestsPerHost = 2;
+  String get versionSourceStandardLabel => name;
+
+  String get versionSourceStandardSummaryLabel => versionSourceStandardLabel;
+
   VersionCapabilities get versionCapabilities => VersionCapabilities(
     supportsReleaseTitle: supportsReleaseTitleVersionSource,
     supportsReleaseDate: showReleaseDateAsVersionToggle,
@@ -78,6 +82,8 @@ abstract class AppSource {
     regexAvailable: !excludeCommonSettingKeys.contains(
       'versionExtractionRegEx',
     ),
+    standardSourceLabel: versionSourceStandardLabel,
+    standardSourceSummaryLabel: versionSourceStandardSummaryLabel,
   );
 
   String get sourceIdentifier => runtimeType.toString();
@@ -264,6 +270,8 @@ abstract class AppSource {
   List<List<GeneratedFormItem>>
   get additionalSourceAppSpecificSettingFormItems => [];
 
+  List<List<GeneratedFormItem>> get additionalSourceFormItemsAfterVersion => [];
+
   static List<GeneratedFormItem> get fallbackToOlderReleasesFormItem => [
     GeneratedFormSwitch(
       'fallbackToOlderReleases',
@@ -283,7 +291,7 @@ abstract class AppSource {
       versionSourceSetting,
       [
         for (final source in available)
-          MapEntry(source.name, versionSourceLabelKey(source)),
+          MapEntry(source.name, versionSourceOptionLabel(capabilities, source)),
       ],
       label: tr('versionSourceLabel'),
       value: capabilities.defaultSource.name,
@@ -294,7 +302,7 @@ abstract class AppSource {
       GeneratedFormHeader(
         label: tr('sectionVersion'),
         descriptionBuilder: (values) =>
-            versionSummaryText(capabilities, values),
+            versionSourceSummaryText(capabilities, values),
       ),
     ]);
     rows.add([versionSourceDropdown]);
@@ -406,31 +414,11 @@ abstract class AppSource {
     }
 
     if (!capabilities.matchingDisallowed) {
-      final compareHeader = GeneratedFormHeader(
-        label: tr('sectionInstalledVersionMatching'),
-        subheader: true,
-      );
-      compareHeader.visibleWhen = (_) => true;
-      compareHeader.descriptionBuilder = (values) {
-        final plan = resolveVersionPlan(capabilities, values);
-        if (plan.matchingAvailable) {
-          return tr('compareInstalledAppSubtitle');
-        }
-        if (plan.source == VersionSource.releaseDate) {
-          return tr('installedVersionMatchingNoteReleaseDate');
-        }
-        if (plan.source == VersionSource.pseudo) {
-          return tr('installedVersionMatchingNotePseudo');
-        }
-        if (_isTruthy(values['trackOnly'])) {
-          return tr('installedVersionMatchingNoteTrackOnly');
-        }
-        return null;
-      };
       final compareSwitch = GeneratedFormSwitch(
         compareInstalledVersionSetting,
         label: tr('compareInstalledApp'),
         value: true,
+        helpTextKey: 'reconcileWithInstalledAppHelp',
       );
       compareSwitch.transient = true;
       compareSwitch.visibleWhen = (values) =>
@@ -471,9 +459,16 @@ abstract class AppSource {
         }
         return tr('compareUsingCodeRegexSubtitle');
       };
-      rows.add([compareHeader]);
+      final reconcileNote = GeneratedFormNote(
+        key: 'versionReconcileSummary',
+        textBuilder: (values) =>
+            versionReconcileSummaryText(capabilities, values),
+      );
+      reconcileNote.visibleWhen = (values) =>
+          versionReconcileSummaryText(capabilities, values).isNotEmpty;
       rows.add([compareSwitch]);
       rows.add([compareUsing]);
+      rows.add([reconcileNote]);
     }
     return rows;
   }
@@ -681,6 +676,7 @@ abstract class AppSource {
       // an in-place edit here would otherwise leak across apps.
       ...cloneFormItems(additionalSourceAppSpecificSettingFormItems),
       ...versionItems,
+      ...cloneFormItems(additionalSourceFormItemsAfterVersion),
       if (apkItems.isNotEmpty) ...[
         [GeneratedFormHeader(label: tr('sectionApkSelection'))],
         ...apkItems,

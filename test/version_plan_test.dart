@@ -8,6 +8,7 @@ import 'package:obtainium/app_sources/fdroid.dart';
 import 'package:obtainium/app_sources/github.dart';
 import 'package:obtainium/app_sources/html.dart';
 import 'package:obtainium/models/app.dart';
+import 'package:obtainium/components/generated_form_model.dart';
 import 'package:obtainium/models/version_plan.dart';
 import 'package:obtainium/providers/app_json_migration.dart';
 
@@ -266,22 +267,68 @@ void main() {
       );
     });
 
-    test('summary text reflects the selected mode and comparison', () {
+    test('source and reconciliation summaries are separate', () {
       final html = HTML().versionCapabilities;
-      final apkSummary = versionSummaryText(html, {
+      final apkSettings = {
         versionSourceSetting: 'apk',
         'defaultPseudoVersioningMethod': 'partialAPKHash',
         compareInstalledVersionSetting: false,
-      });
-      expect(apkSummary, contains('versionSummaryFromApkFallback'));
-      expect(apkSummary, contains('versionSummaryCompareOff'));
+      };
+      expect(
+        versionSourceSummaryText(html, apkSettings),
+        'versionSummaryFromApkFallback',
+      );
+      expect(
+        versionReconcileSummaryText(html, apkSettings),
+        'versionReconcileSummaryOff',
+      );
 
-      final dateSummary = versionSummaryText(html, {
+      final dateSettings = {
         versionSourceSetting: 'releaseDate',
         compareInstalledVersionSetting: true,
-      });
-      expect(dateSummary, contains('versionSummaryFromReleaseDate'));
-      expect(dateSummary, contains('versionSummaryCompareReleaseDate'));
+      };
+      expect(
+        versionSourceSummaryText(html, dateSettings),
+        contains('versionSummaryFromReleaseDate'),
+      );
+      expect(
+        versionReconcileSummaryText(html, dateSettings),
+        'versionReconcileSummaryReleaseDate',
+      );
+      expect(
+        versionReconcileSummaryText(html, {
+          versionSourceSetting: 'apk',
+          compareInstalledVersionSetting: true,
+          installedVersionMatchChoiceSetting: 'code',
+        }),
+        'versionReconcileSummaryCode',
+      );
+    });
+
+    test('standard source uses source-specific naming', () {
+      final github = GitHub();
+      expect(github.versionCapabilities.standardSourceLabel, 'releaseTag');
+      final items = github.combinedAppSpecificSettingFormItems
+          .expand((row) => row)
+          .toList();
+      final picker =
+          items.singleWhere((e) => e.key == versionSourceSetting)
+              as GeneratedFormDropdown;
+      final sourceOption = picker.opts!.firstWhere((e) => e.key == 'source');
+      expect(sourceOption.value, contains('versionFromSourceName'));
+      expect(
+        versionSourceSummaryText(github.versionCapabilities, {
+          versionSourceSetting: 'source',
+        }),
+        contains('versionSummaryFromSourceName'),
+      );
+      expect(
+        versionSourceOptionLabel(
+          FDroid().versionCapabilities,
+          VersionSource.source,
+        ),
+        contains('versionFromSourceName'),
+      );
     });
   });
 }

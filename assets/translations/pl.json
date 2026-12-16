@@ -814,5 +814,16 @@
     "installedVersionMatchingNoteTrackOnly": "Not used for track-only apps.",
     "cantReadVersionFromApk": "Can't read version from APK",
     "usingPseudoVersionFallback": "Using {} as a fallback.",
-    "versionSummaryReleaseDateNeedsRegex": " Set a Release date RegEx to use this mode."
+    "versionSummaryReleaseDateNeedsRegex": " Set a Release date RegEx to use this mode.",
+    "reconcileWithInstalledAppHelp": "Obtainium compares the version it tracks with the version Android reports for the installed app. This avoids showing an update for a version that is already installed. When off, any difference between the tracked and installed versions is treated as an update. \"Version code\" compares the numeric build number instead of the version name where the source supports it.",
+    "versionFromSourceName": "Version from {}",
+    "versionSummaryFromSourceName": "Version comes from {}.",
+    "releaseTag": "release tag",
+    "versionReconcileSummaryName": "Updates are compared with the installed app's version name.",
+    "versionReconcileSummaryCode": "Updates are compared with the installed app's version code.",
+    "versionReconcileSummaryOff": "Reconciliation is off — any version difference is shown as an update.",
+    "versionReconcileSummaryReleaseDate": "Reconciliation isn't used when the version comes from the release date.",
+    "versionReconcileSummaryPseudo": "Reconciliation isn't used with pseudo-versions.",
+    "versionReconcileSummaryTrackOnly": "Reconciliation isn't used for track-only apps.",
+    "theReleaseTag": "the release tag"
 }

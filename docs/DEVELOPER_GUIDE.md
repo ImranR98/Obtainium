@@ -435,13 +435,22 @@ version summary sentence is generated from the same plan used at runtime.
   validates `releaseDateRegEx`. The explicit fallbacks that remain are the
   global version regex from Settings and the visible pseudo-version fallback
   dropdown in Version from APK / Pseudo-version only modes.
-- Installed-version matching is only offered when available: hidden for
-  DirectAPKLink/Jenkins, release-date/pseudo modes and track-only apps, with a
-  short note explaining why. Format-mismatch auto-disable records a notice but
-  offers only dismissal (no retry loop); the Compare switch stays visibly off
-  and can be re-enabled explicitly. `Version code` is offered only for
-  code-capable sources or modes with a configured regex, and HTML APK
-  extraction reads `versionCode` when selected.
+- Installed-version reconciliation is part of the same Version card group as
+  the version-source controls, labelled **Reconcile with installed app** with
+  a help-icon dialog. Its status sentence is shown as a note at the end of the
+  group instead of a separate section header. The control is hidden when
+  reconciliation is unavailable (release-date/pseudo modes and track-only apps
+  show only the note; DirectAPKLink/Jenkins omit it). Format-mismatch
+  auto-disable records a notice but offers only dismissal (no retry loop); the
+  switch stays visibly off and can be re-enabled explicitly. `Version code` is
+  offered only for code-capable sources or modes with a configured regex, and
+  HTML APK extraction reads `versionCode` when selected.
+- Version-source dropdown options use the source name (`Version from GitHub`)
+  or a source-specific label (GitHub/Codeberg/GitLab: `Version from release
+  tag`). HTML places its Release date settings immediately after the Version
+  section via `additionalSourceFormItemsAfterVersion`; dropdown subtitles are
+  rendered below the field inside the card rather than as InputDecoration
+  helper text.
 - Auto-disabled APK reading is shown as an inline fallback status row
   ("Can't read version from APK") with Retry and Switch to pseudo-version only
   actions instead of silently mutating the setting. App-list rows show an info

@@ -24,6 +24,8 @@ class VersionCapabilities {
   final bool matchingDisallowed;
   final bool nativeCodeMatching;
   final bool regexAvailable;
+  final String standardSourceLabel;
+  final String standardSourceSummaryLabel;
 
   const VersionCapabilities({
     this.html = false,
@@ -33,6 +35,8 @@ class VersionCapabilities {
     this.matchingDisallowed = false,
     this.nativeCodeMatching = false,
     this.regexAvailable = true,
+    this.standardSourceLabel = '',
+    this.standardSourceSummaryLabel = '',
   });
 
   bool get isHtmlLike => html || directApk;
@@ -68,6 +72,20 @@ String versionSourceLabelKey(VersionSource source) => switch (source) {
   VersionSource.apk => 'versionFromApk',
   VersionSource.pseudo => 'versionFromPseudo',
 };
+
+String versionSourceOptionLabel(
+  VersionCapabilities capabilities,
+  VersionSource source,
+) {
+  if (source == VersionSource.source &&
+      capabilities.standardSourceLabel.isNotEmpty) {
+    return tr(
+      'versionFromSourceName',
+      args: [capabilities.standardSourceLabel],
+    );
+  }
+  return tr(versionSourceLabelKey(source));
+}
 
 bool _asBool(dynamic value) => value == true || value == 'true';
 
@@ -221,62 +239,73 @@ String _modeRegexSuffix(
   return '';
 }
 
-String versionSummaryText(
+String versionSourceSummaryText(
   VersionCapabilities capabilities,
   Map<String, dynamic> settings,
 ) {
   final plan = resolveVersionPlan(capabilities, settings);
-  final String sourceSummary;
   switch (plan.source) {
     case VersionSource.source:
-      sourceSummary =
-          tr('versionSummaryFromSource') +
-          _modeRegexSuffix(capabilities, settings);
+      final label = capabilities.standardSourceSummaryLabel.isNotEmpty
+          ? capabilities.standardSourceSummaryLabel
+          : capabilities.standardSourceLabel;
+      final base = label.isEmpty
+          ? tr('versionSummaryFromSource')
+          : tr('versionSummaryFromSourceName', args: [label]);
+      return base + _modeRegexSuffix(capabilities, settings);
     case VersionSource.releaseTitle:
-      sourceSummary =
-          tr('versionSummaryFromReleaseTitle') +
+      return tr('versionSummaryFromReleaseTitle') +
           _modeRegexSuffix(capabilities, settings);
     case VersionSource.releaseDate:
       final needsRegex =
           capabilities.html &&
           (settings['releaseDateRegEx']?.toString().trim() ?? '').isEmpty;
-      sourceSummary =
-          tr('versionSummaryFromReleaseDate') +
+      return tr('versionSummaryFromReleaseDate') +
           (needsRegex ? tr('versionSummaryReleaseDateNeedsRegex') : '');
     case VersionSource.regex:
-      sourceSummary = _asBool(settings['versionExtractWholePage'])
+      return _asBool(settings['versionExtractWholePage'])
           ? tr('versionSummaryFromWholePageRegex')
           : tr('versionSummaryFromLinkRegex');
     case VersionSource.apk:
-      final method = pseudoVersionMethodLabel(settings);
-      sourceSummary = tr('versionSummaryFromApkFallback', args: [method]);
+      return tr(
+        'versionSummaryFromApkFallback',
+        args: [pseudoVersionMethodLabel(settings)],
+      );
     case VersionSource.pseudo:
-      sourceSummary = tr(
+      return tr(
         'versionSummaryPseudoOnly',
         args: [pseudoVersionMethodLabel(settings)],
       );
   }
-  final String compareSummary;
+}
+
+String versionReconcileSummaryText(
+  VersionCapabilities capabilities,
+  Map<String, dynamic> settings,
+) {
+  final plan = resolveVersionPlan(capabilities, settings);
   if (!plan.matchingAvailable) {
     if (capabilities.matchingDisallowed) {
-      compareSummary = '';
-    } else if (plan.source == VersionSource.releaseDate) {
-      compareSummary = tr('versionSummaryCompareReleaseDate');
-    } else if (plan.source == VersionSource.pseudo) {
-      compareSummary = tr('versionSummaryComparePseudo');
-    } else if (_asBool(settings['trackOnly'])) {
-      compareSummary = tr('versionSummaryCompareTrackOnly');
-    } else {
-      compareSummary = '';
+      return '';
     }
-  } else if (!plan.matchingEnabled) {
-    compareSummary = tr('versionSummaryCompareOff');
-  } else if (plan.matchChoice == InstalledVersionMatch.code) {
-    compareSummary = tr('versionSummaryCompareCode');
-  } else {
-    compareSummary = tr('versionSummaryCompareName');
+    if (plan.source == VersionSource.releaseDate) {
+      return tr('versionReconcileSummaryReleaseDate');
+    }
+    if (plan.source == VersionSource.pseudo) {
+      return tr('versionReconcileSummaryPseudo');
+    }
+    if (_asBool(settings['trackOnly'])) {
+      return tr('versionReconcileSummaryTrackOnly');
+    }
+    return '';
   }
-  return '$sourceSummary$compareSummary';
+  if (!plan.matchingEnabled) {
+    return tr('versionReconcileSummaryOff');
+  }
+  if (plan.matchChoice == InstalledVersionMatch.code) {
+    return tr('versionReconcileSummaryCode');
+  }
+  return tr('versionReconcileSummaryName');
 }
 
 void applyVersionUiValues(

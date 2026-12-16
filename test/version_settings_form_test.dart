@@ -87,17 +87,28 @@ void main() {
       versionValues(apkValues),
     );
     expect(summary, contains('versionSummaryFromApkFallback'));
-    final compareHeader = items.firstWhere(
-      (e) =>
-          e is GeneratedFormHeader &&
-          e.label == 'sectionInstalledVersionMatching',
-    );
     expect(
-      (compareHeader as GeneratedFormHeader).descriptionBuilder!(
-        versionValues(dateValues),
+      items.any(
+        (e) =>
+            e is GeneratedFormHeader &&
+            e.label == 'sectionInstalledVersionMatching',
       ),
-      'installedVersionMatchingNoteReleaseDate',
+      isFalse,
     );
+    final reconcileNote = itemFor(items, 'versionReconcileSummary');
+    expect(
+      (reconcileNote as GeneratedFormNote).textBuilder(
+        versionValues(apkValues),
+      ),
+      'versionReconcileSummaryName',
+    );
+    expect(visible(reconcileNote, versionValues(dateValues)), isTrue);
+    expect(
+      reconcileNote.textBuilder(versionValues(dateValues)),
+      'versionReconcileSummaryReleaseDate',
+    );
+    expect(compareSwitch.label, 'compareInstalledApp');
+    expect((compareSwitch as GeneratedFormSwitch).helpTextKey, isNotNull);
   });
 
   test('HTML APK mode shows regex only after choosing regex mode', () {
@@ -138,6 +149,7 @@ void main() {
         items.any((e) => e.key == compareInstalledVersionSetting),
         isFalse,
       );
+      expect(items.any((e) => e.key == 'versionReconcileSummary'), isFalse);
       expect(items.any((e) => e.key == 'versionExtractionRegEx'), isFalse);
     },
   );
@@ -237,17 +249,12 @@ void main() {
       'trackOnly': true,
     });
     expect(visible(compareSwitch, trackOnlyValues), isFalse);
-    final compareHeader = items.firstWhere(
-      (e) =>
-          e is GeneratedFormHeader &&
-          e.label == 'sectionInstalledVersionMatching',
-    );
+    final reconcileNote = itemFor(items, 'versionReconcileSummary');
     expect(
-      (compareHeader as GeneratedFormHeader).descriptionBuilder!(
-        trackOnlyValues,
-      ),
-      'installedVersionMatchingNoteTrackOnly',
+      (reconcileNote as GeneratedFormNote).textBuilder(trackOnlyValues),
+      'versionReconcileSummaryTrackOnly',
     );
+    expect(visible(reconcileNote, trackOnlyValues), isTrue);
   });
 
   test('version code helper only appears when Version code is selected', () {
@@ -299,6 +306,44 @@ void main() {
       }),
     );
     expect(withRegex, isNot(contains('versionSummaryReleaseDateNeedsRegex')));
+  });
+
+  test('HTML release date settings come directly after Version', () {
+    final items = itemsFor(HTML());
+    int indexOfKey(String key) => items.indexWhere((item) => item.key == key);
+    int indexOfHeader(String label) => items.indexWhere(
+      (item) => item is GeneratedFormHeader && item.label == label,
+    );
+    expect(
+      indexOfHeader('sectionVersion'),
+      lessThan(indexOfHeader('releaseDate')),
+    );
+    expect(
+      indexOfHeader('releaseDate'),
+      greaterThan(indexOfKey(versionSourceSetting)),
+    );
+    expect(
+      indexOfKey('releaseDateRegEx'),
+      greaterThan(indexOfKey('defaultPseudoVersioningMethod')),
+    );
+    expect(
+      indexOfHeader('releaseDate'),
+      lessThan(indexOfHeader('sectionApkSelection')),
+    );
+    expect(
+      indexOfKey('releaseDateRegEx'),
+      lessThan(indexOfHeader('sectionApkSelection')),
+    );
+  });
+
+  test('GitHub names its source after the release tag', () {
+    final source = GitHub();
+    expect(source.versionCapabilities.standardSourceLabel, 'releaseTag');
+    final items = itemsFor(source);
+    final picker =
+        itemFor(items, versionSourceSetting) as GeneratedFormDropdown;
+    final option = picker.opts!.firstWhere((e) => e.key == 'source');
+    expect(option.value, contains('versionFromSourceName'));
   });
 }
 

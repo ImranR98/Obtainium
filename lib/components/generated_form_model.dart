@@ -123,6 +123,7 @@ class GeneratedFormSwitch extends GeneratedFormItem {
   bool disabled;
   final List<String> mutuallyExclusiveWith;
   final String? subtitle;
+  final String? helpTextKey;
 
   GeneratedFormSwitch(
     super.key, {
@@ -131,6 +132,7 @@ class GeneratedFormSwitch extends GeneratedFormItem {
     this.disabled = false,
     this.mutuallyExclusiveWith = const [],
     this.subtitle,
+    this.helpTextKey,
     List<String? Function(bool value)> super.additionalValidators = const [],
   });
 
@@ -150,6 +152,7 @@ class GeneratedFormSwitch extends GeneratedFormItem {
       disabled: disabled,
       mutuallyExclusiveWith: List.from(mutuallyExclusiveWith),
       subtitle: subtitle,
+      helpTextKey: helpTextKey,
       additionalValidators: List.from(additionalValidators),
     );
     copyUiMetadataTo(clone);
@@ -267,6 +270,26 @@ class GeneratedFormHeader extends GeneratedFormItem {
       subheader: subheader,
     );
     clone.descriptionBuilder = descriptionBuilder;
+    copyUiMetadataTo(clone);
+    return clone;
+  }
+}
+
+class GeneratedFormNote extends GeneratedFormItem {
+  final String Function(Map<String, dynamic> values) textBuilder;
+
+  GeneratedFormNote({required String key, required this.textBuilder})
+    : super('') {
+    this.key = key;
+    transient = true;
+  }
+
+  @override
+  dynamic ensureType(dynamic val) => null;
+
+  @override
+  GeneratedFormNote clone() {
+    final clone = GeneratedFormNote(key: key, textBuilder: textBuilder);
     copyUiMetadataTo(clone);
     return clone;
   }

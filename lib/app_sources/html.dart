@@ -417,35 +417,6 @@ class HTML extends AppSource {
     ],
     _finalStepFormitems[0],
     ..._commonFormItems,
-    [GeneratedFormHeader(label: tr('releaseDate'))],
-    [
-      GeneratedFormTextField(
-          'releaseDateRegEx',
-          label: tr('releaseDateRegEx'),
-          required: false,
-          hint: r'Last modified: (.*)',
-          additionalValidators: [(value) => regExValidator(value)],
-        )
-        ..requiredWhen = (values) =>
-            resolveVersionSource(versionCapabilities, values) ==
-            VersionSource.releaseDate,
-    ],
-    [
-      GeneratedFormTextField(
-        'releaseDateMatchGroup',
-        label: tr('matchGroupToUseForX', args: [tr('releaseDateRegEx')]),
-        required: false,
-        hint: r'$0',
-      ),
-    ],
-    [
-      GeneratedFormTextField(
-        'releaseDateDateFormat',
-        label: tr('releaseDateDateFormat'),
-        required: false,
-        hint: 'EEE. MMMM d, yyyy - h:mma',
-      ),
-    ],
     [GeneratedFormHeader(label: tr('sectionRequestHeaders'))],
     [
       GeneratedFormSubForm(
@@ -488,6 +459,39 @@ class HTML extends AppSource {
         label: tr('zippedApkFilterRegEx'),
         required: false,
         additionalValidators: [(value) => regExValidator(value)],
+      ),
+    ],
+  ];
+
+  @override
+  List<List<GeneratedFormItem>> get additionalSourceFormItemsAfterVersion => [
+    [GeneratedFormHeader(label: tr('releaseDate'))],
+    [
+      GeneratedFormTextField(
+          'releaseDateRegEx',
+          label: tr('releaseDateRegEx'),
+          required: false,
+          hint: r'Last modified: (.*)',
+          additionalValidators: [(value) => regExValidator(value)],
+        )
+        ..requiredWhen = (values) =>
+            resolveVersionSource(versionCapabilities, values) ==
+            VersionSource.releaseDate,
+    ],
+    [
+      GeneratedFormTextField(
+        'releaseDateMatchGroup',
+        label: tr('matchGroupToUseForX', args: [tr('releaseDateRegEx')]),
+        required: false,
+        hint: r'$0',
+      ),
+    ],
+    [
+      GeneratedFormTextField(
+        'releaseDateDateFormat',
+        label: tr('releaseDateDateFormat'),
+        required: false,
+        hint: 'EEE. MMMM d, yyyy - h:mma',
       ),
     ],
   ];

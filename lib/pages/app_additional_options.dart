@@ -241,13 +241,47 @@ class _AdditionalOptionsPage extends StatefulWidget {
 }
 
 class _AdditionalOptionsPageState extends State<_AdditionalOptionsPage> {
+  final Map<String, dynamic> _formValues = {};
+  int _formGeneration = 0;
+
   @override
   void initState() {
     super.initState();
+    for (final row in widget.items) {
+      for (final item in row) {
+        if (item is! GeneratedFormHeader && item is! GeneratedFormNote) {
+          _formValues[item.key] = item.value;
+        }
+      }
+    }
     final target = widget.scrollToSection;
     if (target != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _scrollTo(target));
     }
+  }
+
+  void _handleNoticeAction(String setting, bool enable) {
+    final aim = widget.app;
+    if (aim == null) return;
+    final updatedSettings = Map<String, dynamic>.from(
+      aim.app.additionalSettings,
+    );
+    removeAutoDisabledSettingNotice(updatedSettings, setting);
+    if (setting == extractVersionFromApkSetting) {
+      if (!enable) {
+        removeAutoDisabledSettingNotice(
+          updatedSettings,
+          versionDetectionSetting,
+        );
+      }
+      _formValues[versionSourceSetting] = enable
+          ? VersionSource.apk.name
+          : VersionSource.pseudo.name;
+      _formGeneration++;
+    }
+    setState(() {
+      aim.app = aim.app.copyWith(additionalSettings: updatedSettings);
+    });
   }
 
   Future<void> _scrollTo(String sectionId) async {
@@ -286,12 +320,34 @@ class _AdditionalOptionsPageState extends State<_AdditionalOptionsPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (widget.app != null)
-                    AutoDisabledSettingNotice(app: widget.app!.app),
+                    AutoDisabledSettingNotice(
+                      app: widget.app!.app,
+                      onTurnOn: (setting) => _handleNoticeAction(setting, true),
+                      onKeepOff: (setting) =>
+                          _handleNoticeAction(setting, false),
+                    ),
                   TvInitialFocus(
                     child: GeneratedForm(
+                      key: ValueKey('additional-options-$_formGeneration'),
                       tileMode: true,
-                      items: widget.items,
+                      items: _formGeneration == 0
+                          ? widget.items
+                          : cloneFormItems(widget.items)
+                                .map(
+                                  (row) => row.map((item) {
+                                    if (item is! GeneratedFormHeader &&
+                                        item is! GeneratedFormNote &&
+                                        _formValues.containsKey(item.key)) {
+                                      item.value = _formValues[item.key];
+                                    }
+                                    return item;
+                                  }).toList(),
+                                )
+                                .toList(),
                       onValueChanges: (v, valid, isBuilding) {
+                        _formValues
+                          ..clear()
+                          ..addAll(v);
                         widget.onValuesChanged(v);
                       },
                     ),

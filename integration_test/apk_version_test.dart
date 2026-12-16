@@ -171,13 +171,23 @@ void main() {
     await pumpUntil(tester, find.text('Version from APK'));
     expect(find.text('Version source'), findsOneWidget);
     expect(find.text("If the APK version can't be read"), findsOneWidget);
-    expect(find.text('Compare with installed app'), findsNothing);
+    expect(find.text('Reconcile with installed app'), findsNothing);
+    expect(
+      find.text("Can't read version from APK").hitTestable(),
+      findsOneWidget,
+    );
+    final switchToPseudo = find
+        .text('Switch to pseudo-version only')
+        .hitTestable();
+    await tester.ensureVisible(switchToPseudo);
+    await tester.tap(switchToPseudo);
+    await pumpFor(tester, const Duration(milliseconds: 500));
+    expect(
+      find.text("Can't read version from APK").hitTestable(),
+      findsNothing,
+    );
     await tester.tap(find.byTooltip('Back').last);
-    await pumpFor(tester, const Duration(seconds: 1));
-
-    await tester.ensureVisible(find.text('Switch to pseudo-version only'));
-    await tester.tap(find.text('Switch to pseudo-version only'));
-    await pumpFor(tester, const Duration(seconds: 1));
+    await pumpFor(tester, const Duration(seconds: 2));
     expect(
       activeAutoDisabledSettingNotices(appsProvider.apps[app.id]!.app),
       isEmpty,

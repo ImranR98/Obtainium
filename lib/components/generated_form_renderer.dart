@@ -355,30 +355,51 @@ class _GeneratedFormState extends State<GeneratedForm> {
     final subtitle =
         formItem.subtitleBuilder?.call(values) ??
         (formItem.subtitle == null ? null : tr(formItem.subtitle!));
+    final dropdown = DropdownButtonFormField(
+      decoration: _fieldDecoration(
+        labelText: label + (formItem.required ? ' *' : ''),
+        suffixIcon: _buildHelpSuffixIcon(formItem.helpUrl),
+      ),
+      initialValue: values[formItem.key],
+      items: formItem.opts!.map((e2) {
+        return DropdownMenuItem(value: e2.key, child: Text(tr(e2.value)));
+      }).toList(),
+      onChanged: formItem.disabled
+          ? null
+          : (value) {
+              setState(() {
+                values[formItem.key] = value ?? values[formItem.key];
+                _revalidateVisibleFields();
+                notifyFormChange();
+                _scheduleRevalidation();
+              });
+            },
+    );
     return TvFocusRing(
       borderRadius: AppRadii.medium,
-      child: DropdownButtonFormField(
-        decoration: _fieldDecoration(
-          labelText: label + (formItem.required ? ' *' : ''),
-          suffixIcon: _buildHelpSuffixIcon(formItem.helpUrl),
-          helperText: subtitle,
-          helperMaxLines: 3,
-        ),
-        initialValue: values[formItem.key],
-        items: formItem.opts!.map((e2) {
-          return DropdownMenuItem(value: e2.key, child: Text(tr(e2.value)));
-        }).toList(),
-        onChanged: formItem.disabled
-            ? null
-            : (value) {
-                setState(() {
-                  values[formItem.key] = value ?? values[formItem.key];
-                  _revalidateVisibleFields();
-                  notifyFormChange();
-                  _scheduleRevalidation();
-                });
-              },
-      ),
+      child: subtitle == null
+          ? dropdown
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                dropdown,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacings.lg,
+                    0,
+                    AppSpacings.lg,
+                    AppSpacings.md,
+                  ),
+                  child: Text(
+                    subtitle,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
     );
   }
 
@@ -430,7 +451,8 @@ class _GeneratedFormState extends State<GeneratedForm> {
     values = {
       for (final row in widget.items)
         for (final item in row)
-          if (item is! GeneratedFormHeader) item.key: item.value,
+          if (item is! GeneratedFormHeader && item is! GeneratedFormNote)
+            item.key: item.value,
     };
     _normalizeExclusiveSwitches();
     for (final row in widget.items) {
@@ -739,6 +761,9 @@ class _GeneratedFormState extends State<GeneratedForm> {
         label: tr(item.label),
         value: values[item.key] as bool,
         subtitle: item.subtitle == null ? null : Text(tr(item.subtitle!)),
+        helpWidgets: item.helpTextKey == null
+            ? const []
+            : [Text(tr(item.helpTextKey!))],
         noPadding: widget.noTilePadding,
         onChanged: item.disabled
             ? null
@@ -755,6 +780,22 @@ class _GeneratedFormState extends State<GeneratedForm> {
                   _scheduleRevalidation();
                 });
               }),
+      );
+    }
+    if (item is GeneratedFormNote) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacings.lg,
+          AppSpacings.sm,
+          AppSpacings.lg,
+          AppSpacings.md,
+        ),
+        child: Text(
+          item.textBuilder(values),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
       );
     }
     if (item is GeneratedFormSubForm) {
@@ -800,7 +841,8 @@ class _GeneratedFormState extends State<GeneratedForm> {
           visibleRows[r].isNotEmpty &&
           (visibleRows[r][0] is GeneratedFormTextField ||
               visibleRows[r][0] is GeneratedFormDropdown ||
-              visibleRows[r][0] is GeneratedFormSlider);
+              visibleRows[r][0] is GeneratedFormSlider ||
+              visibleRows[r][0] is GeneratedFormNote);
       bool isSubFormRow(int r) =>
           visibleRows[r].isNotEmpty &&
           visibleRows[r][0] is GeneratedFormSubForm;

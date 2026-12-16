@@ -17,6 +17,13 @@ class Codeberg extends AppSource {
       'https://forgejo.org/docs/latest/user/api-usage/#authentication';
 
   final GitHub _gh = GitHub(hostChanged: true);
+
+  @override
+  String get versionSourceStandardLabel => tr('releaseTag');
+
+  @override
+  String get versionSourceStandardSummaryLabel => tr('theReleaseTag');
+
   Codeberg() {
     name = 'Forgejo (Codeberg)';
     hosts = [_defaultHost];
