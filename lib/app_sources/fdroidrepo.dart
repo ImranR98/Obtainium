@@ -74,6 +74,7 @@ class FDroidRepo extends AppSource {
     includeAdditionalOptsInMainSearch = true;
     neverAutoSelect = true;
     showReleaseDateAsVersionToggle = true;
+    nativeVersionCodeMatching = true;
   }
 
   late final FdroidIndexCache _indexCache = FdroidIndexCache(() async {

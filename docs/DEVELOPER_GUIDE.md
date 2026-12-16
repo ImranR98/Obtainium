@@ -414,13 +414,46 @@ used by version extraction. Parsing is English (`en_US`) with ordinal/AM-PM
 normalization and a `DateTime.tryParse` fallback; direct APK links have no page
 and therefore no scraped date.
 
+### Version settings architecture
+
+`Version` settings are driven by `VersionCapabilities` and `VersionPlan`
+(`lib/models/version_plan.dart`). Each source exposes one `versionSource`
+choice (`source`, `releaseTitle`, `releaseDate`, `regex`, `apk`, or `pseudo`);
+the form renders only controls valid for the selected source using
+`visibleWhen` / `requiredWhen` predicates on generated form items. The
+version summary sentence is generated from the same plan used at runtime.
+
+- Legacy keys (`releaseDateAsVersion`, `releaseTitleAsVersion`,
+  `extractVersionFromApk`, `versionDetection`, `useVersionCodeAsOSVersion`)
+  are derived/synced on load and when saving; `installedVersionMatch` remains
+  the canonical installed-version matching choice.
+- Hidden form items stay in the item list so defaults, migration, and
+  `getDefaultValuesFromFormItems` retain every key; UI-only keys are marked
+  `transient` and stripped by `applyVersionUiSettings`.
+- Version-source modes have no hidden fallbacks. Release-date mode requires a
+  release date (`NoReleaseDateError` if missing), and HTML release-date mode
+  validates `releaseDateRegEx`. The explicit fallbacks that remain are the
+  global version regex from Settings and the visible pseudo-version fallback
+  dropdown in Version from APK / Pseudo-version only modes.
+- Installed-version matching is only offered when available: hidden for
+  DirectAPKLink/Jenkins, release-date/pseudo modes and track-only apps, with a
+  short note explaining why. Format-mismatch auto-disable records a notice but
+  offers only dismissal (no retry loop); the Compare switch stays visibly off
+  and can be re-enabled explicitly. `Version code` is offered only for
+  code-capable sources or modes with a configured regex, and HTML APK
+  extraction reads `versionCode` when selected.
+- Auto-disabled APK reading is shown as an inline fallback status row
+  ("Can't read version from APK") with Retry and Switch to pseudo-version only
+  actions instead of silently mutating the setting. App-list rows show an info
+  icon while a notice is active.
+
 ### Source-specific notes: APK manifest version extraction
 
 `HTML` (and therefore `DirectAPKLink`) can read the real version from the
-selected APK/XAPK/APKS without downloading it. The per-app
-`extractVersionFromApk` switch defaults to on, including for existing apps
-where the key is missing. It is independent of `defaultPseudoVersioningMethod`;
-the dropdown remains strictly for pseudo-versioning fallbacks.
+selected APK/XAPK/APKS without downloading it when `versionSource` is `apk`
+(the default for apps without a regex). It is independent of
+`defaultPseudoVersioningMethod`; the dropdown remains strictly for the explicit
+pseudo-versioning fallback.
 
 - `lib/services/apk_version_service.dart` orchestrates the read;
   `http_range_reader.dart`, `zip_archive_reader.dart`, and
@@ -441,25 +474,25 @@ the dropdown remains strictly for pseudo-versioning fallbacks.
 - Deflate is decoded with archive's raw-deflate decoder; Zstandard (`method 93`)
   is supported through `ZstdDecoder`. ZIP64 and unusual layouts currently
   fall back rather than being guessed at.
-- A literal `versionName` is preferred. A missing or resource-referenced
-  `versionName` uses `versionCode` only when installed version matching is set
-  to `Version code`; otherwise the method falls back to pseudo-versioning.
+- `versionName` is used normally. When installed version matching is set to
+  `Version code`, APK extraction reads `versionCode` instead (and falls back to
+  `versionName` only if no versionCode exists). A missing or resource-referenced
+  `versionName` else falls back to pseudo-versioning.
 - Deterministic failures (Range unsupported, unrecognized archive, compressed
-  inner APK, no usable version) silently disable the switch for that app,
-  record a `_autoDisabledSettingNotices` reason, and continue with the
-  configured pseudo method. Transient transport/protocol failures fail the
-  check without disabling the switch, preserving the previous real version.
+  inner APK, no usable version) record an extraction notice with a reason and
+  continue with the configured pseudo fallback while keeping `versionSource` as
+  `apk`; the UI shows "Can't read version from APK" with Retry / Switch to
+  pseudo-version only. Transient transport/protocol failures fail the check
+  without recording a fallback notice, preserving the previous real version.
 - `_latestVersionIsPseudo` records whether the last check produced a real or
   pseudo version. `isVersionPseudo` prefers it so the UI does not show the
   pseudo-version note when the APK version was actually used.
-- Auto-disabled settings are stored in `_autoDisabledSettingNotices` and shown
-  persistently as inline status rows in the app detail and additional-options
-  pages. The same component reports APK extraction and installed-version
-  matching being auto-disabled; app-list rows get a small info icon. Users can
-  retry the setting or keep it off without a modal dialog.
-- APK extraction is skipped entirely when `releaseDateAsVersion` is enabled, so
-  the toggle is not auto-disabled or reported for a version source the user
-  intentionally overrode.
+- Auto-disabled/fallback notices are stored in `_autoDisabledSettingNotices`
+  and shown persistently as inline status rows in the app detail and
+  additional-options pages; app-list rows get a small info icon. APK extraction
+  notices offer Retry and Switch to pseudo-version only. Installed-version
+  matching notices offer only dismissal; the Compare switch stays off visibly
+  and the user can re-enable it explicitly (there is no Turn on loop).
 - Unit tests use in-memory APK fixtures (`test/support/apk_fixtures.dart`) and
   a local Range-capable server. The existing Python E2E server ignores Range,
   so device tests must use an in-test Dart `HttpServer` (as
@@ -496,8 +529,8 @@ APKMirror is track-only and keeps regular-page traffic to a minimum:
   falls back to host-less sources via `sourceSpecificStandardizeURL` — **`HTML()` is
   always last** as the catch-all. Match errors are logged, never swallowed silently.
 - `getApp(...)`: orchestrates `getLatestAPKDetails` → version extraction → APK filtering
-  → arch filtering → builds the final `App`. This is where `versionExtractionRegEx`,
-  `releaseDateAsVersion`, `apkFilterRegEx`, `autoApkFilterByArch`, app-id inference, and
+  → arch filtering → builds the final `App`. This is where `versionSource`/`VersionPlan`,
+  `versionExtractionRegEx`, `apkFilterRegEx`, `autoApkFilterByArch`, app-id inference, and
   `overrideSource` are all applied.
 - `buildPlaceholderApp(...)`: builds a not-yet-checked entry (URL as name, source as
   author, temp ID, `placeholder` APK URLs). Used by the add flow when the setting
@@ -618,13 +651,15 @@ groups the per-app dialog (and add-app form) into sections: the source's own sec
 *Version*, *APK selection*, *Update options*, *App options*, and
 *Update health detection* (see the update-health section above).
 
-The *Version* section is assembled from the common source-version fields, the
-source's `additionalVersionSourceFormItems` (e.g. release title as version,
-whole-page regex), `additionalVersionFallbackFormItems` (APK manifest reading,
-pseudo-version fallback), and the installed-version matching dropdown. The
-separate `installedVersionMatch` setting (`name`, `code`, or `off`) replaces the
-old `versionDetection` / `useVersionCodeAsOSVersion` pair. Old saved apps are
-migrated on load, and the legacy keys are kept in sync for compatibility.
+The *Version* section is built by `AppSource._versionSettingFormItems` from
+`VersionCapabilities`: a single **Version source** dropdown, mode-specific
+controls (optional regex behind Advanced extraction, HTML whole-page/regex,
+APK fallback method), and a separate **Installed version matching** section with
+a Compare switch and an optional **Compare using** dropdown. Visibility is
+evaluated by the generated form renderer against current values, including
+`requiredWhen` validation. The header description summarizes the active mode
+using `versionSummaryText`. Old saved apps are migrated on load, and legacy
+keys are kept in sync for compatibility.
 
 ---
 

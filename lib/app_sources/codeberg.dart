@@ -23,6 +23,7 @@ class Codeberg extends AppSource {
     canSearch = true;
     includeAdditionalOptsInMainSearch = true;
     showReleaseDateAsVersionToggle = true;
+    supportsReleaseTitleVersionSource = true;
   }
 
   /// The ForgeJo access token, stored like GitHub's PAT: globally in

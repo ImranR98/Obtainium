@@ -407,7 +407,20 @@ const String installedVersionMatchSetting = 'installedVersionMatch';
 
 const String versionDetectionSetting = 'versionDetection';
 const String useVersionCodeAsOSVersionSetting = 'useVersionCodeAsOSVersion';
+const String versionSourceSetting = 'versionSource';
 const String versionFormatMismatchReason = 'versionFormatMismatch';
+
+bool versionSourceIsReleaseDate(Map<String, dynamic> settings) {
+  final raw = settings[versionSourceSetting];
+  if (raw is String && raw.isNotEmpty) return raw == 'releaseDate';
+  final legacy = settings['releaseDateAsVersion'];
+  return legacy == true || legacy == 'true';
+}
+
+bool versionSourceIsPseudoOnly(Map<String, dynamic> settings) {
+  final raw = settings[versionSourceSetting];
+  return raw is String && raw == 'pseudo';
+}
 
 enum InstalledVersionMatch { name, code, off }
 
@@ -497,16 +510,18 @@ App autoDisableVersionDetection(App app) {
 Map<String, String> activeAutoDisabledSettingNotices(App app) {
   final notices = autoDisabledSettingNotices(app.additionalSettings);
   final active = <String, String>{};
-  final releaseDateAsVersion = app.settings.getBool('releaseDateAsVersion');
+  final releaseDateMode = versionSourceIsReleaseDate(app.additionalSettings);
+  final pseudoOnly = versionSourceIsPseudoOnly(app.additionalSettings);
   for (final notice in notices.entries) {
     if (notice.key == versionDetectionSetting) {
       if (!installedVersionMatchingEnabled(app.settings) &&
           !app.settings.getBool('trackOnly') &&
-          !releaseDateAsVersion) {
+          !releaseDateMode &&
+          !pseudoOnly) {
         active[notice.key] = notice.value;
       }
     } else if (notice.key == extractVersionFromApkSetting) {
-      if (!apkVersionExtractionEnabled(app.settings) && !releaseDateAsVersion) {
+      if (!releaseDateMode && !pseudoOnly) {
         active[notice.key] = notice.value;
       }
     }
@@ -517,7 +532,8 @@ Map<String, String> activeAutoDisabledSettingNotices(App app) {
 /// Returns true when the app's latest version is a pseudo-version.
 bool isVersionPseudo(App app) {
   if (app.settings.getBool('trackOnly') ||
-      app.settings.getBool('releaseDateAsVersion')) {
+      versionSourceIsReleaseDate(app.additionalSettings) ||
+      versionSourceIsPseudoOnly(app.additionalSettings)) {
     return true;
   }
   final persisted = persistedVersionIsPseudo(app.settings);

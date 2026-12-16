@@ -11,6 +11,7 @@ import 'package:obtainium/app_sources/huaweiappgallery.dart';
 import 'package:obtainium/components/generated_form_model.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/models/app.dart';
+import 'package:obtainium/models/version_plan.dart';
 import 'package:obtainium/providers/source_provider.dart' show SourceProvider;
 import 'package:obtainium/services/apk_filter_service.dart';
 
@@ -24,10 +25,8 @@ Map<String, dynamic> _migrateAppToHTML(
   final replacement = getDefaultValuesFromFormItems(
     HTML().combinedAppSpecificSettingFormItems,
   );
-  for (var s in replacement.keys) {
-    if (additionalSettings.containsKey(s)) {
-      replacement[s] = additionalSettings[s];
-    }
+  for (final entry in additionalSettings.entries) {
+    replacement[entry.key] = entry.value;
   }
   if (overrides != null) replacement.addAll(overrides);
   return replacement;
@@ -293,6 +292,21 @@ void _migrateFdroidOverrides(Map<String, dynamic> json) {
   }
 }
 
+void _migrateVersionSource(
+  VersionCapabilities capabilities,
+  Map<String, dynamic> additionalSettings,
+  Map<String, dynamic> originalAdditionalSettings,
+) {
+  for (final key in versionUiOnlySettingKeys) {
+    additionalSettings.remove(key);
+  }
+  if (!originalAdditionalSettings.containsKey(versionSourceSetting)) {
+    additionalSettings.remove(versionSourceSetting);
+  }
+  final source = resolveVersionSource(capabilities, additionalSettings);
+  syncVersionSourceSettings(additionalSettings, source, capabilities);
+}
+
 /// Applies any legacy JSON transformations so the stored [json] matches the
 /// current schema. All transformations are idempotent, so they run on every
 /// load.
@@ -352,6 +366,12 @@ Map<String, dynamic> appJSONCompatibilityModifiers(Map<String, dynamic> json) {
   if (source is HuaweiAppGallery) {
     _migrateHuaweiAppGallery(json, additionalSettings);
   }
+
+  _migrateVersionSource(
+    source.versionCapabilities,
+    additionalSettings,
+    originalAdditionalSettings,
+  );
 
   json['additionalSettings'] = jsonEncode(additionalSettings);
   _migrateFdroidOverrides(json);

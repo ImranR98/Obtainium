@@ -11,6 +11,7 @@ import 'package:obtainium/components/ui_widgets.dart';
 import 'package:obtainium/components/app_detail_widgets.dart';
 import 'package:obtainium/components/auto_disabled_setting_notice.dart';
 import 'package:obtainium/theme.dart';
+import 'package:obtainium/models/version_plan.dart';
 import 'package:obtainium/providers/apps_provider.dart';
 import 'package:obtainium/utils/format_utils.dart';
 import 'package:obtainium/providers/notifications_provider.dart';
@@ -827,14 +828,33 @@ class _AppPageState extends State<AppPage> {
     if (aim == null) return;
     try {
       final settings = Map<String, dynamic>.from(aim.app.additionalSettings);
-      if (enable) {
-        if (setting == versionDetectionSetting) {
-          setInstalledVersionMatch(settings, InstalledVersionMatch.name);
+      if (setting == extractVersionFromApkSetting) {
+        if (enable) {
+          settings[versionSourceSetting] = VersionSource.apk.name;
+          syncVersionSourceSettings(
+            settings,
+            VersionSource.apk,
+            SourceProvider()
+                .getSource(aim.app.url, overrideSource: aim.app.overrideSource)
+                .versionCapabilities,
+          );
         } else {
-          settings[setting] = true;
+          settings[versionSourceSetting] = VersionSource.pseudo.name;
+          syncVersionSourceSettings(
+            settings,
+            VersionSource.pseudo,
+            SourceProvider()
+                .getSource(aim.app.url, overrideSource: aim.app.overrideSource)
+                .versionCapabilities,
+          );
         }
+      } else if (enable) {
+        setInstalledVersionMatch(settings, InstalledVersionMatch.name);
       }
       removeAutoDisabledSettingNotice(settings, setting);
+      if (!enable && setting == extractVersionFromApkSetting) {
+        removeAutoDisabledSettingNotice(settings, versionDetectionSetting);
+      }
       await appsProvider.saveApps(
         [aim.app.copyWith(additionalSettings: settings)],
         attemptToCorrectInstallStatus: false,
@@ -844,7 +864,7 @@ class _AppPageState extends State<AppPage> {
       await refreshAppMetadata(
         context,
         appId: appId,
-        resetVersion: setting == versionDetectionSetting,
+        resetVersion: false,
         onBusyChanged: (busy) {
           updating = busy;
           if (mounted) setState(() {});
@@ -1310,7 +1330,11 @@ class _AppPageState extends State<AppPage> {
 
     final bool isVersionDetectionStandard =
         app?.app.settings != null &&
-        installedVersionMatchingEnabled(app!.app.settings);
+        source != null &&
+        resolveVersionPlan(
+          source.versionCapabilities,
+          app!.app.additionalSettings,
+        ).matchingEnabled;
 
     final certs = app != null && app.certificateHashes.isNotEmpty;
     final hasAssets =

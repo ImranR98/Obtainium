@@ -4,6 +4,7 @@ import 'package:obtainium/components/auto_disabled_setting_notice.dart';
 import 'package:obtainium/components/generated_form_renderer.dart';
 import 'package:obtainium/components/ui_widgets.dart';
 import 'package:obtainium/custom_errors.dart';
+import 'package:obtainium/models/version_plan.dart';
 import 'package:obtainium/providers/apps_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
 import 'package:obtainium/utils/nav_helper.dart';
@@ -44,13 +45,20 @@ Future<Map<String, dynamic>?> showAdditionalOptionsPage(
   AppInMemory? app, {
   String? scrollToSection,
 }) {
+  final initialValues = <String, dynamic>{};
+  if (app != null) {
+    initialValues.addAll(app.app.additionalSettings);
+    if (source != null) {
+      seedVersionUiValues(initialValues, source.versionCapabilities);
+    }
+  }
   final items =
       <List<GeneratedFormItem>>[
         ...(source?.combinedAppSpecificSettingFormItems ?? []),
       ].map((row) {
         row = row.map((e) {
-          if (app?.app.additionalSettings[e.key] != null) {
-            e.value = app?.app.additionalSettings[e.key];
+          if (initialValues[e.key] != null) {
+            e.value = initialValues[e.key];
           }
           return e;
         }).toList();
@@ -102,26 +110,37 @@ Future<void> applyAdditionalOptionChanges(
   originalSettings.forEach((key, value) {
     savedValues.putIfAbsent(key, () => value);
   });
+  final capabilities = source?.versionCapabilities;
+  final previousMode = capabilities == null
+      ? null
+      : resolveVersionSource(capabilities, originalSettings);
   final previousMatch = installedVersionMatchOf(
     TypedSettings(originalSettings),
   );
+  if (capabilities != null) {
+    applyVersionUiValues(savedValues, capabilities);
+  }
   final currentMatch = installedVersionMatchOf(TypedSettings(savedValues));
+  final currentMode = capabilities == null
+      ? null
+      : resolveVersionSource(capabilities, savedValues);
   final versionMatchingJustEnabled =
       previousMatch == InstalledVersionMatch.off &&
       currentMatch != InstalledVersionMatch.off;
-  if (currentMatch != InstalledVersionMatch.off) {
-    removeAutoDisabledSettingNotice(savedValues, versionDetectionSetting);
-  }
-  if (apkVersionExtractionEnabled(TypedSettings(savedValues)) ||
-      TypedSettings(savedValues).getBool('releaseDateAsVersion')) {
+  if (currentMode == VersionSource.releaseDate ||
+      currentMode == VersionSource.pseudo) {
     removeAutoDisabledSettingNotice(savedValues, extractVersionFromApkSetting);
-  }
-  if (TypedSettings(savedValues).getBool('releaseDateAsVersion')) {
     removeAutoDisabledSettingNotice(savedValues, versionDetectionSetting);
-  }
-  if (versionMatchingJustEnabled &&
-      TypedSettings(savedValues).getBool('releaseDateAsVersion')) {
-    savedValues['releaseDateAsVersion'] = false;
+  } else {
+    if (currentMode != null && currentMode != VersionSource.apk) {
+      removeAutoDisabledSettingNotice(
+        savedValues,
+        extractVersionFromApkSetting,
+      );
+    }
+    if (currentMatch != InstalledVersionMatch.off) {
+      removeAutoDisabledSettingNotice(savedValues, versionDetectionSetting);
+    }
   }
   setInstalledVersionMatch(savedValues, currentMatch);
   app.app = app.app.copyWith(additionalSettings: savedValues);
@@ -134,12 +153,10 @@ Future<void> applyAdditionalOptionChanges(
       showMessage(tr('appsFromSourceAreTrackOnly'), context);
     }
   }
-  final releaseDateVersionEnabled =
-      app.app.settings.getBool('releaseDateAsVersion') &&
-      originalSettings['releaseDateAsVersion'] != true;
-  final releaseDateVersionDisabled =
-      !app.app.settings.getBool('releaseDateAsVersion') &&
-      originalSettings['releaseDateAsVersion'] == true;
+  final newReleaseDateMode = currentMode == VersionSource.releaseDate;
+  final oldReleaseDateMode = previousMode == VersionSource.releaseDate;
+  final releaseDateVersionEnabled = newReleaseDateMode && !oldReleaseDateMode;
+  final releaseDateVersionDisabled = !newReleaseDateMode && oldReleaseDateMode;
   if (releaseDateVersionEnabled) {
     if (app.app.releaseDate != null) {
       final bool isUpdated = app.app.installedVersion == app.app.latestVersion;

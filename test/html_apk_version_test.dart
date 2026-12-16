@@ -6,6 +6,8 @@ import 'package:http/http.dart' as http;
 import 'package:obtainium/app_sources/direct_apk_link.dart';
 import 'package:obtainium/app_sources/html.dart';
 import 'package:obtainium/models/app.dart';
+import 'package:obtainium/models/version_plan.dart';
+import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/utils/apk_version_hash.dart';
 
 import 'support/apk_fixtures.dart';
@@ -158,7 +160,11 @@ void main() {
       );
 
       expect(details.version, matches(RegExp(r'^[0-9a-f]{8}$')));
-      expect(appSettings[extractVersionFromApkSetting], false);
+      expect(appSettings[extractVersionFromApkSetting], true);
+      expect(
+        resolveVersionSource(html.versionCapabilities, appSettings),
+        VersionSource.apk,
+      );
       expect(appSettings[latestVersionIsPseudoSetting], true);
       expect(
         autoDisabledSettingNotices(appSettings)[extractVersionFromApkSetting],
@@ -228,22 +234,79 @@ void main() {
     expect(server.apkRequests, 0);
   });
 
-  test('skips APK extraction when release date is the version', () async {
+  test('release date mode errors when no release date is found', () async {
     final html = _PageHtml('<a href="${server.origin}/app.apk">Download</a>');
     final appSettings = settings()
       ..['releaseDateAsVersion'] = true
       ..['defaultPseudoVersioningMethod'] = 'APKLinkHash';
-    final apkUrl = '${server.origin}/app.apk';
+
+    await expectLater(
+      html.getLatestAPKDetails('${server.origin}/page.html', appSettings),
+      throwsA(isA<NoReleaseDateError>()),
+    );
+    expect(server.apkRequests, 0);
+  });
+
+  test(
+    'release date mode uses the parsed date without APK extraction',
+    () async {
+      final html = _PageHtml(
+        '<a href="${server.origin}/app.apk">Download</a>'
+        'Last modified: 2026-01-02',
+      );
+      final appSettings = settings()
+        ..['versionSource'] = 'releaseDate'
+        ..['releaseDateRegEx'] = r'Last modified: (.*)'
+        ..['releaseDateMatchGroup'] = r'$1'
+        ..['versionExtractWholePage'] = true;
+
+      final details = await html.getLatestAPKDetails(
+        '${server.origin}/page.html',
+        appSettings,
+      );
+
+      expect(
+        details.version,
+        DateTime.parse('2026-01-02').microsecondsSinceEpoch.toString(),
+      );
+      expect(details.releaseDate, DateTime.parse('2026-01-02'));
+      expect(appSettings[latestVersionIsPseudoSetting], true);
+      expect(server.apkRequests, 0);
+    },
+  );
+
+  test('regex mode errors instead of falling back when regex misses', () async {
+    final html = _PageHtml('<a href="${server.origin}/app.apk">Download</a>');
+    final appSettings = settings()
+      ..['versionSource'] = 'regex'
+      ..['versionExtractionRegEx'] = r'v(\d+)';
+
+    await expectLater(
+      html.getLatestAPKDetails('${server.origin}/page.html', appSettings),
+      throwsA(
+        isA<NoVersionError>().having(
+          (e) => e.message,
+          'message',
+          'versionRegexNoMatch',
+        ),
+      ),
+    );
+    expect(server.apkRequests, 0);
+  });
+
+  test('reads versionCode when matching by version code requires it', () async {
+    final html = _PageHtml('<a href="${server.origin}/app.apk">Download</a>');
+    final appSettings = settings()
+      ..[installedVersionMatchSetting] = InstalledVersionMatch.code.name
+      ..[versionDetectionSetting] = true
+      ..[useVersionCodeAsOSVersionSetting] = true;
 
     final details = await html.getLatestAPKDetails(
       '${server.origin}/page.html',
       appSettings,
     );
 
-    expect(details.version, '${apkUrl.hashCode}');
-    expect(appSettings[extractVersionFromApkSetting], true);
-    expect(autoDisabledSettingNotices(appSettings), isEmpty);
-    expect(server.apkRequests, 0);
+    expect(details.version, '42');
   });
 
   test('does not attempt APK extraction when the toggle is off', () async {

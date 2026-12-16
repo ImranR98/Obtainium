@@ -380,10 +380,10 @@ class ApkVersionService {
   }
 
   String _resolve(AndroidManifestInfo info, bool allowVersionCode) {
-    if (info.versionName != null) return info.versionName!;
     if (allowVersionCode && info.versionCode != null) {
       return info.versionCode.toString();
     }
+    if (info.versionName != null) return info.versionName!;
     throw ApkVersionUnsupportedException(
       info.versionNameIsReference ? 'resourceReference' : 'noVersion',
     );

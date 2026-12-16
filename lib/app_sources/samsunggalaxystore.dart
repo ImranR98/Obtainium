@@ -29,6 +29,7 @@ class SamsungGalaxyStore extends AppSource {
     ];
     inferAppIdFromUrlPath = false;
     showReleaseDateAsVersionToggle = true;
+    nativeVersionCodeMatching = true;
     changeLogIfAnyIsMarkDown = false;
     canSearch = true;
   }

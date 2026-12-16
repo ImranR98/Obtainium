@@ -137,8 +137,10 @@ void main() {
       return appWithSettings(settings);
     }
 
-    test('hides notices for enabled settings', () {
-      expect(activeAutoDisabledSettingNotices(appWithNotice()), isEmpty);
+    test('shows extraction fallback but hides enabled matching notice', () {
+      final notices = activeAutoDisabledSettingNotices(appWithNotice());
+      expect(notices[extractVersionFromApkSetting], 'rangeUnsupported');
+      expect(notices.containsKey(versionDetectionSetting), isFalse);
     });
 
     test('shows notices for disabled settings', () {
@@ -147,6 +149,25 @@ void main() {
       );
       expect(notices[extractVersionFromApkSetting], 'rangeUnsupported');
       expect(notices[versionDetectionSetting], versionFormatMismatchReason);
+    });
+
+    test('hides notices when pseudo-version only is selected', () {
+      final app = appWithSettings({
+        versionSourceSetting: 'pseudo',
+        extractVersionFromApkSetting: false,
+        versionDetectionSetting: false,
+      });
+      addAutoDisabledSettingNotice(
+        app.additionalSettings,
+        extractVersionFromApkSetting,
+        'rangeUnsupported',
+      );
+      addAutoDisabledSettingNotice(
+        app.additionalSettings,
+        versionDetectionSetting,
+        versionFormatMismatchReason,
+      );
+      expect(activeAutoDisabledSettingNotices(app), isEmpty);
     });
 
     test('hides version notices when release date is the version', () {

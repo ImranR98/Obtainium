@@ -135,7 +135,8 @@ void main() {
       fallbackSettings,
     );
     expect(fallbackDetails.version, matches(RegExp(r'^[0-9a-f]{8}$')));
-    expect(fallbackSettings[extractVersionFromApkSetting], isFalse);
+    expect(fallbackSettings[extractVersionFromApkSetting], isTrue);
+    expect(fallbackSettings[versionSourceSetting], 'apk');
     expect(fallbackSettings[latestVersionIsPseudoSetting], isTrue);
     expect(
       autoDisabledSettingNotices(
@@ -149,7 +150,8 @@ void main() {
       noRangeServer.url,
       fallbackSettings,
     );
-    expect(app.settings.getBool(extractVersionFromApkSetting), isFalse);
+    expect(app.additionalSettings[versionSourceSetting], 'apk');
+    expect(app.settings.getBool(extractVersionFromApkSetting), isTrue);
     expect(autoDisabledSettingNotices(app.additionalSettings), isNotEmpty);
     final appsProvider = readProvider<AppsProvider>();
     await appsProvider.saveApps([app], onlyIfExists: false);
@@ -160,26 +162,29 @@ void main() {
 
     await pumpUntil(tester, find.byType(AppListTile));
     await tester.tap(find.byType(AppListTile).first);
-    await pumpUntil(
-      tester,
-      find.textContaining('APK version reading was turned off'),
-    );
-    expect(find.text('A pseudo-version is in use'), findsOneWidget);
+    await pumpUntil(tester, find.text("Can't read version from APK"));
+    expect(find.text('Using Partial APK hash as a fallback.'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Switch to pseudo-version only'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.edit).first);
-    await pumpUntil(tester, find.text('If no real version is found'));
-    expect(find.text('Installed version matching'), findsOneWidget);
-    expect(find.text('Read real version from APK'), findsOneWidget);
-    expect(find.text('Pseudo-version fallback'), findsOneWidget);
+    await pumpUntil(tester, find.text('Version from APK'));
+    expect(find.text('Version source'), findsOneWidget);
+    expect(find.text("If the APK version can't be read"), findsOneWidget);
+    expect(find.text('Compare with installed app'), findsNothing);
     await tester.tap(find.byTooltip('Back').last);
     await pumpFor(tester, const Duration(seconds: 1));
 
-    await tester.ensureVisible(find.text('Keep off'));
-    await tester.tap(find.text('Keep off'));
+    await tester.ensureVisible(find.text('Switch to pseudo-version only'));
+    await tester.tap(find.text('Switch to pseudo-version only'));
     await pumpFor(tester, const Duration(seconds: 1));
     expect(
       activeAutoDisabledSettingNotices(appsProvider.apps[app.id]!.app),
       isEmpty,
+    );
+    expect(
+      appsProvider.apps[app.id]!.app.additionalSettings[versionSourceSetting],
+      'pseudo',
     );
 
     await noRangeServer.close();

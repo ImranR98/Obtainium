@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:obtainium/app_sources/html.dart';
 import 'package:obtainium/components/generated_form_model.dart';
 import 'package:obtainium/custom_errors.dart';
+import 'package:obtainium/models/version_plan.dart';
 import 'package:obtainium/providers/source_provider.dart';
 
 /// Tracks an APK at a direct URL (e.g. `https://example.com/app.apk`).
@@ -12,6 +13,13 @@ class DirectAPKLink extends AppSource {
 
   @override
   String get name => tr('directAPKLink');
+
+  @override
+  VersionCapabilities get versionCapabilities => const VersionCapabilities(
+    directApk: true,
+    matchingDisallowed: true,
+    regexAvailable: false,
+  );
 
   DirectAPKLink() {
     versionDetectionDisallowed = true;
@@ -38,31 +46,6 @@ class DirectAPKLink extends AppSource {
         label: tr('zippedApkFilterRegEx'),
         required: false,
         additionalValidators: [(value) => regExValidator(value)],
-      ),
-    ],
-  ];
-
-  @override
-  List<List<GeneratedFormItem>> get additionalVersionFallbackFormItems => [
-    [
-      GeneratedFormSwitch(
-        extractVersionFromApkSetting,
-        label: tr('extractVersionFromApk'),
-        subtitle: 'extractVersionFromApkSubtitle',
-        value: true,
-      ),
-    ],
-    [
-      GeneratedFormDropdown(
-        'defaultPseudoVersioningMethod',
-        [
-          MapEntry('partialAPKHash', tr('partialAPKHash')),
-          const MapEntry('ETag', 'ETag'),
-        ],
-        label: tr('defaultPseudoVersioningMethod'),
-        subtitle: 'defaultPseudoVersioningMethodSubtitle',
-        value: 'partialAPKHash',
-        required: false,
       ),
     ],
   ];
@@ -106,6 +89,12 @@ class DirectAPKLink extends AppSource {
       final additionalSettingsNew = getDefaultValuesFromFormItems(
         html.combinedAppSpecificSettingFormItems,
       );
+      if (!additionalSettings.containsKey(versionSourceSetting)) {
+        additionalSettingsNew[versionSourceSetting] = resolveVersionSource(
+          versionCapabilities,
+          additionalSettings,
+        ).name;
+      }
       for (final key in const [
         extractVersionFromApkSetting,
         latestVersionIsPseudoSetting,
@@ -130,6 +119,7 @@ class DirectAPKLink extends AppSource {
         additionalSettingsNew,
       );
       for (final key in const [
+        versionSourceSetting,
         extractVersionFromApkSetting,
         latestVersionIsPseudoSetting,
         autoDisabledSettingNoticesSetting,

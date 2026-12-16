@@ -36,6 +36,7 @@ class FDroid extends AppSource {
     naiveStandardVersionDetection = true;
     canSearch = true;
     inferAppIdFromUrlPath = true;
+    nativeVersionCodeMatching = true;
   }
 
   @override

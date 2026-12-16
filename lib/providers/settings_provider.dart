@@ -71,6 +71,14 @@ enum AppListDensity { standard, compact, dense }
 enum BgGuardMode { nothing, checksOnly, checksAndUpdates }
 
 class SettingsProvider with ChangeNotifier {
+  static SettingsProvider? _active;
+
+  static String? get activeGlobalVersionExtractionRegEx =>
+      _active?.globalVersionExtractionRegEx;
+
+  static String? get activeGlobalMatchGroupToUse =>
+      _active?.globalMatchGroupToUse;
+
   SharedPreferences? prefs;
   String? defaultAppDir;
   bool justStarted = true;
@@ -101,6 +109,7 @@ class SettingsProvider with ChangeNotifier {
 
   Future<void> _initializeSettings() async {
     prefs = await SharedPreferences.getInstance();
+    _active = this;
     HttpService.setDefaultCertificatePinning(
       _getBool('enableCertificatePinning') ?? false,
     );

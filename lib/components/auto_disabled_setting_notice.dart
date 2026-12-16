@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:obtainium/models/app.dart';
+import 'package:obtainium/models/version_plan.dart';
 import 'package:obtainium/theme.dart';
 
 class AutoDisabledSettingNotice extends StatelessWidget {
@@ -27,6 +28,7 @@ class AutoDisabledSettingNotice extends StatelessWidget {
           _AutoDisabledSettingRow(
             setting: notice.key,
             reason: notice.value,
+            app: app,
             onTurnOn: onTurnOn,
             onKeepOff: onKeepOff,
           ),
@@ -39,21 +41,27 @@ class _AutoDisabledSettingRow extends StatelessWidget {
   const _AutoDisabledSettingRow({
     required this.setting,
     required this.reason,
+    required this.app,
     this.onTurnOn,
     this.onKeepOff,
   });
 
   final String setting;
   final String reason;
+  final App app;
   final ValueChanged<String>? onTurnOn;
   final ValueChanged<String>? onKeepOff;
 
-  String get _title => setting == extractVersionFromApkSetting
-      ? tr('pseudoVersionInUse')
-      : tr('versionDetectionOff');
+  bool get _isExtraction => setting == extractVersionFromApkSetting;
 
-  String get _body => setting == extractVersionFromApkSetting
-      ? tr('apkVersionReadingTurnedOff', args: [_reasonText(reason)])
+  String get _title =>
+      _isExtraction ? tr('cantReadVersionFromApk') : tr('versionDetectionOff');
+
+  String get _body => _isExtraction
+      ? tr(
+          'usingPseudoVersionFallback',
+          args: [pseudoVersionMethodLabel(app.additionalSettings)],
+        )
       : tr('versionDetectionTurnedOff');
 
   @override
@@ -115,12 +123,16 @@ class _AutoDisabledSettingRow extends StatelessWidget {
                 if (onKeepOff != null)
                   TextButton(
                     onPressed: () => onKeepOff!(setting),
-                    child: Text(tr('keepOff')),
+                    child: Text(
+                      _isExtraction
+                          ? tr('switchToPseudoVersionOnly')
+                          : tr('keepOff'),
+                    ),
                   ),
-                if (onTurnOn != null)
+                if (_isExtraction && onTurnOn != null)
                   TextButton(
                     onPressed: () => onTurnOn!(setting),
-                    child: Text(tr('turnOn')),
+                    child: Text(tr('retry')),
                   ),
               ],
             ),
@@ -128,18 +140,4 @@ class _AutoDisabledSettingRow extends StatelessWidget {
       ),
     );
   }
-}
-
-String _reasonText(String reason) {
-  return switch (reason) {
-    'rangeUnsupported' => tr('settingChangeReasonRangeUnsupported'),
-    'notAnApk' => tr('settingChangeReasonNotAnApk'),
-    'noVersion' => tr('settingChangeReasonNoVersion'),
-    'compressedBundle' => tr('settingChangeReasonCompressedBundle'),
-    'resourceReference' => tr('settingChangeReasonResourceReference'),
-    'malformedArchive' => tr('settingChangeReasonMalformedArchive'),
-    'malformedManifest' => tr('settingChangeReasonMalformedManifest'),
-    'unsupportedZip' => tr('settingChangeReasonUnsupportedZip'),
-    _ => tr('settingChangeReasonUnknown'),
-  };
 }
