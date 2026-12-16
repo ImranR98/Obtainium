@@ -267,44 +267,6 @@ void main() {
       );
     });
 
-    test('source and reconciliation summaries are separate', () {
-      final html = HTML().versionCapabilities;
-      final apkSettings = {
-        versionSourceSetting: 'apk',
-        'defaultPseudoVersioningMethod': 'partialAPKHash',
-        compareInstalledVersionSetting: false,
-      };
-      expect(
-        versionSourceSummaryText(html, apkSettings),
-        'versionSummaryFromApkFallback',
-      );
-      expect(
-        versionReconcileSummaryText(html, apkSettings),
-        'versionReconcileSummaryOff',
-      );
-
-      final dateSettings = {
-        versionSourceSetting: 'releaseDate',
-        compareInstalledVersionSetting: true,
-      };
-      expect(
-        versionSourceSummaryText(html, dateSettings),
-        contains('versionSummaryFromReleaseDate'),
-      );
-      expect(
-        versionReconcileSummaryText(html, dateSettings),
-        'versionReconcileSummaryReleaseDate',
-      );
-      expect(
-        versionReconcileSummaryText(html, {
-          versionSourceSetting: 'apk',
-          compareInstalledVersionSetting: true,
-          installedVersionMatchChoiceSetting: 'code',
-        }),
-        'versionReconcileSummaryCode',
-      );
-    });
-
     test('standard source uses source-specific naming', () {
       final github = GitHub();
       expect(github.versionCapabilities.standardSourceLabel, 'releaseTag');
@@ -316,12 +278,6 @@ void main() {
               as GeneratedFormDropdown;
       final sourceOption = picker.opts!.firstWhere((e) => e.key == 'source');
       expect(sourceOption.value, contains('versionFromSourceName'));
-      expect(
-        versionSourceSummaryText(github.versionCapabilities, {
-          versionSourceSetting: 'source',
-        }),
-        contains('versionSummaryFromSourceName'),
-      );
       expect(
         versionSourceOptionLabel(
           FDroid().versionCapabilities,

@@ -451,8 +451,7 @@ class _GeneratedFormState extends State<GeneratedForm> {
     values = {
       for (final row in widget.items)
         for (final item in row)
-          if (item is! GeneratedFormHeader && item is! GeneratedFormNote)
-            item.key: item.value,
+          if (item is! GeneratedFormHeader) item.key: item.value,
     };
     _normalizeExclusiveSwitches();
     for (final row in widget.items) {
@@ -689,9 +688,7 @@ class _GeneratedFormState extends State<GeneratedForm> {
   Widget _buildHeader(GeneratedFormHeader item) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final description =
-        item.descriptionBuilder?.call(values) ??
-        (item.description == null ? null : tr(item.description!));
+    final description = item.description == null ? null : tr(item.description!);
     final Widget header;
     if (item.subheader) {
       header = Padding(
@@ -782,22 +779,6 @@ class _GeneratedFormState extends State<GeneratedForm> {
               }),
       );
     }
-    if (item is GeneratedFormNote) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacings.lg,
-          AppSpacings.sm,
-          AppSpacings.lg,
-          AppSpacings.md,
-        ),
-        child: Text(
-          item.textBuilder(values),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-      );
-    }
     if (item is GeneratedFormSubForm) {
       return _buildSubForm(item, item.key, isFirst: isFirst, isLast: isLast);
     }
@@ -841,8 +822,7 @@ class _GeneratedFormState extends State<GeneratedForm> {
           visibleRows[r].isNotEmpty &&
           (visibleRows[r][0] is GeneratedFormTextField ||
               visibleRows[r][0] is GeneratedFormDropdown ||
-              visibleRows[r][0] is GeneratedFormSlider ||
-              visibleRows[r][0] is GeneratedFormNote);
+              visibleRows[r][0] is GeneratedFormSlider);
       bool isSubFormRow(int r) =>
           visibleRows[r].isNotEmpty &&
           visibleRows[r][0] is GeneratedFormSubForm;

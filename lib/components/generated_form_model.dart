@@ -248,14 +248,12 @@ class GeneratedFormHeader extends GeneratedFormItem {
   final String? id;
   final String? description;
   final bool subheader;
-  String? Function(Map<String, dynamic> values)? descriptionBuilder;
 
   GeneratedFormHeader({
     this.id,
     required super.label,
     this.description,
     this.subheader = false,
-    this.descriptionBuilder,
   }) : super('');
 
   @override
@@ -269,27 +267,6 @@ class GeneratedFormHeader extends GeneratedFormItem {
       description: description,
       subheader: subheader,
     );
-    clone.descriptionBuilder = descriptionBuilder;
-    copyUiMetadataTo(clone);
-    return clone;
-  }
-}
-
-class GeneratedFormNote extends GeneratedFormItem {
-  final String Function(Map<String, dynamic> values) textBuilder;
-
-  GeneratedFormNote({required String key, required this.textBuilder})
-    : super('') {
-    this.key = key;
-    transient = true;
-  }
-
-  @override
-  dynamic ensureType(dynamic val) => null;
-
-  @override
-  GeneratedFormNote clone() {
-    final clone = GeneratedFormNote(key: key, textBuilder: textBuilder);
     copyUiMetadataTo(clone);
     return clone;
   }

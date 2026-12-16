@@ -46,9 +46,6 @@ class GitHub extends AppSource {
   @override
   String get versionSourceStandardLabel => tr('releaseTag');
 
-  @override
-  String get versionSourceStandardSummaryLabel => tr('theReleaseTag');
-
   GitHub({bool hostChanged = false}) {
     name = 'GitHub';
     hosts = ['github.com'];

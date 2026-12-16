@@ -25,7 +25,6 @@ class VersionCapabilities {
   final bool nativeCodeMatching;
   final bool regexAvailable;
   final String standardSourceLabel;
-  final String standardSourceSummaryLabel;
 
   const VersionCapabilities({
     this.html = false,
@@ -36,7 +35,6 @@ class VersionCapabilities {
     this.nativeCodeMatching = false,
     this.regexAvailable = true,
     this.standardSourceLabel = '',
-    this.standardSourceSummaryLabel = '',
   });
 
   bool get isHtmlLike => html || directApk;
@@ -223,89 +221,6 @@ String pseudoVersionMethodLabel(Map<String, dynamic> settings) {
     'ETag' => 'ETag',
     _ => tr('partialAPKHash'),
   };
-}
-
-String _modeRegexSuffix(
-  VersionCapabilities capabilities,
-  Map<String, dynamic> settings,
-) {
-  final regex = (settings['versionExtractionRegEx'] as String?)?.trim() ?? '';
-  if (regex.isNotEmpty) return tr('versionSummaryRegexApplied');
-  if (!capabilities.isHtmlLike &&
-      (SettingsProvider.activeGlobalVersionExtractionRegEx?.trim() ?? '')
-          .isNotEmpty) {
-    return tr('versionSummaryGlobalRegexApplied');
-  }
-  return '';
-}
-
-String versionSourceSummaryText(
-  VersionCapabilities capabilities,
-  Map<String, dynamic> settings,
-) {
-  final plan = resolveVersionPlan(capabilities, settings);
-  switch (plan.source) {
-    case VersionSource.source:
-      final label = capabilities.standardSourceSummaryLabel.isNotEmpty
-          ? capabilities.standardSourceSummaryLabel
-          : capabilities.standardSourceLabel;
-      final base = label.isEmpty
-          ? tr('versionSummaryFromSource')
-          : tr('versionSummaryFromSourceName', args: [label]);
-      return base + _modeRegexSuffix(capabilities, settings);
-    case VersionSource.releaseTitle:
-      return tr('versionSummaryFromReleaseTitle') +
-          _modeRegexSuffix(capabilities, settings);
-    case VersionSource.releaseDate:
-      final needsRegex =
-          capabilities.html &&
-          (settings['releaseDateRegEx']?.toString().trim() ?? '').isEmpty;
-      return tr('versionSummaryFromReleaseDate') +
-          (needsRegex ? tr('versionSummaryReleaseDateNeedsRegex') : '');
-    case VersionSource.regex:
-      return _asBool(settings['versionExtractWholePage'])
-          ? tr('versionSummaryFromWholePageRegex')
-          : tr('versionSummaryFromLinkRegex');
-    case VersionSource.apk:
-      return tr(
-        'versionSummaryFromApkFallback',
-        args: [pseudoVersionMethodLabel(settings)],
-      );
-    case VersionSource.pseudo:
-      return tr(
-        'versionSummaryPseudoOnly',
-        args: [pseudoVersionMethodLabel(settings)],
-      );
-  }
-}
-
-String versionReconcileSummaryText(
-  VersionCapabilities capabilities,
-  Map<String, dynamic> settings,
-) {
-  final plan = resolveVersionPlan(capabilities, settings);
-  if (!plan.matchingAvailable) {
-    if (capabilities.matchingDisallowed) {
-      return '';
-    }
-    if (plan.source == VersionSource.releaseDate) {
-      return tr('versionReconcileSummaryReleaseDate');
-    }
-    if (plan.source == VersionSource.pseudo) {
-      return tr('versionReconcileSummaryPseudo');
-    }
-    if (_asBool(settings['trackOnly'])) {
-      return tr('versionReconcileSummaryTrackOnly');
-    }
-    return '';
-  }
-  if (!plan.matchingEnabled) {
-    return tr('versionReconcileSummaryOff');
-  }
-  if (plan.matchChoice == InstalledVersionMatch.code) {
-    return tr('versionReconcileSummaryCode');
-  }
-  return tr('versionReconcileSummaryName');
 }
 
 void applyVersionUiValues(

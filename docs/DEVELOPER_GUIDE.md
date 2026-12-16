@@ -420,8 +420,7 @@ and therefore no scraped date.
 (`lib/models/version_plan.dart`). Each source exposes one `versionSource`
 choice (`source`, `releaseTitle`, `releaseDate`, `regex`, `apk`, or `pseudo`);
 the form renders only controls valid for the selected source using
-`visibleWhen` / `requiredWhen` predicates on generated form items. The
-version summary sentence is generated from the same plan used at runtime.
+`visibleWhen` / `requiredWhen` predicates on generated form items.
 
 - Legacy keys (`releaseDateAsVersion`, `releaseTitleAsVersion`,
   `extractVersionFromApk`, `versionDetection`, `useVersionCodeAsOSVersion`)
@@ -437,10 +436,9 @@ version summary sentence is generated from the same plan used at runtime.
   dropdown in Version from APK / Pseudo-version only modes.
 - Installed-version reconciliation is part of the same Version card group as
   the version-source controls, labelled **Reconcile with installed app** with
-  a help-icon dialog. Its status sentence is shown as a note at the end of the
-  group instead of a separate section header. The control is hidden when
-  reconciliation is unavailable (release-date/pseudo modes and track-only apps
-  show only the note; DirectAPKLink/Jenkins omit it). Format-mismatch
+  a help-icon dialog. The control is hidden when reconciliation is unavailable
+  (release-date/pseudo modes and track-only apps; DirectAPKLink/Jenkins omit
+  it as well). Format-mismatch
   auto-disable records a notice but offers only dismissal (no retry loop); the
   switch stays visibly off and can be re-enabled explicitly. `Version code` is
   offered only for code-capable sources or modes with a configured regex, and
@@ -663,12 +661,11 @@ groups the per-app dialog (and add-app form) into sections: the source's own sec
 The *Version* section is built by `AppSource._versionSettingFormItems` from
 `VersionCapabilities`: a single **Version source** dropdown, mode-specific
 controls (optional regex behind Advanced extraction, HTML whole-page/regex,
-APK fallback method), and a separate **Installed version matching** section with
-a Compare switch and an optional **Compare using** dropdown. Visibility is
-evaluated by the generated form renderer against current values, including
-`requiredWhen` validation. The header description summarizes the active mode
-using `versionSummaryText`. Old saved apps are migrated on load, and legacy
-keys are kept in sync for compatibility.
+APK fallback method), and the **Reconcile with installed app** switch with an
+optional **Reconcile using** dropdown in the same connected card group.
+Visibility is evaluated by the generated form renderer against current values,
+including `requiredWhen` validation. Old saved apps are migrated on load, and
+legacy keys are kept in sync for compatibility.
 
 ---
 

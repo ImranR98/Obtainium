@@ -72,8 +72,6 @@ abstract class AppSource {
   int maxConcurrentRequestsPerHost = 2;
   String get versionSourceStandardLabel => name;
 
-  String get versionSourceStandardSummaryLabel => versionSourceStandardLabel;
-
   VersionCapabilities get versionCapabilities => VersionCapabilities(
     supportsReleaseTitle: supportsReleaseTitleVersionSource,
     supportsReleaseDate: showReleaseDateAsVersionToggle,
@@ -83,7 +81,6 @@ abstract class AppSource {
       'versionExtractionRegEx',
     ),
     standardSourceLabel: versionSourceStandardLabel,
-    standardSourceSummaryLabel: versionSourceStandardSummaryLabel,
   );
 
   String get sourceIdentifier => runtimeType.toString();
@@ -298,13 +295,7 @@ abstract class AppSource {
       required: false,
     );
     versionSourceDropdown.visibleWhen = (_) => available.length > 1;
-    rows.add([
-      GeneratedFormHeader(
-        label: tr('sectionVersion'),
-        descriptionBuilder: (values) =>
-            versionSourceSummaryText(capabilities, values),
-      ),
-    ]);
+    rows.add([GeneratedFormHeader(label: tr('sectionVersion'))]);
     rows.add([versionSourceDropdown]);
 
     final regexAvailable = capabilities.regexAvailable;
@@ -459,16 +450,8 @@ abstract class AppSource {
         }
         return tr('compareUsingCodeRegexSubtitle');
       };
-      final reconcileNote = GeneratedFormNote(
-        key: 'versionReconcileSummary',
-        textBuilder: (values) =>
-            versionReconcileSummaryText(capabilities, values),
-      );
-      reconcileNote.visibleWhen = (values) =>
-          versionReconcileSummaryText(capabilities, values).isNotEmpty;
       rows.add([compareSwitch]);
       rows.add([compareUsing]);
-      rows.add([reconcileNote]);
     }
     return rows;
   }

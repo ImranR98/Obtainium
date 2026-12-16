@@ -249,7 +249,7 @@ class _AdditionalOptionsPageState extends State<_AdditionalOptionsPage> {
     super.initState();
     for (final row in widget.items) {
       for (final item in row) {
-        if (item is! GeneratedFormHeader && item is! GeneratedFormNote) {
+        if (item is! GeneratedFormHeader) {
           _formValues[item.key] = item.value;
         }
       }
@@ -336,7 +336,6 @@ class _AdditionalOptionsPageState extends State<_AdditionalOptionsPage> {
                                 .map(
                                   (row) => row.map((item) {
                                     if (item is! GeneratedFormHeader &&
-                                        item is! GeneratedFormNote &&
                                         _formValues.containsKey(item.key)) {
                                       item.value = _formValues[item.key];
                                     }

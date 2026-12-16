@@ -21,9 +21,6 @@ class Codeberg extends AppSource {
   @override
   String get versionSourceStandardLabel => tr('releaseTag');
 
-  @override
-  String get versionSourceStandardSummaryLabel => tr('theReleaseTag');
-
   Codeberg() {
     name = 'Forgejo (Codeberg)';
     hosts = [_defaultHost];

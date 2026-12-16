@@ -80,13 +80,6 @@ void main() {
       isTrue,
     );
     expect(releaseDateRegex.requiredWhen!(apkValues), isFalse);
-    final header = items.firstWhere(
-      (e) => e is GeneratedFormHeader && e.label == 'sectionVersion',
-    );
-    final summary = (header as GeneratedFormHeader).descriptionBuilder!(
-      versionValues(apkValues),
-    );
-    expect(summary, contains('versionSummaryFromApkFallback'));
     expect(
       items.any(
         (e) =>
@@ -95,18 +88,7 @@ void main() {
       ),
       isFalse,
     );
-    final reconcileNote = itemFor(items, 'versionReconcileSummary');
-    expect(
-      (reconcileNote as GeneratedFormNote).textBuilder(
-        versionValues(apkValues),
-      ),
-      'versionReconcileSummaryName',
-    );
-    expect(visible(reconcileNote, versionValues(dateValues)), isTrue);
-    expect(
-      reconcileNote.textBuilder(versionValues(dateValues)),
-      'versionReconcileSummaryReleaseDate',
-    );
+    expect(items.any((e) => e.key == 'versionReconcileSummary'), isFalse);
     expect(compareSwitch.label, 'compareInstalledApp');
     expect((compareSwitch as GeneratedFormSwitch).helpTextKey, isNotNull);
   });
@@ -249,12 +231,7 @@ void main() {
       'trackOnly': true,
     });
     expect(visible(compareSwitch, trackOnlyValues), isFalse);
-    final reconcileNote = itemFor(items, 'versionReconcileSummary');
-    expect(
-      (reconcileNote as GeneratedFormNote).textBuilder(trackOnlyValues),
-      'versionReconcileSummaryTrackOnly',
-    );
-    expect(visible(reconcileNote, trackOnlyValues), isTrue);
+    expect(items.any((e) => e.key == 'versionReconcileSummary'), isFalse);
   });
 
   test('version code helper only appears when Version code is selected', () {
@@ -288,24 +265,6 @@ void main() {
         isFalse,
       );
     }
-  });
-
-  test('HTML release-date summary hints at the required date regex', () {
-    final items = itemsFor(HTML());
-    final header = items.firstWhere(
-      (e) => e is GeneratedFormHeader && e.label == 'sectionVersion',
-    );
-    final summary = (header as GeneratedFormHeader).descriptionBuilder!(
-      versionValues({versionSourceSetting: 'releaseDate'}),
-    );
-    expect(summary, contains('versionSummaryReleaseDateNeedsRegex'));
-    final withRegex = header.descriptionBuilder!(
-      versionValues({
-        versionSourceSetting: 'releaseDate',
-        'releaseDateRegEx': r'Released (.*)',
-      }),
-    );
-    expect(withRegex, isNot(contains('versionSummaryReleaseDateNeedsRegex')));
   });
 
   test('HTML release date settings come directly after Version', () {
