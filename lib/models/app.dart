@@ -140,6 +140,7 @@ class App {
   final int? newerReleasesFilteredOut;
   final bool updateHealthEnabled;
   final String? updateHealthDismissedVersion;
+  final String? skippedVersion;
 
   const App({
     required this.id,
@@ -169,6 +170,7 @@ class App {
     this.newerReleasesFilteredOut,
     this.updateHealthEnabled = true,
     this.updateHealthDismissedVersion,
+    this.skippedVersion,
   });
 
   @override
@@ -228,6 +230,7 @@ class App {
     Object? newerReleasesFilteredOut = _sentinel,
     bool? updateHealthEnabled,
     Object? updateHealthDismissedVersion = _sentinel,
+    Object? skippedVersion = _sentinel,
   }) {
     return App(
       id: id ?? this.id,
@@ -284,6 +287,9 @@ class App {
       updateHealthDismissedVersion: updateHealthDismissedVersion == _sentinel
           ? this.updateHealthDismissedVersion
           : updateHealthDismissedVersion as String?,
+      skippedVersion: skippedVersion == _sentinel
+          ? this.skippedVersion
+          : skippedVersion as String?,
     );
   }
 
@@ -344,6 +350,7 @@ class App {
         updateHealthEnabled: json['updateHealthEnabled'] ?? true,
         updateHealthDismissedVersion:
             json['updateHealthDismissedVersion'] as String?,
+        skippedVersion: json['skippedVersion'] as String?,
       );
     } on TypeError catch (e) {
       AppLogger.error(
@@ -383,6 +390,7 @@ class App {
     'newerReleasesFilteredOut': newerReleasesFilteredOut,
     'updateHealthEnabled': updateHealthEnabled,
     'updateHealthDismissedVersion': updateHealthDismissedVersion,
+    'skippedVersion': skippedVersion,
   };
 }
 
@@ -400,7 +408,144 @@ bool isTempId(App app) {
       RegExp(r'^[0-9a-f]{12}$').hasMatch(app.id);
 }
 
-/// Returns true when the app uses pseudo-versioning (track-only or disabled version detection).
-bool isVersionPseudo(App app) =>
-    app.settings.getBool('trackOnly') ||
-    (app.installedVersion != null && !app.settings.getBool('versionDetection'));
+const String extractVersionFromApkSetting = 'extractVersionFromApk';
+const String latestVersionIsPseudoSetting = '_latestVersionIsPseudo';
+const String autoDisabledSettingNoticesSetting = '_autoDisabledSettingNotices';
+const String installedVersionMatchSetting = 'installedVersionMatch';
+
+const String versionDetectionSetting = 'versionDetection';
+const String useVersionCodeAsOSVersionSetting = 'useVersionCodeAsOSVersion';
+const String versionSourceSetting = 'versionSource';
+const String versionFormatMismatchReason = 'versionFormatMismatch';
+
+bool versionSourceIsReleaseDate(Map<String, dynamic> settings) {
+  final raw = settings[versionSourceSetting];
+  if (raw is String && raw.isNotEmpty) return raw == 'releaseDate';
+  final legacy = settings['releaseDateAsVersion'];
+  return legacy == true || legacy == 'true';
+}
+
+bool versionSourceIsPseudoOnly(Map<String, dynamic> settings) {
+  final raw = settings[versionSourceSetting];
+  return raw is String && raw == 'pseudo';
+}
+
+enum InstalledVersionMatch { name, code, off }
+
+InstalledVersionMatch installedVersionMatchOf(TypedSettings settings) {
+  final raw = settings.getStringOrNull(installedVersionMatchSetting);
+  switch (raw) {
+    case 'code':
+      return InstalledVersionMatch.code;
+    case 'off':
+      return InstalledVersionMatch.off;
+    case 'name':
+      return InstalledVersionMatch.name;
+  }
+  if (!settings.getBool(versionDetectionSetting, defaultValue: true)) {
+    return InstalledVersionMatch.off;
+  }
+  if (settings.getBool(useVersionCodeAsOSVersionSetting)) {
+    return InstalledVersionMatch.code;
+  }
+  return InstalledVersionMatch.name;
+}
+
+bool installedVersionMatchingEnabled(TypedSettings settings) =>
+    installedVersionMatchOf(settings) != InstalledVersionMatch.off;
+
+bool usesVersionCodeAsInstalledVersion(TypedSettings settings) =>
+    installedVersionMatchOf(settings) == InstalledVersionMatch.code;
+
+void setInstalledVersionMatch(
+  Map<String, dynamic> settings,
+  InstalledVersionMatch match,
+) {
+  settings[installedVersionMatchSetting] = match.name;
+  settings[versionDetectionSetting] = match != InstalledVersionMatch.off;
+  settings[useVersionCodeAsOSVersionSetting] =
+      match == InstalledVersionMatch.code;
+}
+
+bool apkVersionExtractionEnabled(TypedSettings settings) =>
+    settings.getBool(extractVersionFromApkSetting, defaultValue: true);
+
+bool? persistedVersionIsPseudo(TypedSettings settings) =>
+    settings.getBoolOrNull(latestVersionIsPseudoSetting);
+
+void setLatestVersionIsPseudo(Map<String, dynamic> settings, bool value) {
+  settings[latestVersionIsPseudoSetting] = value;
+}
+
+Map<String, String> autoDisabledSettingNotices(Map<String, dynamic> settings) {
+  final raw = settings[autoDisabledSettingNoticesSetting];
+  if (raw is! Map) return {};
+  return raw.map((key, value) => MapEntry(key.toString(), value.toString()));
+}
+
+void addAutoDisabledSettingNotice(
+  Map<String, dynamic> settings,
+  String setting,
+  String reason,
+) {
+  final notices = autoDisabledSettingNotices(settings)..[setting] = reason;
+  settings[autoDisabledSettingNoticesSetting] = notices;
+}
+
+void removeAutoDisabledSettingNotice(
+  Map<String, dynamic> settings,
+  String setting,
+) {
+  final notices = autoDisabledSettingNotices(settings)..remove(setting);
+  if (notices.isEmpty) {
+    settings.remove(autoDisabledSettingNoticesSetting);
+  } else {
+    settings[autoDisabledSettingNoticesSetting] = notices;
+  }
+}
+
+App autoDisableVersionDetection(App app) {
+  final settings = Map<String, dynamic>.from(app.additionalSettings);
+  setInstalledVersionMatch(settings, InstalledVersionMatch.off);
+  addAutoDisabledSettingNotice(
+    settings,
+    versionDetectionSetting,
+    versionFormatMismatchReason,
+  );
+  return app.copyWith(additionalSettings: settings);
+}
+
+Map<String, String> activeAutoDisabledSettingNotices(App app) {
+  final notices = autoDisabledSettingNotices(app.additionalSettings);
+  final active = <String, String>{};
+  final releaseDateMode = versionSourceIsReleaseDate(app.additionalSettings);
+  final pseudoOnly = versionSourceIsPseudoOnly(app.additionalSettings);
+  for (final notice in notices.entries) {
+    if (notice.key == versionDetectionSetting) {
+      if (!installedVersionMatchingEnabled(app.settings) &&
+          !app.settings.getBool('trackOnly') &&
+          !releaseDateMode &&
+          !pseudoOnly) {
+        active[notice.key] = notice.value;
+      }
+    } else if (notice.key == extractVersionFromApkSetting) {
+      if (!releaseDateMode && !pseudoOnly) {
+        active[notice.key] = notice.value;
+      }
+    }
+  }
+  return active;
+}
+
+/// Returns true when the app's latest version is a pseudo-version.
+bool isVersionPseudo(App app) {
+  if (app.settings.getBool('trackOnly') ||
+      versionSourceIsReleaseDate(app.additionalSettings) ||
+      versionSourceIsPseudoOnly(app.additionalSettings)) {
+    return true;
+  }
+  final persisted = persistedVersionIsPseudo(app.settings);
+  if (persisted != null) return persisted;
+  return app.installedVersion != null &&
+      !installedVersionMatchingEnabled(app.settings);
+}

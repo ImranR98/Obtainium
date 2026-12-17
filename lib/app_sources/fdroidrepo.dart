@@ -74,6 +74,7 @@ class FDroidRepo extends AppSource {
     includeAdditionalOptsInMainSearch = true;
     neverAutoSelect = true;
     showReleaseDateAsVersionToggle = true;
+    nativeVersionCodeMatching = true;
   }
 
   late final FdroidIndexCache _indexCache = FdroidIndexCache(() async {
@@ -476,9 +477,11 @@ class FDroidRepo extends AppSource {
   Future<List<String>> getSupportedAbis() async =>
       (await DeviceInfoPlugin().androidInfo).supportedAbis;
 
-  /// Narrows [versions] to those compatible with this device's ABIs using the
-  /// index's nativecode metadata (entries without nativecode are universal).
-  /// Falls back to the full list when nothing matches.
+  /// Narrows [versions] to the builds that fit this device's ABIs using the
+  /// index's nativecode metadata. The device ABI order is the preference
+  /// order, and entries without nativecode are universal: they come after the
+  /// primary ABI and before the other ABIs. Returns the full list when nothing
+  /// matches.
   Future<List<_FdroidVersion>> _filterVersionsByArch(
     List<_FdroidVersion> versions,
   ) async {
@@ -488,7 +491,20 @@ class FDroidRepo extends AppSource {
     final compatible = versions
         .where((v) => v.nativecode.isEmpty || v.nativecode.any(abis.contains))
         .toList();
-    return compatible.isNotEmpty ? compatible : versions;
+    if (compatible.isEmpty) return versions;
+    for (final (index, abi) in abis.indexed) {
+      final abiVersions = compatible
+          .where((v) => v.nativecode.contains(abi))
+          .toList();
+      if (abiVersions.isNotEmpty) return abiVersions;
+      if (index == 0) {
+        final universal = compatible
+            .where((v) => v.nativecode.isEmpty)
+            .toList();
+        if (universal.isNotEmpty) return universal;
+      }
+    }
+    return compatible;
   }
 
   @override
@@ -568,8 +584,9 @@ class FDroidRepo extends AppSource {
       if (selected.isEmpty) {
         throw NoReleasesError();
       }
-      final useVersionCode =
-          additionalSettings['useVersionCodeAsOSVersion'] == true;
+      final useVersionCode = usesVersionCodeAsInstalledVersion(
+        TypedSettings(additionalSettings),
+      );
       return APKDetails(
         useVersionCode
             ? selected.first.versionCode.toString()
