@@ -56,6 +56,7 @@ class GitHub extends AppSource {
     allowIncludeZips = true;
     allowIncludeTarballs = true;
     canSearch = true;
+    shareUpdateRequests = true;
   }
 
   @override
