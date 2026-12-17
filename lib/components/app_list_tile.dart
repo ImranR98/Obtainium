@@ -305,7 +305,10 @@ class AppListTile extends StatelessWidget {
                   }
                 })
                 .catchError((e) {
-                  if (context.mounted) showError(e, context);
+                  final ctx = context.mounted
+                      ? context
+                      : appNavigatorKey.currentContext;
+                  if (ctx != null && ctx.mounted) showError(e, ctx);
                 });
           };
     return IconButton.filled(
@@ -385,7 +388,7 @@ class AppListTile extends StatelessWidget {
       _app,
     ).isNotEmpty;
     final Widget trailingRow = LayoutBuilder(
-      builder: (context, constraints) => Row(
+      builder: (_, constraints) => Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -486,9 +489,17 @@ class AppListTile extends StatelessWidget {
                 label: canUpdate ? tr('update') : tr('install'),
               ): () {
                 if (!appsProvider.areDownloadsRunning()) {
-                  appsProvider.downloadAndInstallLatestApps([
-                    appId,
-                  ], appNavigatorKey.currentContext);
+                  appsProvider
+                      .downloadAndInstallLatestApps([
+                        appId,
+                      ], appNavigatorKey.currentContext)
+                      .catchError((e) {
+                        final ctx = context.mounted
+                            ? context
+                            : appNavigatorKey.currentContext;
+                        if (ctx != null && ctx.mounted) showError(e, ctx);
+                        return <String>[];
+                      });
                 }
               },
             CustomSemanticsAction(label: tr('remove')): () {
@@ -671,7 +682,10 @@ class AppListTile extends StatelessWidget {
                               appId,
                             ], appNavigatorKey.currentContext)
                             .catchError((e) {
-                              if (context.mounted) showError(e, context);
+                              final ctx = context.mounted
+                                  ? context
+                                  : appNavigatorKey.currentContext;
+                              if (ctx != null && ctx.mounted) showError(e, ctx);
                               return <String>[];
                             }),
                       );
