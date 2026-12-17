@@ -402,7 +402,11 @@ page once per check, cached in memory for ten minutes, and uses:
 
 Page failures are non-fatal: the source keeps the API selection and leaves the
 date/ABI labels unset. Custom F-Droid-compatible hosts are not scraped; the
-existing `FDroidRepo` index metadata remains the source of truth there.
+existing `FDroidRepo` index metadata remains the source of truth there. Both
+sources pick builds the same way: the device ABI order is the preference order,
+so an arm64 device that also runs armeabi-v7a gets the arm64 build. Builds
+without nativecode count as universal and rank right after the primary ABI, so
+an arm64 device with no arm64 build gets a universal build before a 32-bit one.
 
 ### Source-specific notes: HTML release dates
 

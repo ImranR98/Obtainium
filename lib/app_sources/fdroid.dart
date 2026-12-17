@@ -504,7 +504,8 @@ class FDroid extends AppSource {
 
   /// Narrows [releases] to the build that fits this device's [abis], using the
   /// given versionCode -> nativecode map. The device ABI order is used as the
-  /// preference order, and builds without nativecode are treated as universal.
+  /// preference order, and builds without nativecode are treated as universal:
+  /// they come after the primary ABI and before the other ABIs.
   /// Returns null when no nativecode information applies, so the caller can
   /// keep its unfiltered selection.
   static List<dynamic>? filterReleasesByNativecode(
@@ -530,12 +531,20 @@ class FDroid extends AppSource {
     if (compatible.isEmpty) {
       return null;
     }
-    for (final abi in abis) {
+    for (final (index, abi) in abis.indexed) {
       final abiReleases = compatible
           .where((element) => nativecodeOf(element).contains(abi))
           .toList();
       if (abiReleases.isNotEmpty) {
         return abiReleases;
+      }
+      if (index == 0) {
+        final universal = compatible
+            .where((element) => nativecodeOf(element).isEmpty)
+            .toList();
+        if (universal.isNotEmpty) {
+          return universal;
+        }
       }
     }
     return compatible;

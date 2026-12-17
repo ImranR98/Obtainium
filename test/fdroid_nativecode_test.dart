@@ -398,5 +398,21 @@ ${_versionBlock('4.1.1', 9000353, null)}
       expect(filtered, hasLength(1));
       expect(filtered!.single['versionCode'], 2);
     });
+
+    test('prefers a universal build over a secondary device ABI', () {
+      final filtered = FDroid.filterReleasesByNativecode(
+        [
+          {'versionCode': 1},
+          {'versionCode': 2},
+        ],
+        const {
+          1: ['armeabi-v7a'],
+          2: [],
+        },
+        const ['arm64-v8a', 'armeabi-v7a'],
+      );
+      expect(filtered, hasLength(1));
+      expect(filtered!.single['versionCode'], 2);
+    });
   });
 }
