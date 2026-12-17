@@ -376,6 +376,7 @@ class SourceProvider {
       newerReleasesFilteredOut: apk.newerReleasesFilteredOut,
       updateHealthEnabled: currentApp?.updateHealthEnabled ?? true,
       updateHealthDismissedVersion: currentApp?.updateHealthDismissedVersion,
+      skippedVersion: currentApp?.skippedVersion,
     );
     return source.postProcessApp(finalApp);
   }

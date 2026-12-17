@@ -112,7 +112,10 @@ narrowly** to avoid rebuild amplification:
 (`List<MapEntry<name, url>>`), `preferredApkIndex`, `additionalSettings`
 (`Map<String, dynamic>` — per-app source options), `categories`, `pinned`,
 `disabled` (skips all update checks and background installs while keeping the
-entry in the list, sorted to the bottom), `overrideSource`, `pendingRepoRenameUrl`, and `allowIdChange`.
+entry in the list, sorted to the bottom), `overrideSource`, `pendingRepoRenameUrl`,
+`allowIdChange`, and `skippedVersion` (a latest version the user chose to skip:
+`isAppUpdateable` reports no update while it equals `latestVersion`, and
+`recordLatestVersionChange` clears it once a different version is found).
 
 - `App.toJson()` / `App.fromJson()` serialize to/from disk.
 - `App.fromJson()` runs **`appJSONCompatibilityModifiers()`** — a chain of idempotent
