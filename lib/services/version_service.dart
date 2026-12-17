@@ -405,15 +405,22 @@ String? reconcileTrackedVersion({
 }
 
 /// Whether [app] should be presented as having an update available: its
-/// installed version differs from its latest version and is not numerically
-/// newer than it. Numeric comparison only applies when both versions share a
+/// installed version differs from its latest version, the latest version is
+/// not the one the user chose to skip, and the installed version is not
+/// numerically newer than it. Numeric comparison only applies when both versions share a
 /// common non-strict standard format (see [compareVersionsNumerically]) and the
 /// "hide downgrades" setting is enabled — otherwise a downgrade is still
 /// presented as an update.
+bool canSkipLatestVersion(App app, SettingsProvider settingsProvider) =>
+    isAppUpdateable(app.copyWith(skippedVersion: null), settingsProvider);
+
 bool isAppUpdateable(App app, SettingsProvider settingsProvider) {
   final installed = app.installedVersion;
   final latest = app.latestVersion;
   if (installed == null || installed == latest) {
+    return false;
+  }
+  if (app.skippedVersion != null && app.skippedVersion == latest) {
     return false;
   }
   // A pseudo-version (track-only, or no version detection) carries no real

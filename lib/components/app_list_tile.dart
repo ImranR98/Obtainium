@@ -381,6 +381,9 @@ class AppListTile extends StatelessWidget {
         !_app.disabled &&
         !_app.hasPendingRepoRename &&
         !isUpdateHealthIgnored(_app);
+    final hasAutoDisabledSetting = activeAutoDisabledSettingNotices(
+      _app,
+    ).isNotEmpty;
     final Widget trailingRow = LayoutBuilder(
       builder: (context, constraints) => Row(
         mainAxisSize: MainAxisSize.min,
@@ -577,6 +580,18 @@ class AppListTile extends StatelessWidget {
                             Icons.warning_amber_rounded,
                             size: AppIconSizes.small,
                             color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ),
+                    if (hasAutoDisabledSetting)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: Tooltip(
+                          message: tr('autoDisabledSettingIndicator'),
+                          child: Icon(
+                            Icons.info_outline,
+                            size: AppIconSizes.small,
+                            color: Theme.of(context).colorScheme.tertiary,
                           ),
                         ),
                       ),

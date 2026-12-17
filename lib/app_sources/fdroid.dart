@@ -36,6 +36,7 @@ class FDroid extends AppSource {
     naiveStandardVersionDetection = true;
     canSearch = true;
     inferAppIdFromUrlPath = true;
+    nativeVersionCodeMatching = true;
   }
 
   @override
@@ -70,25 +71,18 @@ class FDroid extends AppSource {
   ];
 
   @override
+  String standardizeUrl(String url) => hostIdenticalDespiteAnyChange
+      ? sourceSpecificStandardizeURL(preStandardizeUrl(url))
+      : super.standardizeUrl(url);
+
+  @override
   String sourceSpecificStandardizeURL(String url, {bool forSelection = false}) {
-    final RegExp standardUrlRegExB = RegExp(
-      '^https?://(www\\.)?${getSourceRegex(hosts)}/+[^/]+/+packages/+[^/]+',
-      caseSensitive: false,
+    final packageUrl = standardizeUrlWithRegex(
+      url,
+      subdomainPrefix: r'(www\.)?',
+      pathPattern: r'/+(?:[^/?#]+/+)?packages/+[^/?#]+',
     );
-    RegExpMatch? match = standardUrlRegExB.firstMatch(url);
-    if (match != null) {
-      url =
-          'https://${Uri.parse(match.group(0)!).host}/packages/${Uri.parse(url).pathSegments.where((s) => s.trim().isNotEmpty).last}';
-    }
-    final RegExp standardUrlRegExA = RegExp(
-      '^https?://(www\\.)?${getSourceRegex(hosts)}/+packages/+[^/]+',
-      caseSensitive: false,
-    );
-    match = standardUrlRegExA.firstMatch(url);
-    if (match == null) {
-      throw InvalidURLError(name);
-    }
-    return match.group(0)!;
+    return 'https://${hosts.first}/packages/${packageUrl.split('/').last}/';
   }
 
   @override
@@ -353,7 +347,9 @@ class FDroid extends AppSource {
       if (releaseChoices.isEmpty) {
         throw NoReleasesError();
       }
-      if (additionalSettings['useVersionCodeAsOSVersion'] == true) {
+      if (usesVersionCodeAsInstalledVersion(
+        TypedSettings(additionalSettings),
+      )) {
         version = releaseChoices.first['versionCode']?.toString() ?? version;
       }
       final List<String> apkUrls = releaseChoices
@@ -375,7 +371,10 @@ class FDroid extends AppSource {
       return APKDetails(
         version,
         getApkUrlsFromUrls(apkUrls.toSet().toList()),
-        AppNames(sourceName, Uri.parse(standardUrl).pathSegments.last),
+        AppNames(
+          sourceName,
+          Uri.parse(standardUrl).pathSegments.lastWhere((s) => s.isNotEmpty),
+        ),
         releaseDate: releaseDate,
       );
     } else {
@@ -505,7 +504,8 @@ class FDroid extends AppSource {
 
   /// Narrows [releases] to the build that fits this device's [abis], using the
   /// given versionCode -> nativecode map. The device ABI order is used as the
-  /// preference order, and builds without nativecode are treated as universal.
+  /// preference order, and builds without nativecode are treated as universal:
+  /// they come after the primary ABI and before the other ABIs.
   /// Returns null when no nativecode information applies, so the caller can
   /// keep its unfiltered selection.
   static List<dynamic>? filterReleasesByNativecode(
@@ -531,12 +531,20 @@ class FDroid extends AppSource {
     if (compatible.isEmpty) {
       return null;
     }
-    for (final abi in abis) {
+    for (final (index, abi) in abis.indexed) {
       final abiReleases = compatible
           .where((element) => nativecodeOf(element).contains(abi))
           .toList();
       if (abiReleases.isNotEmpty) {
         return abiReleases;
+      }
+      if (index == 0) {
+        final universal = compatible
+            .where((element) => nativecodeOf(element).isEmpty)
+            .toList();
+        if (universal.isNotEmpty) {
+          return universal;
+        }
       }
     }
     return compatible;

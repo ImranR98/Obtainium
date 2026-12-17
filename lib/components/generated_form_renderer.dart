@@ -171,11 +171,15 @@ class _GeneratedFormState extends State<GeneratedForm> {
     required String labelText,
     String? hintText,
     Widget? suffixIcon,
+    String? helperText,
+    int? helperMaxLines,
   }) {
     return InputDecoration(
       labelText: labelText,
       hintText: hintText,
       suffixIcon: suffixIcon,
+      helperText: helperText,
+      helperMaxLines: helperMaxLines,
       suffixIconConstraints: widget.tileMode
           ? const BoxConstraints(minWidth: 0, minHeight: 0)
           : null,
@@ -195,15 +199,46 @@ class _GeneratedFormState extends State<GeneratedForm> {
     return null;
   }
 
+  bool _isVisible(GeneratedFormItem item) =>
+      item.visibleWhen?.call(values) ?? true;
+
+  List<List<GeneratedFormItem>> _visibleRows() => widget.items
+      .map((row) => row.where(_isVisible).toList())
+      .where((row) => row.isNotEmpty)
+      .toList();
+
+  bool _isFieldRequired(GeneratedFormTextField item) =>
+      item.required || (item.requiredWhen?.call(values) ?? false);
+
+  void _revalidateVisibleFields() {
+    final visibleRows = _visibleRows();
+    for (final row in visibleRows) {
+      for (final item in row) {
+        if (item is GeneratedFormTextField) {
+          _fieldKeys[item.key]?.currentState?.validate();
+        }
+      }
+    }
+  }
+
+  void _scheduleRevalidation() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _revalidateVisibleFields();
+      notifyFormChange();
+    });
+  }
+
   void notifyFormChange({bool forceInvalid = false, bool isBuilding = false}) {
     final Map<String, dynamic> returnValues = values;
     var valid = true;
-    // Validity is computed even for the initial post-frame (isBuilding) pass:
-    // FormFieldState.isValid is synchronous, so the fields are already mounted.
-    // Callers use isBuilding to skip side effects, but the reported validity
-    // must be real (e.g. GeneratedFormModal enables its primary action).
-    for (final key in _fieldKeys.values) {
-      valid = valid && key.currentState?.isValid == true;
+    for (final row in _visibleRows()) {
+      for (final item in row) {
+        if (item is! GeneratedFormTextField) continue;
+        final fieldKey = _fieldKeys[item.key];
+        if (fieldKey?.currentState == null) continue;
+        valid = valid && fieldKey!.currentState!.isValid;
+      }
     }
     if (forceInvalid) {
       valid = false;
@@ -212,7 +247,7 @@ class _GeneratedFormState extends State<GeneratedForm> {
   }
 
   String? get _firstTextFieldKey {
-    for (final row in widget.items) {
+    for (final row in _visibleRows()) {
       for (final item in row) {
         if (item is GeneratedFormTextField) return item.key;
       }
@@ -244,11 +279,14 @@ class _GeneratedFormState extends State<GeneratedForm> {
           onChanged: (value) {
             setState(() {
               values[fieldKey] = value;
+              _revalidateVisibleFields();
               notifyFormChange();
+              _scheduleRevalidation();
             });
           },
           decoration: _fieldDecoration(
-            labelText: tr(formItem.label) + (formItem.required ? ' *' : ''),
+            labelText:
+                tr(formItem.label) + (_isFieldRequired(formItem) ? ' *' : ''),
             hintText: formItem.hint,
             suffixIcon:
                 formItem.suffixIcon ?? _buildHelpSuffixIcon(formItem.helpUrl),
@@ -256,7 +294,8 @@ class _GeneratedFormState extends State<GeneratedForm> {
           minLines: formItem.max <= 1 ? null : formItem.max,
           maxLines: formItem.max <= 1 ? 1 : formItem.max,
           validator: (value) {
-            if (formItem.required && (value == null || value.trim().isEmpty)) {
+            if (_isFieldRequired(formItem) &&
+                (value == null || value.trim().isEmpty)) {
               return '${tr(formItem.label)} ${tr('requiredInBrackets')}\n';
             }
             for (var validator in formItem.additionalValidators) {
@@ -294,7 +333,9 @@ class _GeneratedFormState extends State<GeneratedForm> {
         ctrl.text = value;
         setState(() {
           values[fieldKey] = value;
+          _revalidateVisibleFields();
           notifyFormChange();
+          _scheduleRevalidation();
         });
       },
       suggestionsCallback: (search) {
@@ -310,24 +351,55 @@ class _GeneratedFormState extends State<GeneratedForm> {
     if (formItem.opts == null || formItem.opts!.isEmpty) {
       return Text(tr('dropdownNoOptsError'));
     }
+    final label = formItem.labelBuilder?.call(values) ?? tr(formItem.label);
+    final subtitle =
+        formItem.subtitleBuilder?.call(values) ??
+        (formItem.subtitle == null ? null : tr(formItem.subtitle!));
+    final dropdown = DropdownButtonFormField(
+      decoration: _fieldDecoration(
+        labelText: label + (formItem.required ? ' *' : ''),
+        suffixIcon: _buildHelpSuffixIcon(formItem.helpUrl),
+      ),
+      initialValue: values[formItem.key],
+      items: formItem.opts!.map((e2) {
+        return DropdownMenuItem(value: e2.key, child: Text(tr(e2.value)));
+      }).toList(),
+      onChanged: formItem.disabled
+          ? null
+          : (value) {
+              setState(() {
+                values[formItem.key] = value ?? values[formItem.key];
+                _revalidateVisibleFields();
+                notifyFormChange();
+                _scheduleRevalidation();
+              });
+            },
+    );
     return TvFocusRing(
       borderRadius: AppRadii.medium,
-      child: DropdownButtonFormField(
-        decoration: _fieldDecoration(
-          labelText: tr(formItem.label) + (formItem.required ? ' *' : ''),
-          suffixIcon: _buildHelpSuffixIcon(formItem.helpUrl),
-        ),
-        initialValue: values[formItem.key],
-        items: formItem.opts!.map((e2) {
-          return DropdownMenuItem(value: e2.key, child: Text(tr(e2.value)));
-        }).toList(),
-        onChanged: (value) {
-          setState(() {
-            values[formItem.key] = value ?? values[formItem.key];
-            notifyFormChange();
-          });
-        },
-      ),
+      child: subtitle == null
+          ? dropdown
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                dropdown,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacings.lg,
+                    0,
+                    AppSpacings.lg,
+                    AppSpacings.md,
+                  ),
+                  child: Text(
+                    subtitle,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
     );
   }
 
@@ -614,13 +686,59 @@ class _GeneratedFormState extends State<GeneratedForm> {
   }
 
   Widget _buildHeader(GeneratedFormHeader item) {
-    final header = SectionHeader(
-      tr(item.label),
-      padding: const EdgeInsets.only(
-        top: AppSpacings.xl,
-        bottom: AppSpacings.sm,
-      ),
-    );
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final description = item.description == null ? null : tr(item.description!);
+    final Widget header;
+    if (item.subheader) {
+      header = Padding(
+        padding: const EdgeInsets.only(
+          top: AppSpacings.lg,
+          bottom: AppSpacings.xs,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              tr(item.label),
+              style: tt.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: cs.onSurfaceVariant,
+              ),
+            ),
+            if (description != null) ...[
+              const SizedBox(height: AppSpacings.xxs),
+              Text(
+                description,
+                style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+              ),
+            ],
+          ],
+        ),
+      );
+    } else {
+      header = Padding(
+        padding: const EdgeInsets.only(
+          top: AppSpacings.xl,
+          bottom: AppSpacings.sm,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(tr(item.label), style: sectionHeaderTextStyle(context)),
+            if (description != null) ...[
+              const SizedBox(height: AppSpacings.xs),
+              Text(
+                description,
+                style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
     return item.id == null
         ? header
         : KeyedSubtree(key: GlobalObjectKey(item.id!), child: header);
@@ -639,6 +757,10 @@ class _GeneratedFormState extends State<GeneratedForm> {
       return ToggleTile(
         label: tr(item.label),
         value: values[item.key] as bool,
+        subtitle: item.subtitle == null ? null : Text(tr(item.subtitle!)),
+        helpWidgets: item.helpTextKey == null
+            ? const []
+            : [Text(tr(item.helpTextKey!))],
         noPadding: widget.noTilePadding,
         onChanged: item.disabled
             ? null
@@ -650,7 +772,9 @@ class _GeneratedFormState extends State<GeneratedForm> {
                       if (values[key] is bool) values[key] = false;
                     }
                   }
+                  _revalidateVisibleFields();
                   notifyFormChange();
+                  _scheduleRevalidation();
                 });
               }),
       );
@@ -666,19 +790,20 @@ class _GeneratedFormState extends State<GeneratedForm> {
 
   @override
   Widget build(BuildContext context) {
+    final visibleRows = _visibleRows();
     final List<Widget> inputRowWidgets = [];
-    for (var r = 0; r < widget.items.length; r++) {
+    for (var r = 0; r < visibleRows.length; r++) {
       final List<Widget> rowItems = [];
-      for (var e = 0; e < widget.items[r].length; e++) {
+      for (var e = 0; e < visibleRows[r].length; e++) {
         if (e > 0) {
           rowItems.add(const SizedBox(width: 20));
         }
         rowItems.add(
           Expanded(
             child: _buildItem(
-              widget.items[r][e],
+              visibleRows[r][e],
               isFirst: r == 0,
-              isLast: r == widget.items.length - 1,
+              isLast: r == visibleRows.length - 1,
             ),
           ),
         );
@@ -694,16 +819,15 @@ class _GeneratedFormState extends State<GeneratedForm> {
 
     if (widget.tileMode) {
       bool isFieldRow(int r) =>
-          widget.items[r].isNotEmpty &&
-          (widget.items[r][0] is GeneratedFormTextField ||
-              widget.items[r][0] is GeneratedFormDropdown ||
-              widget.items[r][0] is GeneratedFormSlider);
+          visibleRows[r].isNotEmpty &&
+          (visibleRows[r][0] is GeneratedFormTextField ||
+              visibleRows[r][0] is GeneratedFormDropdown ||
+              visibleRows[r][0] is GeneratedFormSlider);
       bool isSubFormRow(int r) =>
-          widget.items[r].isNotEmpty &&
-          widget.items[r][0] is GeneratedFormSubForm;
+          visibleRows[r].isNotEmpty &&
+          visibleRows[r][0] is GeneratedFormSubForm;
       bool isHeaderRow(int r) =>
-          widget.items[r].isNotEmpty &&
-          widget.items[r][0] is GeneratedFormHeader;
+          visibleRows[r].isNotEmpty && visibleRows[r][0] is GeneratedFormHeader;
       final colorScheme = Theme.of(context).colorScheme;
       final n = inputRowWidgets.length;
       final List<Widget> rawTiles = [];
