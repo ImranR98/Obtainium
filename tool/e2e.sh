@@ -90,6 +90,7 @@ PHONE_SUITES=(
   form_inputs_test.dart
   global_version_regex_test.dart
   redirected_zip_test.dart
+  apk_version_test.dart
   html_links_test.dart
   app_list_density_test.dart
   app_list_semantics_test.dart

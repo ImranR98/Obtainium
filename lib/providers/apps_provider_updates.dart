@@ -329,9 +329,11 @@ extension AppsProviderUpdates on AppsProvider {
         }
       }
 
-      await Future.wait(
-        List.generate(min(maxConcurrent, appIds.length), (_) => worker()),
-        eagerError: true,
+      await HttpService.withUpdateRequestCache(
+        () => Future.wait(
+          List.generate(min(maxConcurrent, appIds.length), (_) => worker()),
+          eagerError: true,
+        ),
       );
       if (fetched.isNotEmpty) {
         await saveApps(fetched, reuseInstalledInfo: true);

@@ -36,7 +36,11 @@ bool updateShown(
     installedVersion: installed,
     latestVersion: latest,
     preferredApkIndex: 0,
-    additionalSettings: {'versionDetection': versionDetection},
+    additionalSettings: {
+      installedVersionMatchSetting: versionDetection
+          ? InstalledVersionMatch.name.name
+          : InstalledVersionMatch.off.name,
+    },
   );
   return isAppUpdateable(app, SettingsProvider());
 }
@@ -273,6 +277,21 @@ void main() {
       expect(
         trackedAfter(tracked: '2026.03', real: '2026.03', latest: 'v2026.03'),
         'v2026.03',
+      );
+    });
+
+    test('collapses a release tag prefixed with a channel label', () {
+      expect(
+        trackedAfter(tracked: '1.81', real: '1.81', latest: 'beta-1.81'),
+        'beta-1.81',
+      );
+      expect(
+        trackedAfter(tracked: 'beta-1.80', real: '1.81', latest: 'beta-1.81'),
+        'beta-1.81',
+      );
+      expect(
+        trackedAfter(tracked: '1.80', real: '1.80', latest: 'beta-1.81'),
+        '1.80',
       );
     });
 

@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:obtainium/components/generated_form_model.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/models/app.dart';
+import 'package:obtainium/models/version_plan.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/services/apk_filter_service.dart';
 import 'package:obtainium/services/host_request_gate.dart';
@@ -58,6 +59,8 @@ abstract class AppSource {
   bool allowOverride = true;
   bool neverAutoSelect = false;
   bool showReleaseDateAsVersionToggle = false;
+  bool supportsReleaseTitleVersionSource = false;
+  bool nativeVersionCodeMatching = false;
   bool versionDetectionDisallowed = false;
   bool suppressStandardVersionExtraction = false;
   List<String> excludeCommonSettingKeys = [];
@@ -66,7 +69,21 @@ abstract class AppSource {
   bool allowIncludeZips = false;
   bool allowIncludeTarballs = false;
   bool enableHostRequestGate = false;
+  bool shareUpdateRequests = false;
   int maxConcurrentRequestsPerHost = 2;
+  String get versionSourceStandardLabel => name;
+
+  VersionCapabilities get versionCapabilities => VersionCapabilities(
+    supportsReleaseTitle: supportsReleaseTitleVersionSource,
+    supportsReleaseDate: showReleaseDateAsVersionToggle,
+    matchingDisallowed: versionDetectionDisallowed,
+    nativeCodeMatching: nativeVersionCodeMatching,
+    regexAvailable: !excludeCommonSettingKeys.contains(
+      'versionExtractionRegEx',
+    ),
+    standardSourceLabel: versionSourceStandardLabel,
+  );
+
   String get sourceIdentifier => runtimeType.toString();
 
   RegExp? _hostMatchRegExp;
@@ -150,6 +167,7 @@ abstract class AppSource {
         additionalSettingsPlusSourceConfig,
         followRedirects: followRedirects,
         postBody: postBody,
+        shareWithinUpdateBatch: shareUpdateRequests,
       );
     }
 
@@ -246,9 +264,12 @@ abstract class AppSource {
   /// fetch shared data once (e.g. APKMirror's batched API lookup).
   Future<void> prefetchUpdateInfo(List<App> apps) async {}
 
-  /// Per-source additional form items (e.g. GitHub's sort method, HTML's version regex).
+  /// Per-source additional form items (e.g. GitHub's sort method, HTML's
+  /// version regex).
   List<List<GeneratedFormItem>>
   get additionalSourceAppSpecificSettingFormItems => [];
+
+  List<List<GeneratedFormItem>> get additionalSourceFormItemsAfterVersion => [];
 
   static List<GeneratedFormItem> get fallbackToOlderReleasesFormItem => [
     GeneratedFormSwitch(
@@ -258,39 +279,184 @@ abstract class AppSource {
     ),
   ];
 
-  /// Some additional data may be needed for Apps regardless of Source
-  List<List<GeneratedFormItem>> get _versionAppSettingFormItems => [
-    [
-      GeneratedFormTextField(
+  static bool _isTruthy(dynamic value) => value == true || value == 'true';
+
+  List<List<GeneratedFormItem>> _versionSettingFormItems(
+    VersionCapabilities capabilities,
+  ) {
+    final rows = <List<GeneratedFormItem>>[];
+    final available = capabilities.availableSources;
+    final versionSourceDropdown = GeneratedFormDropdown(
+      versionSourceSetting,
+      [
+        for (final source in available)
+          MapEntry(source.name, versionSourceOptionLabel(capabilities, source)),
+      ],
+      label: tr('versionSourceLabel'),
+      value: capabilities.defaultSource.name,
+      required: false,
+    );
+    versionSourceDropdown.visibleWhen = (_) => available.length > 1;
+    rows.add([GeneratedFormHeader(label: tr('sectionVersion'))]);
+    rows.add([versionSourceDropdown]);
+
+    final regexAvailable = capabilities.regexAvailable;
+    if (capabilities.html && regexAvailable) {
+      final versionRegex = GeneratedFormTextField(
         'versionExtractionRegEx',
-        label: tr('trimVersionString'),
+        label: tr('versionExtractionRegEx'),
         required: false,
         additionalValidators: [(value) => regExValidator(value)],
-      ),
-    ],
-    [
-      GeneratedFormTextField(
+      );
+      versionRegex.visibleWhen = (values) =>
+          resolveVersionSource(capabilities, values) == VersionSource.regex;
+      versionRegex.requiredWhen = (values) =>
+          resolveVersionSource(capabilities, values) == VersionSource.regex;
+      final matchGroup = GeneratedFormTextField(
         'matchGroupToUse',
-        label: tr('matchGroupToUseForX', args: [tr('trimVersionString')]),
+        label: tr('matchGroupToUse'),
         required: false,
         hint: '\$0',
-      ),
-    ],
-    [
-      GeneratedFormSwitch(
-        'versionDetection',
-        label: tr('versionDetectionExplanation'),
-        value: true,
-      ),
-    ],
-    [
-      GeneratedFormSwitch(
-        'useVersionCodeAsOSVersion',
-        label: tr('useVersionCodeAsOSVersion'),
+      );
+      matchGroup.visibleWhen = (values) =>
+          resolveVersionSource(capabilities, values) == VersionSource.regex;
+      final wholePage = GeneratedFormSwitch(
+        'versionExtractWholePage',
+        label: tr('versionExtractWholePage'),
+        subtitle: 'versionExtractWholePageSubtitle',
+      );
+      wholePage.visibleWhen = (values) =>
+          resolveVersionSource(capabilities, values) == VersionSource.regex;
+      rows.add([versionRegex]);
+      rows.add([matchGroup]);
+      rows.add([wholePage]);
+    } else if (!capabilities.isHtmlLike && regexAvailable) {
+      bool isBaseMode(Map<String, dynamic> values) {
+        final source = resolveVersionSource(capabilities, values);
+        return source == VersionSource.source ||
+            source == VersionSource.releaseTitle;
+      }
+
+      bool hasPerAppRegex(Map<String, dynamic> values) =>
+          (values['versionExtractionRegEx']?.toString().trim() ?? '')
+              .isNotEmpty;
+
+      bool hasGlobalRegex() =>
+          (SettingsProvider.activeGlobalVersionExtractionRegEx?.trim() ?? '')
+              .isNotEmpty;
+
+      final advancedToggle = GeneratedFormSwitch(
+        versionExtractionAdvancedSetting,
+        label: tr('versionExtractionAdvanced'),
+        subtitle: 'versionExtractionAdvancedSubtitle',
         value: false,
-      ),
-    ],
-  ];
+      );
+      advancedToggle.transient = true;
+      advancedToggle.visibleWhen = (values) =>
+          isBaseMode(values) && !hasPerAppRegex(values) && !hasGlobalRegex();
+      final versionRegex = GeneratedFormTextField(
+        'versionExtractionRegEx',
+        label: tr('versionExtractionRegEx'),
+        required: false,
+        additionalValidators: [(value) => regExValidator(value)],
+      );
+      bool showOptionalRegex(Map<String, dynamic> values) =>
+          isBaseMode(values) &&
+          (hasPerAppRegex(values) ||
+              hasGlobalRegex() ||
+              _isTruthy(values[versionExtractionAdvancedSetting]));
+      versionRegex.visibleWhen = showOptionalRegex;
+      final matchGroup = GeneratedFormTextField(
+        'matchGroupToUse',
+        label: tr('matchGroupToUse'),
+        required: false,
+        hint: '\$0',
+      );
+      matchGroup.visibleWhen = showOptionalRegex;
+      rows.add([advancedToggle]);
+      rows.add([versionRegex]);
+      rows.add([matchGroup]);
+    }
+
+    if (capabilities.hasApkFallback) {
+      final pseudoMethod = GeneratedFormDropdown(
+        'defaultPseudoVersioningMethod',
+        [
+          MapEntry('partialAPKHash', tr('partialAPKHash')),
+          if (!capabilities.directApk)
+            MapEntry('APKLinkHash', tr('APKLinkHash')),
+          const MapEntry('ETag', 'ETag'),
+        ],
+        label: tr('pseudoVersioningMethod'),
+        value: 'partialAPKHash',
+        required: false,
+      );
+      pseudoMethod.visibleWhen = (values) {
+        final source = resolveVersionSource(capabilities, values);
+        return source == VersionSource.apk || source == VersionSource.pseudo;
+      };
+      pseudoMethod.labelBuilder = (values) =>
+          resolveVersionSource(capabilities, values) == VersionSource.apk
+          ? tr('apkFallbackLabel')
+          : tr('pseudoVersioningMethod');
+      pseudoMethod.subtitleBuilder = (values) =>
+          resolveVersionSource(capabilities, values) == VersionSource.apk
+          ? tr('apkFallbackSubtitle')
+          : tr('pseudoVersionOnlySubtitle');
+      rows.add([pseudoMethod]);
+    }
+
+    if (!capabilities.matchingDisallowed) {
+      final compareSwitch = GeneratedFormSwitch(
+        compareInstalledVersionSetting,
+        label: tr('compareInstalledApp'),
+        value: true,
+        helpTextKey: 'reconcileWithInstalledAppHelp',
+      );
+      compareSwitch.transient = true;
+      compareSwitch.visibleWhen = (values) =>
+          resolveVersionPlan(capabilities, values).matchingAvailable;
+      final compareUsing = GeneratedFormDropdown(
+        installedVersionMatchChoiceSetting,
+        [
+          MapEntry(
+            InstalledVersionMatch.name.name,
+            tr('installedVersionMatchName'),
+          ),
+          MapEntry(
+            InstalledVersionMatch.code.name,
+            tr('installedVersionMatchCode'),
+          ),
+        ],
+        label: tr('compareUsing'),
+        value: InstalledVersionMatch.name.name,
+        required: false,
+      );
+      compareUsing.transient = true;
+      compareUsing.visibleWhen = (values) {
+        final plan = resolveVersionPlan(capabilities, values);
+        return plan.matchingAvailable &&
+            _isTruthy(values[compareInstalledVersionSetting]) &&
+            plan.canChooseVersionCode;
+      };
+      compareUsing.subtitleBuilder = (values) {
+        if (values[installedVersionMatchChoiceSetting]?.toString() != 'code') {
+          return null;
+        }
+        final source = resolveVersionSource(capabilities, values);
+        if (capabilities.nativeCodeMatching) {
+          return tr('compareUsingCodeNativeSubtitle');
+        }
+        if (capabilities.html && source == VersionSource.apk) {
+          return tr('compareUsingCodeApkSubtitle');
+        }
+        return tr('compareUsingCodeRegexSubtitle');
+      };
+      rows.add([compareSwitch]);
+      rows.add([compareUsing]);
+    }
+    return rows;
+  }
 
   List<List<GeneratedFormItem>> get _apkAppSettingFormItems => [
     [
@@ -423,29 +589,14 @@ abstract class AppSource {
 
   /// Combines per-source form items with the common app-setting form items,
   /// grouped into labelled sections and with conditional items (zip/tarball
-  /// options, version toggles) included. Cloned so that callers cannot mutate
+  /// options, version settings) included. Cloned so that callers cannot mutate
   /// the shared source-owned form items. Rebuilt on every access so that labels
   /// pick up the current locale via tr().
   List<List<GeneratedFormItem>> get combinedAppSpecificSettingFormItems {
-    var versionItems = cloneFormItems(_versionAppSettingFormItems);
-
-    final versionDetectionIdx = versionItems.indexWhere(
-      (row) => row.any((item) => item.key == 'versionDetection'),
+    final capabilities = versionCapabilities;
+    final versionItems = _filterExcludedKeys(
+      cloneFormItems(_versionSettingFormItems(capabilities)),
     );
-    if (showReleaseDateAsVersionToggle &&
-        versionDetectionIdx >= 0 &&
-        !versionItems.any(
-          (row) => row.any((item) => item.key == 'releaseDateAsVersion'),
-        )) {
-      versionItems.insert(versionDetectionIdx + 1, [
-        GeneratedFormSwitch(
-          'releaseDateAsVersion',
-          label: '${tr('releaseDateAsVersion')} (${tr('pseudoVersion')})',
-          value: false,
-        ),
-      ]);
-    }
-    versionItems = _filterExcludedKeys(versionItems);
 
     final apkItems = _filterExcludedKeys(
       cloneFormItems(_apkAppSettingFormItems),
@@ -504,25 +655,13 @@ abstract class AppSource {
       cloneFormItems(_appAppSettingFormItems),
     );
 
-    if (versionDetectionDisallowed) {
-      for (var item in versionItems.expand((row) => row)) {
-        if (item.key == 'versionDetection' ||
-            item.key == 'useVersionCodeAsOSVersion') {
-          (item as GeneratedFormSwitch).disabled = true;
-          item.value = false;
-        }
-      }
-    }
-
     return [
       // Clone so callers (e.g. the add-app form pre-filling default values)
       // can't mutate the source-owned items. Sources are now cached/shared, so
       // an in-place edit here would otherwise leak across apps.
       ...cloneFormItems(additionalSourceAppSpecificSettingFormItems),
-      if (versionItems.isNotEmpty) ...[
-        [GeneratedFormHeader(label: tr('sectionVersionDetection'))],
-        ...versionItems,
-      ],
+      ...versionItems,
+      ...cloneFormItems(additionalSourceFormItemsAfterVersion),
       if (apkItems.isNotEmpty) ...[
         [GeneratedFormHeader(label: tr('sectionApkSelection'))],
         ...apkItems,
