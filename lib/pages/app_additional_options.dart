@@ -1,8 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:obtainium/components/auto_disabled_setting_notice.dart';
 import 'package:obtainium/components/generated_form_renderer.dart';
 import 'package:obtainium/components/ui_widgets.dart';
 import 'package:obtainium/custom_errors.dart';
+import 'package:obtainium/models/version_plan.dart';
 import 'package:obtainium/providers/apps_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
 import 'package:obtainium/utils/nav_helper.dart';
@@ -43,13 +45,20 @@ Future<Map<String, dynamic>?> showAdditionalOptionsPage(
   AppInMemory? app, {
   String? scrollToSection,
 }) {
+  final initialValues = <String, dynamic>{};
+  if (app != null) {
+    initialValues.addAll(app.app.additionalSettings);
+    if (source != null) {
+      seedVersionUiValues(initialValues, source.versionCapabilities);
+    }
+  }
   final items =
       <List<GeneratedFormItem>>[
         ...(source?.combinedAppSpecificSettingFormItems ?? []),
       ].map((row) {
         row = row.map((e) {
-          if (app?.app.additionalSettings[e.key] != null) {
-            e.value = app?.app.additionalSettings[e.key];
+          if (initialValues[e.key] != null) {
+            e.value = initialValues[e.key];
           }
           return e;
         }).toList();
@@ -76,6 +85,7 @@ Future<Map<String, dynamic>?> showAdditionalOptionsPage(
         child: _AdditionalOptionsPage(
           title: tr('additionalOptions'),
           items: items,
+          app: app,
           scrollToSection: scrollToSection,
           onValuesChanged: (v) => values = v,
         ),
@@ -100,6 +110,39 @@ Future<void> applyAdditionalOptionChanges(
   originalSettings.forEach((key, value) {
     savedValues.putIfAbsent(key, () => value);
   });
+  final capabilities = source?.versionCapabilities;
+  final previousMode = capabilities == null
+      ? null
+      : resolveVersionSource(capabilities, originalSettings);
+  final previousMatch = installedVersionMatchOf(
+    TypedSettings(originalSettings),
+  );
+  if (capabilities != null) {
+    applyVersionUiValues(savedValues, capabilities);
+  }
+  final currentMatch = installedVersionMatchOf(TypedSettings(savedValues));
+  final currentMode = capabilities == null
+      ? null
+      : resolveVersionSource(capabilities, savedValues);
+  final versionMatchingJustEnabled =
+      previousMatch == InstalledVersionMatch.off &&
+      currentMatch != InstalledVersionMatch.off;
+  if (currentMode == VersionSource.releaseDate ||
+      currentMode == VersionSource.pseudo) {
+    removeAutoDisabledSettingNotice(savedValues, extractVersionFromApkSetting);
+    removeAutoDisabledSettingNotice(savedValues, versionDetectionSetting);
+  } else {
+    if (currentMode != null && currentMode != VersionSource.apk) {
+      removeAutoDisabledSettingNotice(
+        savedValues,
+        extractVersionFromApkSetting,
+      );
+    }
+    if (currentMatch != InstalledVersionMatch.off) {
+      removeAutoDisabledSettingNotice(savedValues, versionDetectionSetting);
+    }
+  }
+  setInstalledVersionMatch(savedValues, currentMatch);
   app.app = app.app.copyWith(additionalSettings: savedValues);
   if (source?.enforceTrackOnly == true) {
     app.app = app.app.copyWith(
@@ -110,15 +153,10 @@ Future<void> applyAdditionalOptionChanges(
       showMessage(tr('appsFromSourceAreTrackOnly'), context);
     }
   }
-  final versionDetectionEnabled =
-      app.app.settings.getBool('versionDetection') &&
-      originalSettings['versionDetection'] != true;
-  final releaseDateVersionEnabled =
-      app.app.settings.getBool('releaseDateAsVersion') &&
-      originalSettings['releaseDateAsVersion'] != true;
-  final releaseDateVersionDisabled =
-      !app.app.settings.getBool('releaseDateAsVersion') &&
-      originalSettings['releaseDateAsVersion'] == true;
+  final newReleaseDateMode = currentMode == VersionSource.releaseDate;
+  final oldReleaseDateMode = previousMode == VersionSource.releaseDate;
+  final releaseDateVersionEnabled = newReleaseDateMode && !oldReleaseDateMode;
+  final releaseDateVersionDisabled = !newReleaseDateMode && oldReleaseDateMode;
   if (releaseDateVersionEnabled) {
     if (app.app.releaseDate != null) {
       final bool isUpdated = app.app.installedVersion == app.app.latestVersion;
@@ -135,25 +173,19 @@ Future<void> applyAdditionalOptionChanges(
           app.installedInfo?.versionName ?? app.app.installedVersion,
     );
   }
-  if (versionDetectionEnabled) {
-    app.app = app.app.copyWith(
-      additionalSettings: Map<String, dynamic>.from(app.app.additionalSettings)
-        ..['versionDetection'] = true
-        ..['releaseDateAsVersion'] = false,
-    );
-  }
   await appsProvider.saveApps([app.app]);
   if (!context.mounted) return;
   await refreshAppMetadata(
     context,
     appId: app.app.id,
-    resetVersion: versionDetectionEnabled,
+    resetVersion: versionMatchingJustEnabled,
     onBusyChanged: onBusyChanged,
   );
 }
 
-/// Re-fetches an app's metadata, optionally resetting its version-detection
-/// state, and reports transient busy state through [onBusyChanged].
+/// Re-fetches an app's metadata, optionally resetting its installed version to
+/// the latest version, and reports transient busy state through
+/// [onBusyChanged].
 Future<void> refreshAppMetadata(
   BuildContext context, {
   required String appId,
@@ -166,18 +198,16 @@ Future<void> refreshAppMetadata(
     await appsProvider.checkUpdate(appId);
     if (resetVersion) {
       final currentAim = appsProvider.apps[appId];
-      if (currentAim != null) {
-        var updatedApp = currentAim.app.copyWith(
-          additionalSettings: Map<String, dynamic>.from(
+      if (currentAim != null &&
+          !autoDisabledSettingNotices(
             currentAim.app.additionalSettings,
-          )..['versionDetection'] = true,
-        );
-        if (updatedApp.installedVersion != null) {
-          updatedApp = updatedApp.copyWith(
-            installedVersion: updatedApp.latestVersion,
+          ).containsKey(versionDetectionSetting)) {
+        if (currentAim.app.installedVersion != null) {
+          final updatedApp = currentAim.app.copyWith(
+            installedVersion: currentAim.app.latestVersion,
           );
+          await appsProvider.saveApps([updatedApp]);
         }
-        await appsProvider.saveApps([updatedApp]);
       }
     }
   } catch (err) {
@@ -195,12 +225,14 @@ class _AdditionalOptionsPage extends StatefulWidget {
   const _AdditionalOptionsPage({
     required this.title,
     required this.items,
+    required this.app,
     required this.onValuesChanged,
     this.scrollToSection,
   });
 
   final String title;
   final List<List<GeneratedFormItem>> items;
+  final AppInMemory? app;
   final ValueChanged<Map<String, dynamic>> onValuesChanged;
   final String? scrollToSection;
 
@@ -209,13 +241,47 @@ class _AdditionalOptionsPage extends StatefulWidget {
 }
 
 class _AdditionalOptionsPageState extends State<_AdditionalOptionsPage> {
+  final Map<String, dynamic> _formValues = {};
+  int _formGeneration = 0;
+
   @override
   void initState() {
     super.initState();
+    for (final row in widget.items) {
+      for (final item in row) {
+        if (item is! GeneratedFormHeader) {
+          _formValues[item.key] = item.value;
+        }
+      }
+    }
     final target = widget.scrollToSection;
     if (target != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _scrollTo(target));
     }
+  }
+
+  void _handleNoticeAction(String setting, bool enable) {
+    final aim = widget.app;
+    if (aim == null) return;
+    final updatedSettings = Map<String, dynamic>.from(
+      aim.app.additionalSettings,
+    );
+    removeAutoDisabledSettingNotice(updatedSettings, setting);
+    if (setting == extractVersionFromApkSetting) {
+      if (!enable) {
+        removeAutoDisabledSettingNotice(
+          updatedSettings,
+          versionDetectionSetting,
+        );
+      }
+      _formValues[versionSourceSetting] = enable
+          ? VersionSource.apk.name
+          : VersionSource.pseudo.name;
+      _formGeneration++;
+    }
+    setState(() {
+      aim.app = aim.app.copyWith(additionalSettings: updatedSettings);
+    });
   }
 
   Future<void> _scrollTo(String sectionId) async {
@@ -249,14 +315,43 @@ class _AdditionalOptionsPageState extends State<_AdditionalOptionsPage> {
                 16,
                 MediaQuery.of(context).padding.bottom,
               ),
-              child: TvInitialFocus(
-                child: GeneratedForm(
-                  tileMode: true,
-                  items: widget.items,
-                  onValueChanges: (v, valid, isBuilding) {
-                    widget.onValuesChanged(v);
-                  },
-                ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.app != null)
+                    AutoDisabledSettingNotice(
+                      app: widget.app!.app,
+                      onTurnOn: (setting) => _handleNoticeAction(setting, true),
+                      onKeepOff: (setting) =>
+                          _handleNoticeAction(setting, false),
+                    ),
+                  TvInitialFocus(
+                    child: GeneratedForm(
+                      key: ValueKey('additional-options-$_formGeneration'),
+                      tileMode: true,
+                      items: _formGeneration == 0
+                          ? widget.items
+                          : cloneFormItems(widget.items)
+                                .map(
+                                  (row) => row.map((item) {
+                                    if (item is! GeneratedFormHeader &&
+                                        _formValues.containsKey(item.key)) {
+                                      item.value = _formValues[item.key];
+                                    }
+                                    return item;
+                                  }).toList(),
+                                )
+                                .toList(),
+                      onValueChanges: (v, valid, isBuilding) {
+                        _formValues
+                          ..clear()
+                          ..addAll(v);
+                        widget.onValuesChanged(v);
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

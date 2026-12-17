@@ -4,6 +4,7 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/services.dart';
 import 'package:material_color_utilities/material_color_utilities.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:obtainium/providers/settings_provider.dart';
 
 /// Converts the OS-provided core palette into a [ColorScheme] where every
 /// role is resolved from the OS tonal palettes.
@@ -155,4 +156,46 @@ class _ObtainiumDynamicColorBuilderState
   Widget build(BuildContext context) {
     return widget.builder(_light, _dark);
   }
+}
+
+({ColorScheme light, ColorScheme dark}) buildAppColourSchemes({
+  required ColourSchemeMode mode,
+  required Color seedColor,
+  required bool useBlackTheme,
+  ColorScheme? lightDynamic,
+  ColorScheme? darkDynamic,
+}) {
+  ColorScheme light;
+  ColorScheme dark;
+  if (lightDynamic != null &&
+      darkDynamic != null &&
+      mode == ColourSchemeMode.materialYou) {
+    light = lightDynamic.harmonized();
+    dark = darkDynamic.harmonized();
+  } else {
+    final variant = switch (mode) {
+      ColourSchemeMode.vibrant => DynamicSchemeVariant.vibrant,
+      ColourSchemeMode.expressive => DynamicSchemeVariant.expressive,
+      ColourSchemeMode.monochrome => DynamicSchemeVariant.monochrome,
+      ColourSchemeMode.standard ||
+      ColourSchemeMode.materialYou => DynamicSchemeVariant.tonalSpot,
+    };
+    light = ColorScheme.fromSeed(
+      seedColor: seedColor,
+      dynamicSchemeVariant: variant,
+    );
+    dark = ColorScheme.fromSeed(
+      seedColor: seedColor,
+      brightness: Brightness.dark,
+      dynamicSchemeVariant: variant,
+    );
+  }
+  if (mode == ColourSchemeMode.monochrome) {
+    light = light.copyWith(surface: Colors.white, onSurface: Colors.black);
+    dark = dark.copyWith(onSurface: Colors.white);
+  }
+  if (useBlackTheme) {
+    dark = dark.harmonized().copyWith(surface: Colors.black);
+  }
+  return (light: light, dark: dark);
 }

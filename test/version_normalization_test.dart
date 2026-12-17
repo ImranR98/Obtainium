@@ -207,6 +207,37 @@ void main() {
       );
     });
 
+    test('a pre-release word before the version number is a channel label', () {
+      expect(
+        installedMatchesRemote(installed: '1.81', remote: 'beta-1.81'),
+        isTrue,
+      );
+      expect(
+        installedMatchesRemote(installed: '1.81', remote: 'beta_1.81'),
+        isTrue,
+      );
+      expect(
+        installedMatchesRemote(installed: '2.3.0', remote: 'nightly-v2.3.0'),
+        isTrue,
+      );
+      expect(
+        installedMatchesRemote(installed: '1.80', remote: 'beta-1.81'),
+        isFalse,
+      );
+      expect(
+        installedMatchesRemote(installed: '1.81', remote: 'beta-1.81-rc1'),
+        isFalse,
+      );
+      expect(
+        installedMatchesRemote(installed: '1.81', remote: '1.81-beta'),
+        isFalse,
+      );
+      expect(
+        installedMatchesRemote(installed: '1.81', remote: 'beta'),
+        isFalse,
+      );
+    });
+
     test('pre-release qualifiers stay significant', () {
       expect(
         installedMatchesRemote(installed: '61.0-beta1', remote: '61.0'),

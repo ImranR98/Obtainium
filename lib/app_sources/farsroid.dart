@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:html/parser.dart';
 import 'package:obtainium/components/generated_form_model.dart';
 import 'package:obtainium/custom_errors.dart';
+import 'package:obtainium/models/version_plan.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/providers/source_provider.dart';
 
@@ -12,6 +13,7 @@ class Farsroid extends AppSource {
   Farsroid() {
     hosts = ['farsroid.com'];
     name = 'Farsroid';
+    supportsReleaseTitleVersionSource = true;
   }
 
   @override
@@ -23,13 +25,6 @@ class Farsroid extends AppSource {
         'useFirstApkOfVersion',
         label: tr('useFirstApkOfVersion'),
         value: true,
-      ),
-    ],
-    [
-      GeneratedFormSwitch(
-        'releaseTitleAsVersion',
-        label: tr('releaseTitleAsVersion'),
-        value: false,
       ),
     ],
   ];
@@ -107,7 +102,8 @@ class Farsroid extends AppSource {
         ];
       }
 
-      if (additionalSettings['releaseTitleAsVersion'] == true) {
+      if (resolveVersionSource(versionCapabilities, additionalSettings) ==
+          VersionSource.releaseTitle) {
         if (apkLinks.length != 1) {
           throw NoVersionError();
         }

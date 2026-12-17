@@ -147,7 +147,12 @@ class MinUpdateAgeError extends ObtainiumError {
 }
 
 class NoVersionError extends ObtainiumError {
-  NoVersionError() : super.withCode('NO_VERSION');
+  NoVersionError({String? message})
+    : super(message ?? '', code: message == null ? 'NO_VERSION' : 'UNKNOWN');
+}
+
+class NoReleaseDateError extends ObtainiumError {
+  NoReleaseDateError() : super.withCode('NO_RELEASE_DATE');
 }
 
 class UnsupportedURLError extends ObtainiumError {
@@ -326,6 +331,7 @@ String localizeErrorCode(String code, Map<String, dynamic>? data) {
       args: ['${data?['minAgeDays'] ?? ''}'],
     ),
     'NO_VERSION' => tr('noVersionFound'),
+    'NO_RELEASE_DATE' => tr('noReleaseDateError'),
     'UNSUPPORTED_URL' => tr('urlMatchesNoSource'),
     'DOWNGRADE' =>
       '${tr('cantInstallOlderVersion')} (versionCode ${data?['currentVersionCode'] ?? '?'} → ${data?['newVersionCode'] ?? '?'})',
