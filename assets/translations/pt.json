@@ -452,6 +452,8 @@
         "one": "Remover aplicação?",
         "other": "Remover aplicações?"
     },
+    "removeDialogRemoveEntryDefault": "When removing an app, \"Remove from Obtainium\" starts on",
+    "removeDialogUninstallDefault": "When removing an app, \"Uninstall from device\" starts on",
     "removeFromObtainium": "Remover do Obtainium",
     "removeOnExternalUninstall": "Remover automaticamente aplicações desinstaladas externamente",
     "removeOutdatedFilter": "Remover filtro de aplicações desatualizadas",

@@ -452,6 +452,8 @@
         "one": "앱을 제거하시겠습니까?",
         "other": "앱을 제거하시겠습니까?"
     },
+    "removeDialogRemoveEntryDefault": "When removing an app, \"Remove from Obtainium\" starts on",
+    "removeDialogUninstallDefault": "When removing an app, \"Uninstall from device\" starts on",
     "removeFromObtainium": "Obtainium에서 제거",
     "removeOnExternalUninstall": "외부에서 제거된 앱 자동 제거",
     "removeOutdatedFilter": "구식 앱 필터 제거",

@@ -452,6 +452,8 @@
         "one": "アプリを削除しますか？",
         "other": "アプリを削除しますか？"
     },
+    "removeDialogRemoveEntryDefault": "When removing an app, \"Remove from Obtainium\" starts on",
+    "removeDialogUninstallDefault": "When removing an app, \"Uninstall from device\" starts on",
     "removeFromObtainium": "Obtainiumから削除する",
     "removeOnExternalUninstall": "外部でアンインストールされたアプリを自動的に削除する",
     "removeOutdatedFilter": "アップデートが存在するアプリのフィルターを解除",

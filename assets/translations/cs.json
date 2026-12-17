@@ -459,6 +459,8 @@
         "one": "Odstranit aplikaci?",
         "other": "Odstranit aplikace?"
     },
+    "removeDialogRemoveEntryDefault": "When removing an app, \"Remove from Obtainium\" starts on",
+    "removeDialogUninstallDefault": "When removing an app, \"Uninstall from device\" starts on",
     "removeFromObtainium": "Odebrat z Obtainia",
     "removeOnExternalUninstall": "Automaticky odstranit externě odinstalované aplikace",
     "removeOutdatedFilter": "Odstranit filtr neaktuálních aplikací",

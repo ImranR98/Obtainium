@@ -452,6 +452,8 @@
         "one": "Forigi la aplikaĵon?",
         "other": "Forigi la aplikaĵojn?"
     },
+    "removeDialogRemoveEntryDefault": "When removing an app, \"Remove from Obtainium\" starts on",
+    "removeDialogUninstallDefault": "When removing an app, \"Uninstall from device\" starts on",
     "removeFromObtainium": "Forigi el Obtainium",
     "removeOnExternalUninstall": "Aŭtomate forigi ekstere malinstalitajn apojn",
     "removeOutdatedFilter": "Forigi la filtron de malmodernaj apoj",

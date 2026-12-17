@@ -452,6 +452,8 @@
         "one": "Želite li ukloniti aplikaciju?",
         "other": "Želite li ukloniti aplikacije?"
     },
+    "removeDialogRemoveEntryDefault": "When removing an app, \"Remove from Obtainium\" starts on",
+    "removeDialogUninstallDefault": "When removing an app, \"Uninstall from device\" starts on",
     "removeFromObtainium": "Ukloni iz Obtainiuma",
     "removeOnExternalUninstall": "Automatski ukloni eksterno deinstalirane aplikacije",
     "removeOutdatedFilter": "Uklonite zastarjeli filter aplikacija",

@@ -1015,6 +1015,24 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  bool get removeDialogRemoveEntryDefault {
+    return _getBool('removeDialogRemoveEntryDefault') ?? true;
+  }
+
+  set removeDialogRemoveEntryDefault(bool val) {
+    prefs?.setBool('removeDialogRemoveEntryDefault', val);
+    notifyListeners();
+  }
+
+  bool get removeDialogUninstallDefault {
+    return _getBool('removeDialogUninstallDefault') ?? false;
+  }
+
+  set removeDialogUninstallDefault(bool val) {
+    prefs?.setBool('removeDialogUninstallDefault', val);
+    notifyListeners();
+  }
+
   bool get showUpdateHealthIndicator {
     return _getBool('showUpdateHealthIndicator') ?? true;
   }

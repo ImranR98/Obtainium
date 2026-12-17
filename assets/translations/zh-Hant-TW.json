@@ -452,6 +452,8 @@
         "one": "移除應用程式？",
         "other": "移除應用程式？"
     },
+    "removeDialogRemoveEntryDefault": "When removing an app, \"Remove from Obtainium\" starts on",
+    "removeDialogUninstallDefault": "When removing an app, \"Uninstall from device\" starts on",
     "removeFromObtainium": "從 Obtainium 移除",
     "removeOnExternalUninstall": "自動移除在外部解除安裝的應用程式",
     "removeOutdatedFilter": "移除過時的應用程式過濾器",

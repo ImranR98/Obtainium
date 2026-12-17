@@ -1271,6 +1271,18 @@ class _SettingsPageState extends State<SettingsPage> {
         value: settingsProvider.tactileFeedbackEnabled,
         onChanged: (value) => settingsProvider.tactileFeedbackEnabled = value,
       ),
+      ToggleTile(
+        label: tr('removeDialogRemoveEntryDefault'),
+        value: settingsProvider.removeDialogRemoveEntryDefault,
+        onChanged: (value) =>
+            settingsProvider.removeDialogRemoveEntryDefault = value,
+      ),
+      ToggleTile(
+        label: tr('removeDialogUninstallDefault'),
+        value: settingsProvider.removeDialogUninstallDefault,
+        onChanged: (value) =>
+            settingsProvider.removeDialogUninstallDefault = value,
+      ),
       const CardTile(
         padding: EdgeInsets.all(AppSpacings.md),
         child: CategoryManager(),
