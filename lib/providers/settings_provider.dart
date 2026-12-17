@@ -1004,6 +1004,15 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  bool get updateHealthMultipleApksEnabled {
+    return _getBool('updateHealthMultipleApksEnabled') ?? false;
+  }
+
+  set updateHealthMultipleApksEnabled(bool val) {
+    prefs?.setBool('updateHealthMultipleApksEnabled', val);
+    notifyListeners();
+  }
+
   bool get showUpdateHealthIndicator {
     return _getBool('showUpdateHealthIndicator') ?? true;
   }

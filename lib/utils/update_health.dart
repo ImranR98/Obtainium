@@ -14,6 +14,7 @@ enum UpdateHealthReason {
   archived,
   filteredReleases,
   missingCertHash,
+  multipleApks,
 }
 
 bool isConfigRelatedUpdateHealthReason(UpdateHealthReason reason) =>
@@ -45,6 +46,7 @@ class UpdateHealthConfig {
   final bool archivedEnabled;
   final int? filteredReleasesCount;
   final bool missingCertHashEnabled;
+  final bool multipleApksEnabled;
 
   const UpdateHealthConfig({
     this.staleReleaseDays,
@@ -53,6 +55,7 @@ class UpdateHealthConfig {
     this.archivedEnabled = false,
     this.filteredReleasesCount,
     this.missingCertHashEnabled = false,
+    this.multipleApksEnabled = false,
   });
 }
 
@@ -124,6 +127,10 @@ UpdateHealthConfig resolveUpdateHealthConfig(
       additionalSettings['updateHealthMissingCertHash'],
       settingsProvider.updateHealthMissingCertHashEnabled,
     ),
+    multipleApksEnabled: _resolveOnOff(
+      additionalSettings['updateHealthMultipleApks'],
+      settingsProvider.updateHealthMultipleApksEnabled,
+    ),
   );
 }
 
@@ -175,6 +182,11 @@ List<UpdateHealthReason> evaluateUpdateHealthReasons(
       ).isEmpty) {
     reasons.add(UpdateHealthReason.missingCertHash);
   }
+  if (config.multipleApksEnabled &&
+      !app.settings.getBool('trackOnly') &&
+      app.apkUrls.where((e) => e.value != 'placeholder').length > 1) {
+    reasons.add(UpdateHealthReason.multipleApks);
+  }
   return reasons;
 }
 
@@ -222,6 +234,11 @@ String updateHealthReasonLabel(
       );
     case UpdateHealthReason.missingCertHash:
       return tr('updateHealthReasonMissingCertHash');
+    case UpdateHealthReason.multipleApks:
+      return tr(
+        'updateHealthReasonMultipleApks',
+        args: ['${app.apkUrls.length}'],
+      );
   }
 }
 
@@ -311,6 +328,18 @@ List<List<GeneratedFormItem>> updateHealthOverrideFormItems() {
           const MapEntry('on', 'enabled'),
         ],
         label: tr('updateHealthOverrideMissingCertHash'),
+        required: false,
+      ),
+    ],
+    [
+      GeneratedFormDropdown(
+        'updateHealthMultipleApks',
+        [
+          const MapEntry('', 'useGlobalDefault'),
+          const MapEntry('off', 'disabled'),
+          const MapEntry('on', 'enabled'),
+        ],
+        label: tr('updateHealthOverrideMultipleApks'),
         required: false,
       ),
     ],

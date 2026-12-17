@@ -638,4 +638,105 @@ void main() {
       );
     });
   });
+
+  group('more than one APK after the filters (#3579)', () {
+    late SettingsProvider settings;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      settings = SettingsProvider();
+      settings.prefs = await SharedPreferences.getInstance();
+    });
+
+    const enabled = UpdateHealthConfig(multipleApksEnabled: true);
+
+    App withApks(
+      List<String> names, {
+      Map<String, dynamic> additionalSettings = const {},
+    }) => _app(additionalSettings: additionalSettings).copyWith(
+      apkUrls: [for (final n in names) MapEntry(n, 'https://example.com/$n')],
+    );
+
+    test('is off by default', () {
+      expect(settings.updateHealthMultipleApksEnabled, isFalse);
+      expect(
+        resolveUpdateHealthConfig(const {}, settings).multipleApksEnabled,
+        isFalse,
+      );
+    });
+
+    test('the global toggle and the per-app override turn it on and off', () {
+      expect(
+        resolveUpdateHealthConfig(const {
+          'updateHealthMultipleApks': 'on',
+        }, settings).multipleApksEnabled,
+        isTrue,
+      );
+      settings.updateHealthMultipleApksEnabled = true;
+      expect(
+        resolveUpdateHealthConfig(const {}, settings).multipleApksEnabled,
+        isTrue,
+      );
+      expect(
+        resolveUpdateHealthConfig(const {
+          'updateHealthMultipleApks': 'off',
+        }, settings).multipleApksEnabled,
+        isFalse,
+      );
+    });
+
+    test('flags an app whose release offers two APKs', () {
+      expect(
+        evaluateUpdateHealthReasons(
+          withApks(['Dhizuku-v2.13.apk', 'Dhizuku-v2.13-testkey.apk']),
+          enabled,
+          now: now,
+        ),
+        contains(UpdateHealthReason.multipleApks),
+      );
+    });
+
+    test('does not flag a single APK or the add-time placeholder', () {
+      expect(
+        evaluateUpdateHealthReasons(withApks(['app.apk']), enabled, now: now),
+        isNot(contains(UpdateHealthReason.multipleApks)),
+      );
+      expect(
+        evaluateUpdateHealthReasons(
+          _app().copyWith(
+            apkUrls: [const MapEntry('placeholder', 'placeholder')],
+          ),
+          enabled,
+          now: now,
+        ),
+        isNot(contains(UpdateHealthReason.multipleApks)),
+      );
+    });
+
+    test('does not flag track-only apps or when the check is off', () {
+      expect(
+        evaluateUpdateHealthReasons(
+          withApks(['a.apk', 'b.apk'], additionalSettings: {'trackOnly': true}),
+          enabled,
+          now: now,
+        ),
+        isNot(contains(UpdateHealthReason.multipleApks)),
+      );
+      expect(
+        evaluateUpdateHealthReasons(
+          withApks(['a.apk', 'b.apk']),
+          const UpdateHealthConfig(),
+          now: now,
+        ),
+        isNot(contains(UpdateHealthReason.multipleApks)),
+      );
+    });
+
+    test('counts as a config-related reason', () {
+      expect(
+        isConfigRelatedUpdateHealthReason(UpdateHealthReason.multipleApks),
+        isTrue,
+      );
+    });
+  });
 }

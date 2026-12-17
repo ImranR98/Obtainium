@@ -144,6 +144,12 @@ class UpdateHealthPage extends StatelessWidget {
               settingsProvider.updateHealthMissingCertHashEnabled = value,
         ),
         ToggleTile(
+          label: tr('updateHealthMultipleApksCheck'),
+          value: settingsProvider.updateHealthMultipleApksEnabled,
+          onChanged: (value) =>
+              settingsProvider.updateHealthMultipleApksEnabled = value,
+        ),
+        ToggleTile(
           label: tr('showUpdateHealthIndicator'),
           value: settingsProvider.showUpdateHealthIndicator,
           onChanged: (value) =>
