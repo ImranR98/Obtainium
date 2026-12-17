@@ -71,25 +71,18 @@ class FDroid extends AppSource {
   ];
 
   @override
+  String standardizeUrl(String url) => hostIdenticalDespiteAnyChange
+      ? sourceSpecificStandardizeURL(preStandardizeUrl(url))
+      : super.standardizeUrl(url);
+
+  @override
   String sourceSpecificStandardizeURL(String url, {bool forSelection = false}) {
-    final RegExp standardUrlRegExB = RegExp(
-      '^https?://(www\\.)?${getSourceRegex(hosts)}/+[^/]+/+packages/+[^/]+',
-      caseSensitive: false,
+    final packageUrl = standardizeUrlWithRegex(
+      url,
+      subdomainPrefix: r'(www\.)?',
+      pathPattern: r'/+(?:[^/?#]+/+)?packages/+[^/?#]+',
     );
-    RegExpMatch? match = standardUrlRegExB.firstMatch(url);
-    if (match != null) {
-      url =
-          'https://${Uri.parse(match.group(0)!).host}/packages/${Uri.parse(url).pathSegments.where((s) => s.trim().isNotEmpty).last}';
-    }
-    final RegExp standardUrlRegExA = RegExp(
-      '^https?://(www\\.)?${getSourceRegex(hosts)}/+packages/+[^/]+',
-      caseSensitive: false,
-    );
-    match = standardUrlRegExA.firstMatch(url);
-    if (match == null) {
-      throw InvalidURLError(name);
-    }
-    return match.group(0)!;
+    return 'https://${hosts.first}/packages/${packageUrl.split('/').last}/';
   }
 
   @override
@@ -378,7 +371,10 @@ class FDroid extends AppSource {
       return APKDetails(
         version,
         getApkUrlsFromUrls(apkUrls.toSet().toList()),
-        AppNames(sourceName, Uri.parse(standardUrl).pathSegments.last),
+        AppNames(
+          sourceName,
+          Uri.parse(standardUrl).pathSegments.lastWhere((s) => s.isNotEmpty),
+        ),
         releaseDate: releaseDate,
       );
     } else {
