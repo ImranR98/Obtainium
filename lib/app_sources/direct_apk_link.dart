@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:obtainium/app_sources/html.dart';
 import 'package:obtainium/components/generated_form_model.dart';
 import 'package:obtainium/custom_errors.dart';
+import 'package:obtainium/models/version_plan.dart';
 import 'package:obtainium/providers/source_provider.dart';
 
 /// Tracks an APK at a direct URL (e.g. `https://example.com/app.apk`).
@@ -13,13 +14,18 @@ class DirectAPKLink extends AppSource {
   @override
   String get name => tr('directAPKLink');
 
+  @override
+  VersionCapabilities get versionCapabilities => const VersionCapabilities(
+    directApk: true,
+    matchingDisallowed: true,
+    regexAvailable: false,
+  );
+
   DirectAPKLink() {
     versionDetectionDisallowed = true;
     excludeCommonSettingKeys = [
       'versionExtractionRegEx',
       'matchGroupToUse',
-      'versionDetection',
-      'useVersionCodeAsOSVersion',
       'apkFilterRegEx',
       'autoApkFilterByArch',
     ];
@@ -33,18 +39,6 @@ class DirectAPKLink extends AppSource {
       (element) =>
           element.where((element) => element.key == 'requestHeader').isNotEmpty,
     ),
-    [GeneratedFormHeader(label: tr('sectionVersionOptions'))],
-    [
-      GeneratedFormDropdown(
-        'defaultPseudoVersioningMethod',
-        [
-          MapEntry('partialAPKHash', tr('partialAPKHash')),
-          const MapEntry('ETag', 'ETag'),
-        ],
-        label: tr('defaultPseudoVersioningMethod'),
-        value: 'partialAPKHash',
-      ),
-    ],
     [GeneratedFormHeader(label: tr('sectionZipOptions'))],
     [
       GeneratedFormTextField(
@@ -95,14 +89,49 @@ class DirectAPKLink extends AppSource {
       final additionalSettingsNew = getDefaultValuesFromFormItems(
         html.combinedAppSpecificSettingFormItems,
       );
+      if (!additionalSettings.containsKey(versionSourceSetting)) {
+        additionalSettingsNew[versionSourceSetting] = resolveVersionSource(
+          versionCapabilities,
+          additionalSettings,
+        ).name;
+      }
+      for (final key in const [
+        extractVersionFromApkSetting,
+        latestVersionIsPseudoSetting,
+        autoDisabledSettingNoticesSetting,
+      ]) {
+        if (additionalSettings.containsKey(key)) {
+          additionalSettingsNew[key] = additionalSettings[key];
+        }
+      }
       for (var s in additionalSettings.keys) {
         if (additionalSettingsNew.containsKey(s)) {
           additionalSettingsNew[s] = additionalSettings[s];
         }
       }
       additionalSettingsNew['directAPKLink'] = true;
-      additionalSettingsNew['versionDetection'] = false;
-      return await html.getLatestAPKDetails(standardUrl, additionalSettingsNew);
+      setInstalledVersionMatch(
+        additionalSettingsNew,
+        InstalledVersionMatch.off,
+      );
+      final details = await html.getLatestAPKDetails(
+        standardUrl,
+        additionalSettingsNew,
+      );
+      for (final key in const [
+        versionSourceSetting,
+        extractVersionFromApkSetting,
+        latestVersionIsPseudoSetting,
+        autoDisabledSettingNoticesSetting,
+      ]) {
+        if (additionalSettingsNew.containsKey(key)) {
+          additionalSettings[key] = additionalSettingsNew[key];
+        } else {
+          additionalSettings.remove(key);
+        }
+      }
+      setInstalledVersionMatch(additionalSettings, InstalledVersionMatch.off);
+      return details;
     } catch (e) {
       rethrowOrWrapError(e);
     }

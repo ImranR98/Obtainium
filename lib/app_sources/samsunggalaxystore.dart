@@ -29,6 +29,7 @@ class SamsungGalaxyStore extends AppSource {
     ];
     inferAppIdFromUrlPath = false;
     showReleaseDateAsVersionToggle = true;
+    nativeVersionCodeMatching = true;
     changeLogIfAnyIsMarkDown = false;
     canSearch = true;
   }
@@ -711,7 +712,7 @@ class SamsungGalaxyStore extends AppSource {
     );
     return _withStoreDetails(
       APKDetails(
-        settings['useVersionCodeAsOSVersion'] == true
+        usesVersionCodeAsInstalledVersion(TypedSettings(settings))
             ? versionCode.toString()
             : version,
         [MapEntry('$packageName.apk', apkUrl.toString())],
@@ -993,7 +994,7 @@ class SamsungGalaxyStore extends AppSource {
     }
     final apkUrl = _downloadUri(fields['downloadURI'] ?? '');
     final result = APKDetails(
-      additionalSettings['useVersionCodeAsOSVersion'] == true
+      usesVersionCodeAsInstalledVersion(TypedSettings(additionalSettings))
           ? versionCode.toString()
           : version,
       [MapEntry('$packageName.apk', apkUrl.toString())],
