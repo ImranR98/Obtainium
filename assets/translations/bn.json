@@ -335,6 +335,7 @@
         "one": "{} মিনিট",
         "other": "{} মিনিট"
     },
+    "monochrome": "Monochrome",
     "more": "আরও",
     "moveNonInstalledAppsToBottom": "ইনস্টল না করা অ্যাপগুলো অ্যাপ ভিউয়ের নিচে নিয়ে যান",
     "multipleSigners": "একাধিক সাইনার",

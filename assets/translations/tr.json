@@ -335,6 +335,7 @@
         "one": "{} dakika",
         "other": "{} dakika"
     },
+    "monochrome": "Monochrome",
     "more": "Daha fazla",
     "moveNonInstalledAppsToBottom": "Yüklü olmayan uygulamaları uygulamalar görünümünün altına taşı",
     "multipleSigners": "Birden fazla imzacı",

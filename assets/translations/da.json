@@ -335,6 +335,7 @@
         "one": "{} minut",
         "other": "{} minutter"
     },
+    "monochrome": "Monochrome",
     "more": "Mere",
     "moveNonInstalledAppsToBottom": "Flyt ikke-installerede apps nederst i app-visning",
     "multipleSigners": "Flere signere",

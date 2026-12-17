@@ -335,6 +335,7 @@
         "one": "{} perc",
         "other": "{} perc"
     },
+    "monochrome": "Monochrome",
     "more": "További",
     "moveNonInstalledAppsToBottom": "Nem telepített alkalmazások áthelyezése az alkalmazásnézet aljára",
     "multipleSigners": "Többen is aláírták",

@@ -335,6 +335,7 @@
         "one": "{} 分鐘",
         "other": "{} 分鐘"
     },
+    "monochrome": "Monochrome",
     "more": "更多",
     "moveNonInstalledAppsToBottom": "將未安裝的應用程式移至應用程式檢視底部",
     "multipleSigners": "多個簽署者",
