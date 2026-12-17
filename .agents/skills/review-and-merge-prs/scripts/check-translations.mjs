@@ -125,16 +125,45 @@ function checkKeyStructure(en, local, file, errors, label = '') {
     if (en && typeof en === 'object' && local && typeof local === 'object') {
         const enKeys = Object.keys(en)
         const localKeys = Object.keys(local)
+        const cldrCategories = new Set(['zero', 'one', 'two', 'few', 'many', 'other'])
         const missing = enKeys.filter((key) => !localKeys.includes(key))
         const extra = localKeys.filter((key) => !enKeys.includes(key))
+        const unexpectedExtra = extra.filter((key) => !cldrCategories.has(key))
         if (missing.length) {
             errors.push({ level: 'ERROR', file, message: `${prefix}missing plural keys: ${missing.join(', ')}` })
         }
-        if (extra.length) {
-            errors.push({ level: 'ERROR', file, message: `${prefix}unexpected plural keys: ${extra.join(', ')}` })
+        if (unexpectedExtra.length) {
+            errors.push({
+                level: 'ERROR',
+                file,
+                message: `${prefix}unexpected plural keys: ${unexpectedExtra.join(', ')}`,
+            })
         }
         for (const key of enKeys) {
             if (key in local) checkKeyStructure(en[key], local[key], file, errors, label ? `${label}.${key}` : key)
+        }
+        const placeholderReference = en.other ?? en.one
+        for (const key of extra) {
+            if (!cldrCategories.has(key)) continue
+            if (typeof placeholderReference === 'string' || typeof local[key] === 'string') {
+                if (typeof placeholderReference !== typeof local[key]) {
+                    errors.push({
+                        level: 'ERROR',
+                        file,
+                        message: `${prefix}${key}: value type differs from en.json`,
+                    })
+                } else if (typeof placeholderReference === 'string') {
+                    const expected = placeholders(placeholderReference)
+                    const actual = placeholders(local[key])
+                    if (JSON.stringify(expected) !== JSON.stringify(actual)) {
+                        errors.push({
+                            level: 'ERROR',
+                            file,
+                            message: `${prefix}${key}: placeholder mismatch: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`,
+                        })
+                    }
+                }
+            }
         }
     }
 }
@@ -170,7 +199,7 @@ function checkFile(file, headRaw, baseRaw, enHead, enBase, errors) {
 
     if (base) {
         const baseKeys = Object.keys(base)
-        const removed = baseKeys.filter((key) => !headKeys.includes(key))
+        const removed = baseKeys.filter((key) => !headKeys.includes(key) && enKeys.includes(key))
         if (removed.length) {
             errors.push({ level: 'ERROR', file, message: `keys removed from this locale: ${removed.join(', ')}` })
         }
