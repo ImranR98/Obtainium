@@ -569,6 +569,7 @@ class AppsPageState extends State<AppsPage> {
                 .map((a) => a.copyWith(categories: categories))
                 .toList();
             unawaited(appsProvider.saveApps(changed));
+            if (mounted) clearSelected();
           }
         }
       } catch (err) {
@@ -1269,7 +1270,9 @@ class AppsPageState extends State<AppsPage> {
       groupBy,
       sourceProvider,
     );
-    if (!_collapseStateInitDone) {
+    if (!_collapseStateInitDone &&
+        !appsProvider.loadingApps &&
+        appsProvider.apps.isNotEmpty) {
       _collapseStateInitDone = true;
       if (settingsProvider.collapseGroupsOnStartup) {
         collapsedGroups = Set<String?>.from(listedGroups);

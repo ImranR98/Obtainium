@@ -21,7 +21,10 @@ class UpdateHealthPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final settingsProvider = context.watch<SettingsProvider>();
     final appsProvider = context.watch<AppsProvider>();
-    final apps = appsProvider.apps.values.map((e) => e.app).toList();
+    final apps = appsProvider.apps.values
+        .map((e) => e.app)
+        .where((a) => !isHiddenFromUpdateHealth(a, settingsProvider))
+        .toList();
     final flagged =
         apps.where((a) => hasUpdateHealthIssues(a, settingsProvider)).toList()
           ..sort(_byName);
@@ -135,10 +138,28 @@ class UpdateHealthPage extends StatelessWidget {
               settingsProvider.updateHealthFilteredReleasesCount = value,
         ),
         ToggleTile(
+          label: tr('updateHealthMissingCertHashCheck'),
+          value: settingsProvider.updateHealthMissingCertHashEnabled,
+          onChanged: (value) =>
+              settingsProvider.updateHealthMissingCertHashEnabled = value,
+        ),
+        ToggleTile(
+          label: tr('updateHealthMultipleApksCheck'),
+          value: settingsProvider.updateHealthMultipleApksEnabled,
+          onChanged: (value) =>
+              settingsProvider.updateHealthMultipleApksEnabled = value,
+        ),
+        ToggleTile(
           label: tr('showUpdateHealthIndicator'),
           value: settingsProvider.showUpdateHealthIndicator,
           onChanged: (value) =>
               settingsProvider.showUpdateHealthIndicator = value,
+        ),
+        ToggleTile(
+          label: tr('updateHealthHideNonInstalled'),
+          value: settingsProvider.updateHealthHideNonInstalled,
+          onChanged: (value) =>
+              settingsProvider.updateHealthHideNonInstalled = value,
         ),
       ]),
     );
