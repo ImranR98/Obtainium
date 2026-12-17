@@ -59,9 +59,11 @@ enum SortColumnSettings { added, nameAuthor, authorName, releaseDate }
 
 enum SortOrderSettings { ascending, descending }
 
-enum ColourSchemeMode { standard, vibrant, expressive, materialYou }
+enum ColourSchemeMode { standard, vibrant, expressive, materialYou, monochrome }
 
 enum ActionBannerMode { all, updatesOnly, none }
+
+enum VerificationShareMode { verifiedApps, anyApp, none }
 
 /// How much vertical space each app row uses in the app list.
 enum AppListDensity { standard, compact, dense }
@@ -995,12 +997,57 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  bool get updateHealthMissingCertHashEnabled {
+    return _getBool('updateHealthMissingCertHashEnabled') ?? false;
+  }
+
+  set updateHealthMissingCertHashEnabled(bool val) {
+    prefs?.setBool('updateHealthMissingCertHashEnabled', val);
+    notifyListeners();
+  }
+
+  bool get updateHealthMultipleApksEnabled {
+    return _getBool('updateHealthMultipleApksEnabled') ?? false;
+  }
+
+  set updateHealthMultipleApksEnabled(bool val) {
+    prefs?.setBool('updateHealthMultipleApksEnabled', val);
+    notifyListeners();
+  }
+
+  bool get removeDialogRemoveEntryDefault {
+    return _getBool('removeDialogRemoveEntryDefault') ?? true;
+  }
+
+  set removeDialogRemoveEntryDefault(bool val) {
+    prefs?.setBool('removeDialogRemoveEntryDefault', val);
+    notifyListeners();
+  }
+
+  bool get removeDialogUninstallDefault {
+    return _getBool('removeDialogUninstallDefault') ?? false;
+  }
+
+  set removeDialogUninstallDefault(bool val) {
+    prefs?.setBool('removeDialogUninstallDefault', val);
+    notifyListeners();
+  }
+
   bool get showUpdateHealthIndicator {
     return _getBool('showUpdateHealthIndicator') ?? true;
   }
 
   set showUpdateHealthIndicator(bool val) {
     prefs?.setBool('showUpdateHealthIndicator', val);
+    notifyListeners();
+  }
+
+  bool get updateHealthHideNonInstalled {
+    return _getBool('updateHealthHideNonInstalled') ?? false;
+  }
+
+  set updateHealthHideNonInstalled(bool val) {
+    prefs?.setBool('updateHealthHideNonInstalled', val);
     notifyListeners();
   }
 
@@ -1077,13 +1124,34 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  bool get beforeNewInstallsShareToAppVerifier {
-    return _getBool('beforeNewInstallsShareToAppVerifier') ?? true;
+  VerificationShareMode get verificationShareMode {
+    final stored = _getString('verificationShareMode');
+    if (stored != null &&
+        VerificationShareMode.values.any((m) => m.name == stored)) {
+      return VerificationShareMode.values.byName(stored);
+    }
+    return _getBool('beforeNewInstallsShareToAppVerifier') == false
+        ? VerificationShareMode.none
+        : VerificationShareMode.verifiedApps;
   }
 
-  set beforeNewInstallsShareToAppVerifier(bool val) {
-    prefs?.setBool('beforeNewInstallsShareToAppVerifier', val);
+  set verificationShareMode(VerificationShareMode mode) {
+    prefs?.setString('verificationShareMode', mode.name);
     notifyListeners();
+  }
+
+  Future<void> defaultLegacyVerifierUsersToAnyApp({
+    required bool isFirstRun,
+    required Future<bool> Function() legacyVerifierInstalled,
+  }) async {
+    if (_getBool('legacyVerifierCheckDone') == true) return;
+    if (!isFirstRun &&
+        _getString('verificationShareMode') == null &&
+        _getBool('beforeNewInstallsShareToAppVerifier') != false &&
+        await legacyVerifierInstalled()) {
+      verificationShareMode = VerificationShareMode.anyApp;
+    }
+    await prefs?.setBool('legacyVerifierCheckDone', true);
   }
 
   /// Warn (and require confirmation) when a downloaded APK's signing

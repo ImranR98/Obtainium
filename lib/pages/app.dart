@@ -18,6 +18,7 @@ import 'package:obtainium/providers/notifications_provider.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
+import 'package:obtainium/providers/web_view_theme_bridge.dart';
 import 'package:obtainium/utils/update_health.dart';
 import 'package:obtainium/utils/locale_utils.dart';
 import 'package:obtainium/main.dart';
@@ -74,6 +75,7 @@ class _AppPageState extends State<AppPage> {
   bool _webViewReady = false;
   bool get webViewReady => _webViewReady;
   String? _webViewError;
+  final WebViewThemeTracker _webViewTheme = WebViewThemeTracker();
   bool _pendingAppIdChange = false;
   AppInMemory? prevApp;
   bool updating = false;
@@ -165,6 +167,17 @@ class _AppPageState extends State<AppPage> {
       _sourceProvider = context.read<SourceProvider>();
       _initialized = true;
     }
+    _syncWebViewTheme();
+  }
+
+  void _syncWebViewTheme() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    if (_webViewTheme.dark == dark) return;
+    if (_webViewTheme.update(dark)) {
+      webViewController = null;
+      webViewLoaded = false;
+    }
+    unawaited(WebViewThemeBridge.instance.setDark(dark));
   }
 
   @override
@@ -393,6 +406,15 @@ class _AppPageState extends State<AppPage> {
     unawaited(appsProvider.saveApps([app.app]));
   }
 
+  void toggleSkippedVersion(AppInMemory app) {
+    settingsProvider.selectionClick();
+    final skipped = app.app.skippedVersion == app.app.latestVersion;
+    app.app = app.app.copyWith(
+      skippedVersion: skipped ? null : app.app.latestVersion,
+    );
+    unawaited(appsProvider.saveApps([app.app]));
+  }
+
   Future<bool> removeApp(BuildContext context, AppInMemory? app) async {
     if (app == null) return false;
     return await appsProvider.removeAppsWithModal(context, [app.app]) == true;
@@ -600,6 +622,22 @@ class _AppPageState extends State<AppPage> {
           tooltip: tr('markUpdated'),
           icon: const Icon(Icons.done),
         ),
+      if (app != null &&
+          !trackOnly &&
+          canSkipLatestVersion(app.app, settingsProvider))
+        IconButton(
+          onPressed: app.downloadProgress != null || updating
+              ? null
+              : () => toggleSkippedVersion(app),
+          tooltip: app.app.skippedVersion == app.app.latestVersion
+              ? tr('stopSkippingVersion')
+              : tr('skipThisVersion'),
+          icon: Icon(
+            app.app.skippedVersion == app.app.latestVersion
+                ? Icons.undo_rounded
+                : Icons.skip_next_rounded,
+          ),
+        ),
       if ((!isVersionDetectionStandard || trackOnly) &&
           app?.app.installedVersion != null &&
           app?.app.installedVersion == app?.app.latestVersion)
@@ -764,52 +802,24 @@ class _AppPageState extends State<AppPage> {
     ];
   }
 
-  Widget _buildAppIcon(AppInMemory? app) {
-    final icon = AppIcon(bytes: app?.icon, size: 56, radius: 14);
-    if (app == null || app.installedInfo == null) return icon;
-    void openApp() {
-      settingsProvider.lightImpact();
-      packageManager.openApp(app.app.id);
-    }
-
-    return AppIconAction(
-      semanticLabel: tr('openApp', args: [app.name]),
-      onTap: openApp,
-      borderRadius: 14,
-      child: icon,
-    );
-  }
-
   Widget _buildHeaderSection(AppInMemory? app) {
+    final installed = app?.installedInfo != null;
     return _buildSection(
       true,
       true,
+      padding: EdgeInsets.zero,
       children: [
-        Row(
-          children: [
-            _buildAppIcon(app),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    app?.name ?? tr('app'),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    tr('byX', args: [app?.author ?? tr('unknown')]),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        AppHeaderCard(
+          icon: AppIcon(bytes: app?.icon, size: 56, radius: 14),
+          name: app?.name ?? tr('app'),
+          author: app?.author ?? tr('unknown'),
+          isTV: settingsProvider.isTV,
+          onOpen: installed
+              ? () {
+                  settingsProvider.lightImpact();
+                  packageManager.openApp(app!.app.id);
+                }
+              : null,
         ),
       ],
     );
@@ -819,6 +829,10 @@ class _AppPageState extends State<AppPage> {
     var label = appInstalledVersionText(app);
     if (app?.installedVersion != app?.latestVersion) {
       label += '\n${app?.latestVersion} ${tr('latest')}';
+      if (app?.skippedVersion != null &&
+          app?.skippedVersion == app?.latestVersion) {
+        label += ' (${tr('versionSkipped')})';
+      }
     }
     return label;
   }
@@ -1116,18 +1130,7 @@ class _AppPageState extends State<AppPage> {
               ),
             ),
             ...a.certificateHashes.map(
-              (h) => Tooltip(
-                message: tr('copyToClipboard'),
-                child: GestureDetector(
-                  onLongPress: () {
-                    copyToClipboard(context, h);
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Text(h, style: theme.textTheme.bodySmall),
-                  ),
-                ),
-              ),
+              (h) => CertificateHashText(packageName: a.app.id, hash: h),
             ),
           ],
         ),

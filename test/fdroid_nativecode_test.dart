@@ -2,11 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:obtainium/app_sources/fdroid.dart';
 import 'package:obtainium/models/app.dart';
+import 'package:obtainium/providers/source_provider.dart' show SourceProvider;
 
 const _appId = 'org.proninyaroslav.libretorrent';
 const _apiUrl = 'https://f-droid.org/api/v1/packages/$_appId';
 const _pageUrl = 'https://f-droid.org/en/packages/$_appId/';
-const _standardUrl = 'https://f-droid.org/packages/$_appId';
+const _standardUrl = 'https://f-droid.org/packages/$_appId/';
 
 const _apiResponse =
     '''
@@ -92,6 +93,31 @@ const _defaultSettings = {
 };
 
 void main() {
+  group('F-Droid package URLs (#3584)', () {
+    test('normalizes localized and direct links to the same URL', () {
+      final source = FDroid();
+      for (final url in [
+        'https://f-droid.org/packages/$_appId',
+        'https://f-droid.org/pl/packages/$_appId',
+        'https://f-droid.org/packages/$_appId?ref=share#latest',
+        _pageUrl,
+        _standardUrl,
+      ]) {
+        expect(source.standardizeUrl(url), _standardUrl, reason: url);
+      }
+    });
+
+    test('normalizes only the official host when selected manually', () {
+      String normalize(String url) => SourceProvider()
+          .getSource(url, overrideSource: FDroid().sourceIdentifier)
+          .standardizeUrl(url);
+
+      const custom = 'https://example.org/fdroid/packages/$_appId';
+      expect(normalize(_pageUrl), _standardUrl);
+      expect(normalize(custom), custom);
+    });
+  });
+
   group('parseNativecodesFromPackagePage', () {
     test('maps each version code to its native architectures', () {
       final nativecodes = FDroid.parseNativecodesFromPackagePage(_page);
@@ -146,6 +172,7 @@ void main() {
       expect(details.apkUrls, hasLength(1));
       expect(details.apkUrls.single.value, endsWith('${_appId}_9000352.apk'));
       expect(details.version, '4.1.1');
+      expect(details.names.name, _appId);
       expect(source.requestedUrls, contains(_pageUrl));
     });
 
@@ -365,6 +392,22 @@ ${_versionBlock('4.1.1', 9000353, null)}
         const {
           1: ['armeabi-v7a'],
           2: ['arm64-v8a'],
+        },
+        const ['arm64-v8a', 'armeabi-v7a'],
+      );
+      expect(filtered, hasLength(1));
+      expect(filtered!.single['versionCode'], 2);
+    });
+
+    test('prefers a universal build over a secondary device ABI', () {
+      final filtered = FDroid.filterReleasesByNativecode(
+        [
+          {'versionCode': 1},
+          {'versionCode': 2},
+        ],
+        const {
+          1: ['armeabi-v7a'],
+          2: [],
         },
         const ['arm64-v8a', 'armeabi-v7a'],
       );

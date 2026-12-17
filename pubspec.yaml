@@ -34,7 +34,7 @@ dependencies:
   android_package_installer: # TODO: Upstream PR pending; if not accepted, keep fork maintained
     git:
       url: https://github.com/ImranR98/android_package_installer
-      ref: 94525707bd1fba8cba4d19b4cb2b928580913510
+      ref: a920459aa57694e8952836637680c0e744fcd035
   android_package_manager: # TODO: Submit PR to upstream and switch back when merged
     git:
       url: https://github.com/ImranR98/android_package_manager
