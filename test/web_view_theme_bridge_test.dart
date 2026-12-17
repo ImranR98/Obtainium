@@ -26,4 +26,15 @@ void main() {
     );
     await WebViewThemeBridge.instance.setDark(true);
   });
+
+  test('theme tracker reports when a controller should be recreated', () {
+    final tracker = WebViewThemeTracker();
+    expect(tracker.dark, isNull);
+    expect(tracker.update(false), isFalse);
+    expect(tracker.dark, isFalse);
+    expect(tracker.update(false), isFalse);
+    expect(tracker.update(true), isTrue);
+    expect(tracker.dark, isTrue);
+    expect(tracker.update(true), isFalse);
+  });
 }

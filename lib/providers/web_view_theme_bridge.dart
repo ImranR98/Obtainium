@@ -20,3 +20,18 @@ class WebViewThemeBridge {
     }
   }
 }
+
+/// Tracks the brightness last applied to the native WebView theme.
+class WebViewThemeTracker {
+  bool? _dark;
+
+  bool? get dark => _dark;
+
+  /// Records [dark] and returns true when an existing WebView controller should
+  /// be recreated to pick up the new theme.
+  bool update(bool dark) {
+    final previous = _dark;
+    _dark = dark;
+    return previous != null && previous != dark;
+  }
+}

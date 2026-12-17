@@ -75,7 +75,7 @@ class _AppPageState extends State<AppPage> {
   bool _webViewReady = false;
   bool get webViewReady => _webViewReady;
   String? _webViewError;
-  bool? _webViewDark;
+  final WebViewThemeTracker _webViewTheme = WebViewThemeTracker();
   bool _pendingAppIdChange = false;
   AppInMemory? prevApp;
   bool updating = false;
@@ -167,6 +167,17 @@ class _AppPageState extends State<AppPage> {
       _sourceProvider = context.read<SourceProvider>();
       _initialized = true;
     }
+    _syncWebViewTheme();
+  }
+
+  void _syncWebViewTheme() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    if (_webViewTheme.dark == dark) return;
+    if (_webViewTheme.update(dark)) {
+      webViewController = null;
+      webViewLoaded = false;
+    }
+    unawaited(WebViewThemeBridge.instance.setDark(dark));
   }
 
   @override
@@ -470,15 +481,6 @@ class _AppPageState extends State<AppPage> {
           ),
         ),
       );
-    }
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    if (_webViewDark != dark) {
-      if (_webViewDark != null) {
-        webViewController = null;
-        webViewLoaded = false;
-      }
-      _webViewDark = dark;
-      unawaited(WebViewThemeBridge.instance.setDark(dark));
     }
     final webController = ensureWebViewController(app.app.url)
       ..setBackgroundColor(Theme.of(context).colorScheme.surface);
