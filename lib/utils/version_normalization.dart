@@ -12,7 +12,9 @@
 // update:
 //  * Only *packaging* words are ignored (see [_ignorableVersionTokens]);
 //    pre-release qualifiers such as `alpha`/`beta`/`rc` keep their ordering
-//    meaning and are never stripped.
+//    meaning. The one exception is a qualifier *before* the version number on
+//    the release side (`beta-1.81`): that is a channel label in the tag, and
+//    the APK built from it reports `1.81`.
 //  * Conflicting packaging words are not treated as the same build:
 //    `1.6.15-debug` installed and `1.6.15-release` published is an update.
 //  * [installedMatchesRemote] only allows the *installed* side to carry extra
@@ -172,7 +174,13 @@ bool installedMatchesRemote({
   final partsInstalled = _analyze(installed);
   final partsRemote = _analyze(remote);
   if (partsInstalled.core.isEmpty || partsRemote.core.isEmpty) return false;
-  if (!_sameTokens(partsInstalled.core, partsRemote.core)) return false;
+  if (!_sameTokens(partsInstalled.core, partsRemote.core) &&
+      !_sameTokens(
+        partsInstalled.core,
+        _withoutLeadingChannelLabel(partsRemote.core),
+      )) {
+    return false;
+  }
   if (!partsInstalled.packaging.containsAll(partsRemote.packaging)) {
     return false;
   }
@@ -183,6 +191,25 @@ bool installedMatchesRemote({
     return false;
   }
   return true;
+}
+
+List<String> _withoutLeadingChannelLabel(List<String> core) {
+  var start = 0;
+  while (start < core.length && _preReleaseQualifiers.contains(core[start])) {
+    start++;
+  }
+  if (start > 0 &&
+      start + 1 < core.length &&
+      core[start] == 'v' &&
+      _firstNumber.hasMatch(core[start + 1])) {
+    start++;
+  }
+  if (start == 0 ||
+      start == core.length ||
+      !_firstNumber.hasMatch(core[start])) {
+    return core;
+  }
+  return core.sublist(start);
 }
 
 /// Whether [tag] is a major-only pre-release tag (e.g. `v151_beta`) for the

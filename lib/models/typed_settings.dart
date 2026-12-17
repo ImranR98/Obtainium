@@ -25,6 +25,16 @@ class TypedSettings {
     return defaultValue;
   }
 
+  bool? getBoolOrNull(String key) {
+    final val = _raw[key];
+    if (val is bool) return val;
+    if (val is String) {
+      if (val == 'true') return true;
+      if (val == 'false') return false;
+    }
+    return null;
+  }
+
   int? getIntOrNull(String key) {
     final val = _raw[key];
     if (val is int) return val;

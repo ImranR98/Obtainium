@@ -7,9 +7,11 @@ import 'package:html/parser.dart';
 import 'package:http/http.dart';
 import 'package:obtainium/components/generated_form_model.dart';
 import 'package:obtainium/custom_errors.dart';
+import 'package:obtainium/models/version_plan.dart';
 import 'package:obtainium/providers/apps_provider.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/providers/source_provider.dart';
+import 'package:obtainium/services/apk_version_service.dart';
 import 'package:obtainium/utils/string_compare.dart';
 
 List<String> collectAllStringsFromJSONObject(dynamic obj) {
@@ -334,19 +336,12 @@ DateTime? extractHtmlReleaseDate(
 
 class HTML extends AppSource {
   @override
-  List<List<GeneratedFormItem>> get combinedAppSpecificSettingFormItems {
-    return super.combinedAppSpecificSettingFormItems.map((r) {
-      return r.map((e) {
-        if (e.key == 'versionExtractionRegEx') {
-          e.label = tr('versionExtractionRegEx');
-        }
-        if (e.key == 'matchGroupToUse') {
-          e.label = tr('matchGroupToUse');
-        }
-        return e;
-      }).toList();
-    }).toList();
-  }
+  VersionCapabilities get versionCapabilities => const VersionCapabilities(
+    html: true,
+    supportsReleaseDate: true,
+    nativeCodeMatching: true,
+    regexAvailable: true,
+  );
 
   List<List<GeneratedFormItem>> get _finalStepFormitems => [
     [
@@ -360,12 +355,6 @@ class HTML extends AppSource {
             return regExValidator(value);
           },
         ],
-      ),
-    ],
-    [
-      GeneratedFormSwitch(
-        'versionExtractWholePage',
-        label: tr('versionExtractWholePage'),
       ),
     ],
   ];
@@ -407,11 +396,14 @@ class HTML extends AppSource {
     ],
   ];
 
-  HTML() {
+  HTML({ApkVersionService? apkVersionService})
+    : _apkVersionService = apkVersionService ?? ApkVersionService() {
     name = 'HTML';
     suppressStandardVersionExtraction = true;
     showReleaseDateAsVersionToggle = true;
   }
+
+  final ApkVersionService _apkVersionService;
 
   @override
   List<List<GeneratedFormItem>>
@@ -425,46 +417,6 @@ class HTML extends AppSource {
     ],
     _finalStepFormitems[0],
     ..._commonFormItems,
-    [GeneratedFormHeader(label: tr('sectionVersionOptions'))],
-    ..._finalStepFormitems.sublist(1),
-    [
-      GeneratedFormDropdown(
-        'defaultPseudoVersioningMethod',
-        [
-          MapEntry('partialAPKHash', tr('partialAPKHash')),
-          MapEntry('APKLinkHash', tr('APKLinkHash')),
-          const MapEntry('ETag', 'ETag'),
-        ],
-        label: tr('defaultPseudoVersioningMethod'),
-        value: 'partialAPKHash',
-      ),
-    ],
-    [GeneratedFormHeader(label: tr('releaseDate'))],
-    [
-      GeneratedFormTextField(
-        'releaseDateRegEx',
-        label: tr('releaseDateRegEx'),
-        required: false,
-        hint: r'Last modified: (.*)',
-        additionalValidators: [(value) => regExValidator(value)],
-      ),
-    ],
-    [
-      GeneratedFormTextField(
-        'releaseDateMatchGroup',
-        label: tr('matchGroupToUseForX', args: [tr('releaseDateRegEx')]),
-        required: false,
-        hint: r'$0',
-      ),
-    ],
-    [
-      GeneratedFormTextField(
-        'releaseDateDateFormat',
-        label: tr('releaseDateDateFormat'),
-        required: false,
-        hint: 'EEE. MMMM d, yyyy - h:mma',
-      ),
-    ],
     [GeneratedFormHeader(label: tr('sectionRequestHeaders'))],
     [
       GeneratedFormSubForm(
@@ -507,6 +459,39 @@ class HTML extends AppSource {
         label: tr('zippedApkFilterRegEx'),
         required: false,
         additionalValidators: [(value) => regExValidator(value)],
+      ),
+    ],
+  ];
+
+  @override
+  List<List<GeneratedFormItem>> get additionalSourceFormItemsAfterVersion => [
+    [GeneratedFormHeader(label: tr('releaseDate'))],
+    [
+      GeneratedFormTextField(
+          'releaseDateRegEx',
+          label: tr('releaseDateRegEx'),
+          required: false,
+          hint: r'Last modified: (.*)',
+          additionalValidators: [(value) => regExValidator(value)],
+        )
+        ..requiredWhen = (values) =>
+            resolveVersionSource(versionCapabilities, values) ==
+            VersionSource.releaseDate,
+    ],
+    [
+      GeneratedFormTextField(
+        'releaseDateMatchGroup',
+        label: tr('matchGroupToUseForX', args: [tr('releaseDateRegEx')]),
+        required: false,
+        hint: r'$0',
+      ),
+    ],
+    [
+      GeneratedFormTextField(
+        'releaseDateDateFormat',
+        label: tr('releaseDateDateFormat'),
+        required: false,
+        hint: 'EEE. MMMM d, yyyy - h:mma',
       ),
     ],
   ];
@@ -610,14 +595,19 @@ class HTML extends AppSource {
           'Failed to decode URI for version extraction: ${e.toString()}',
         );
       }
-      String? version;
-      version = extractVersion(
-        additionalSettings['versionExtractionRegEx'] as String?,
-        additionalSettings['matchGroupToUse'] as String?,
-        additionalSettings['versionExtractWholePage'] == true
-            ? versionExtractionWholePageString
-            : relDecoded,
+      final capabilities = additionalSettings['directAPKLink'] == true
+          ? const VersionCapabilities(
+              directApk: true,
+              matchingDisallowed: true,
+              regexAvailable: false,
+            )
+          : versionCapabilities;
+      final versionSource = resolveVersionSource(
+        capabilities,
+        additionalSettings,
       );
+      String? version;
+      var usedPseudo = false;
       // Use a local copy for the request helpers: additionalSettings is stored
       // on the App, and writing the transient resolved URL into it would leak
       // into the app's persisted configuration.
@@ -628,23 +618,105 @@ class HTML extends AppSource {
         rel,
         forAPKDownload: true,
       );
-      if (version == null &&
-          requestSettings['defaultPseudoVersioningMethod'] == 'ETag') {
-        version = await checkETagHeader(
+      final pseudoMethod = requestSettings['defaultPseudoVersioningMethod']
+          ?.toString();
+      Future<String> readPseudoVersion() async {
+        if (pseudoMethod == 'ETag') {
+          final etag = await checkETagHeader(
+            requestSettings,
+            headers: apkReqHeaders,
+          );
+          if (etag == null || etag.isEmpty) {
+            throw NoVersionError();
+          }
+          return etag;
+        }
+        if (pseudoMethod == 'APKLinkHash') {
+          return rel.hashCode.toString();
+        }
+        return (await checkPartialDownloadHashDynamic(
           requestSettings,
           headers: apkReqHeaders,
-        );
-        if (version == null || version.isEmpty) {
-          throw NoVersionError();
-        }
+        )).toString();
       }
-      version ??=
-          requestSettings['defaultPseudoVersioningMethod'] == 'APKLinkHash'
-          ? rel.hashCode.toString()
-          : (await checkPartialDownloadHashDynamic(
-              requestSettings,
+
+      if (versionSource == VersionSource.releaseDate) {
+        version = '';
+        usedPseudo = true;
+      } else if (versionSource == VersionSource.regex) {
+        final regex = additionalSettings['versionExtractionRegEx'] as String?;
+        if (regex?.trim().isEmpty ?? true) {
+          throw NoVersionError(message: tr('versionRegexNoMatch'));
+        }
+        try {
+          version = extractVersion(
+            regex,
+            additionalSettings['matchGroupToUse'] as String?,
+            additionalSettings['versionExtractWholePage'] == true
+                ? versionExtractionWholePageString
+                : relDecoded,
+          );
+        } on NoVersionError {
+          throw NoVersionError(message: tr('versionRegexNoMatch'));
+        }
+        if (version == null) {
+          throw NoVersionError(message: tr('versionRegexNoMatch'));
+        }
+        removeAutoDisabledSettingNotice(
+          additionalSettings,
+          extractVersionFromApkSetting,
+        );
+      } else if (versionSource == VersionSource.apk) {
+        final fallbackActive = autoDisabledSettingNotices(
+          additionalSettings,
+        ).containsKey(extractVersionFromApkSetting);
+        if (!fallbackActive) {
+          try {
+            version = await _apkVersionService.readVersion(
+              rel,
+              additionalSettings: requestSettings,
               headers: apkReqHeaders,
-            )).toString();
+              allowVersionCode: usesVersionCodeAsInstalledVersion(
+                TypedSettings(requestSettings),
+              ),
+            );
+            additionalSettings[extractVersionFromApkSetting] = true;
+            removeAutoDisabledSettingNotice(
+              additionalSettings,
+              extractVersionFromApkSetting,
+            );
+          } on ApkVersionUnsupportedException catch (e) {
+            additionalSettings[extractVersionFromApkSetting] = true;
+            addAutoDisabledSettingNotice(
+              additionalSettings,
+              extractVersionFromApkSetting,
+              e.reason,
+            );
+            AppLogger.info(
+              'APK version extraction unreadable for $rel (${e.reason})',
+            );
+            if (pseudoMethod == 'ETag') {
+              version = e.fallbackEtagHash ?? e.fallbackPartialHash;
+            } else if (pseudoMethod != 'APKLinkHash') {
+              version = e.fallbackPartialHash;
+            }
+            if (version != null && version.isNotEmpty) {
+              usedPseudo = true;
+            }
+          }
+        }
+        if (version == null) {
+          version = await readPseudoVersion();
+          usedPseudo = true;
+        }
+      } else {
+        version = await readPseudoVersion();
+        usedPseudo = true;
+      }
+      setLatestVersionIsPseudo(
+        additionalSettings,
+        usedPseudo || versionSource == VersionSource.releaseDate,
+      );
       final releaseDate = extractHtmlReleaseDate(
         additionalSettings['releaseDateRegEx'] as String?,
         additionalSettings['releaseDateMatchGroup'] as String?,
@@ -654,6 +726,12 @@ class HTML extends AppSource {
         selectedLink: rel,
         baseUri: uri,
       );
+      if (versionSource == VersionSource.releaseDate) {
+        if (releaseDate == null) {
+          throw NoReleaseDateError();
+        }
+        version = releaseDate.microsecondsSinceEpoch.toString();
+      }
       return APKDetails(
         version,
         [rel].map((e) {

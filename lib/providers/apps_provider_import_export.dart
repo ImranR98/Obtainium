@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:easy_localization/easy_localization.dart';
 
 import 'package:obtainium/custom_errors.dart';
+import 'package:obtainium/models/app.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 
 import 'package:obtainium/providers/app_json_migration.dart';
@@ -21,7 +22,9 @@ String? resolveImportedInstalledVersion(
 ) {
   if (deviceInstalledVersion != null) return deviceInstalledVersion;
   if (app.settings.getBool('trackOnly') ||
-      !app.settings.getBool('versionDetection')) {
+      versionSourceIsReleaseDate(app.additionalSettings) ||
+      versionSourceIsPseudoOnly(app.additionalSettings) ||
+      !installedVersionMatchingEnabled(app.settings)) {
     return app.installedVersion;
   }
   return null;

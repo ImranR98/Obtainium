@@ -6,6 +6,7 @@ import 'package:http/http.dart';
 import 'package:obtainium/utils/string_compare.dart';
 import 'package:obtainium/components/generated_form_model.dart';
 import 'package:obtainium/custom_errors.dart';
+import 'package:obtainium/models/version_plan.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
@@ -42,15 +43,20 @@ bool isReleaseExcluded(
 class GitHub extends AppSource {
   static const int _fallbackCacheSeconds = 3600;
 
+  @override
+  String get versionSourceStandardLabel => tr('releaseTag');
+
   GitHub({bool hostChanged = false}) {
     name = 'GitHub';
     hosts = ['github.com'];
     appIdInferIsOptional = true;
     showReleaseDateAsVersionToggle = true;
+    supportsReleaseTitleVersionSource = true;
     this.hostChanged = hostChanged;
     allowIncludeZips = true;
     allowIncludeTarballs = true;
     canSearch = true;
+    shareUpdateRequests = true;
   }
 
   @override
@@ -171,13 +177,6 @@ class GitHub extends AppSource {
       GeneratedFormSwitch(
         'useLatestAssetDateAsReleaseDate',
         label: tr('useLatestAssetDateAsReleaseDate'),
-        value: false,
-      ),
-    ],
-    [
-      GeneratedFormSwitch(
-        'releaseTitleAsVersion',
-        label: tr('releaseTitleAsVersion'),
         value: false,
       ),
     ],
@@ -738,7 +737,8 @@ class GitHub extends AppSource {
       targetRelease['apkUrls'] = filteredApkUrls;
       targetRelease['filteredAssets'] = filteredApks;
       targetRelease['version'] =
-          additionalSettings['releaseTitleAsVersion'] == true
+          resolveVersionSource(versionCapabilities, additionalSettings) ==
+              VersionSource.releaseTitle
           ? nameToFilter
           : targetRelease['tag_name'] ?? targetRelease['name'];
       if (targetRelease['tarball_url'] != null) {

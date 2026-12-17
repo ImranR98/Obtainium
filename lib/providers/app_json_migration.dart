@@ -11,6 +11,7 @@ import 'package:obtainium/app_sources/huaweiappgallery.dart';
 import 'package:obtainium/components/generated_form_model.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/models/app.dart';
+import 'package:obtainium/models/version_plan.dart';
 import 'package:obtainium/providers/source_provider.dart' show SourceProvider;
 import 'package:obtainium/services/apk_filter_service.dart';
 
@@ -24,10 +25,8 @@ Map<String, dynamic> _migrateAppToHTML(
   final replacement = getDefaultValuesFromFormItems(
     HTML().combinedAppSpecificSettingFormItems,
   );
-  for (var s in replacement.keys) {
-    if (additionalSettings.containsKey(s)) {
-      replacement[s] = additionalSettings[s];
-    }
+  for (final entry in additionalSettings.entries) {
+    replacement[entry.key] = entry.value;
   }
   if (overrides != null) replacement.addAll(overrides);
   return replacement;
@@ -79,6 +78,30 @@ void _migrateVersionDetectionFormat(Map<String, dynamic> additionalSettings) {
     additionalSettings['versionDetection'] = false;
     additionalSettings['releaseDateAsVersion'] = true;
   }
+}
+
+/// Converts the old `versionDetection` / `useVersionCodeAsOSVersion` booleans
+/// to the single installed-version matching choice.
+void _migrateInstalledVersionMatch(
+  Map<String, dynamic> originalAdditionalSettings,
+  Map<String, dynamic> additionalSettings,
+) {
+  final existing = originalAdditionalSettings[installedVersionMatchSetting];
+  if (existing == InstalledVersionMatch.name.name ||
+      existing == InstalledVersionMatch.code.name ||
+      existing == InstalledVersionMatch.off.name) {
+    return;
+  }
+  final detection = additionalSettings[versionDetectionSetting];
+  final detectionOff = detection == false || detection == 'false';
+  final useCode =
+      additionalSettings[useVersionCodeAsOSVersionSetting] == true ||
+      additionalSettings[useVersionCodeAsOSVersionSetting] == 'true';
+  additionalSettings[installedVersionMatchSetting] = detectionOff
+      ? InstalledVersionMatch.off.name
+      : useCode
+      ? InstalledVersionMatch.code.name
+      : InstalledVersionMatch.name.name;
 }
 
 /// Converts legacy `supportFixedAPKURL` bool to `defaultPseudoVersioningMethod`.
@@ -246,7 +269,7 @@ void _migrateHuaweiAppGallery(
       isPseudoVersion(json['installedVersion']) ||
       isPseudoVersion(json['latestVersion']);
   if (!hasLegacyState) return;
-  additionalSettings['versionDetection'] = true;
+  setInstalledVersionMatch(additionalSettings, InstalledVersionMatch.name);
   additionalSettings.remove('releaseDateAsVersion');
   if (isPseudoVersion(json['installedVersion'])) {
     json['installedVersion'] = null;
@@ -267,6 +290,21 @@ void _migrateFdroidOverrides(Map<String, dynamic> json) {
       json['overrideSource'] = FDroidRepo().sourceIdentifier;
     }
   }
+}
+
+void _migrateVersionSource(
+  VersionCapabilities capabilities,
+  Map<String, dynamic> additionalSettings,
+  Map<String, dynamic> originalAdditionalSettings,
+) {
+  for (final key in versionUiOnlySettingKeys) {
+    additionalSettings.remove(key);
+  }
+  if (!originalAdditionalSettings.containsKey(versionSourceSetting)) {
+    additionalSettings.remove(versionSourceSetting);
+  }
+  final source = resolveVersionSource(capabilities, additionalSettings);
+  syncVersionSourceSettings(additionalSettings, source, capabilities);
 }
 
 /// Applies any legacy JSON transformations so the stored [json] matches the
@@ -291,6 +329,10 @@ Map<String, dynamic> appJSONCompatibilityModifiers(Map<String, dynamic> json) {
 
   _migrateAdditionalDataToSettings(json, additionalSettings, formItems);
   _migrateVersionDetectionFormat(additionalSettings);
+  _migrateInstalledVersionMatch(originalAdditionalSettings, additionalSettings);
+  if (source.versionDetectionDisallowed) {
+    setInstalledVersionMatch(additionalSettings, InstalledVersionMatch.off);
+  }
   _migratePseudoVersioningMethod(
     originalAdditionalSettings,
     additionalSettings,
@@ -324,6 +366,12 @@ Map<String, dynamic> appJSONCompatibilityModifiers(Map<String, dynamic> json) {
   if (source is HuaweiAppGallery) {
     _migrateHuaweiAppGallery(json, additionalSettings);
   }
+
+  _migrateVersionSource(
+    source.versionCapabilities,
+    additionalSettings,
+    originalAdditionalSettings,
+  );
 
   json['additionalSettings'] = jsonEncode(additionalSettings);
   _migrateFdroidOverrides(json);
