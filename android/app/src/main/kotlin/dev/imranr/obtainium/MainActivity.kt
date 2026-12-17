@@ -91,6 +91,8 @@ class MainActivity : FlutterActivity() {
     private inner class InstallWatcher(
         private val methodResult: MethodChannel.Result,
         private val expectedPackageName: String,
+        /** Runs once the handoff is settled, whichever way. */
+        private val cleanup: () -> Unit = {},
     ) {
         var responded = false
         var focusLost = false
@@ -121,8 +123,7 @@ class MainActivity : FlutterActivity() {
             installHandler.removeCallbacks(graceRunnable)
         }
 
-        fun complete(installed: Boolean, errorCode: Int?) {
-            if (responded) return
+        private fun settle() {
             responded = true
             if (installWatcher === this) {
                 installWatcher = null
@@ -132,6 +133,12 @@ class MainActivity : FlutterActivity() {
                 unregisterReceiver(receiver)
             } catch (_: Exception) {
             }
+            cleanup()
+        }
+
+        fun complete(installed: Boolean, errorCode: Int?) {
+            if (responded) return
+            settle()
             methodResult.success(
                 mapOf(
                     "installed" to installed,
@@ -142,15 +149,7 @@ class MainActivity : FlutterActivity() {
 
         fun completeError(code: String, message: String?) {
             if (responded) return
-            responded = true
-            if (installWatcher === this) {
-                installWatcher = null
-            }
-            installHandler.removeCallbacksAndMessages(null)
-            try {
-                unregisterReceiver(receiver)
-            } catch (_: Exception) {
-            }
+            settle()
             methodResult.error(code, message, null)
         }
     }
@@ -214,6 +213,23 @@ class MainActivity : FlutterActivity() {
                             result,
                         )
                     }
+                }
+                "watchPackageInstall" -> {
+                    val uri = call.argument<String>("uri")
+                    val expectedPackageName = call.argument<String>("expectedPackageName")
+                    if (uri.isNullOrEmpty() || expectedPackageName.isNullOrEmpty()) {
+                        result.error(
+                            "BAD_ARGS",
+                            "Missing uri or expectedPackageName",
+                            null,
+                        )
+                    } else {
+                        watchPackageInstall(uri, expectedPackageName, result)
+                    }
+                }
+                "stopWatchingPackageInstall" -> {
+                    installWatcher?.complete(installed = false, errorCode = null)
+                    result.success(null)
                 }
                 else -> result.notImplemented()
             }
@@ -331,7 +347,35 @@ class MainActivity : FlutterActivity() {
                 component = ComponentName(targetPackage, targetActivity)
             }
         }
-        val watcher = InstallWatcher(methodResult, expectedPackageName)
+        val watcher = watchInstall(InstallWatcher(methodResult, expectedPackageName))
+        try {
+            startActivityForResult(intent, THIRD_PARTY_INSTALL_REQUEST_CODE)
+        } catch (e: Exception) {
+            watcher.completeError("INSTALL_ERROR", e.message)
+        }
+    }
+
+    /**
+     * Resolves [methodResult] once the install of [expectedPackageName] from [uri], in Android's
+     * package installer opened by shizuku_apk_installer, is known. Started outside this activity,
+     * the installer reports no result: the package-change broadcast, the cancel grace once focus
+     * returns, or the timeout settles it. The installer's read access to [uri] ends with it.
+     */
+    private fun watchPackageInstall(
+        uri: String,
+        expectedPackageName: String,
+        methodResult: MethodChannel.Result,
+    ) {
+        installWatcher?.complete(installed = false, errorCode = null)
+        watchInstall(
+            InstallWatcher(methodResult, expectedPackageName) {
+                revokeUriPermission(Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            },
+        )
+    }
+
+    /** Makes [watcher] the tracked handoff: package changes and the hard timeout settle it. */
+    private fun watchInstall(watcher: InstallWatcher): InstallWatcher {
         installWatcher = watcher
         registerReceiver(
             watcher.receiver,
@@ -345,11 +389,7 @@ class MainActivity : FlutterActivity() {
             { watcher.complete(installed = false, errorCode = null) },
             INSTALL_TIMEOUT_MS,
         )
-        try {
-            startActivityForResult(intent, THIRD_PARTY_INSTALL_REQUEST_CODE)
-        } catch (e: Exception) {
-            watcher.completeError("INSTALL_ERROR", e.message)
-        }
+        return watcher
     }
 
     @Suppress("DEPRECATION")

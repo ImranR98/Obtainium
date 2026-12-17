@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:obtainium/custom_errors.dart';
+import 'package:obtainium/installers/install_utils.dart';
 import 'package:obtainium/installers/installer.dart';
+import 'package:obtainium/providers/external_install_bridge.dart';
 import 'package:obtainium/providers/source_provider.dart';
 import 'package:shizuku_apk_installer/shizuku_apk_installer.dart';
 
@@ -12,6 +14,22 @@ const int _permissionCheckAttempts = 4;
 
 /// Delay between transient binder availability checks.
 const Duration _permissionCheckRetryDelay = Duration(milliseconds: 500);
+
+/// Per-app setting: hand the APK to Android's package installer, started by
+/// the shell, instead of committing the install through Shizuku, with Google
+/// Play as the installer of record unless another store is chosen.
+const String throughPackageInstallerSetting = 'shizukuThroughPackageInstaller';
+
+/// The installer of record for an install through Android's package
+/// installer: [chosen] when a store is chosen, else Google Play, the one
+/// Android Auto accepts.
+String packageInstallerSource(String chosen) =>
+    chosen.isEmpty ? 'com.android.vending' : chosen;
+
+/// Confirmation window (at 500ms intervals) after a package installer
+/// handoff reports an install, and the single check after an inconclusive one.
+const int _confirmAttempts = 60;
+const int _singleCheckAttempts = 2;
 
 /// Installs via the Shizuku/Dhizuku/Sui binder API for elevated installs with
 /// no user-facing permission dialog. Supports silent installs.
@@ -32,8 +50,10 @@ class ShizukuInstaller extends Installer {
   @override
   String get modeKey => 'shizuku';
 
+  /// Android's package installer always asks to confirm.
   @override
-  Future<bool> canInstallSilently(App app) async => true;
+  Future<bool> canInstallSilently(App app) async =>
+      !app.settings.getBool(throughPackageInstallerSetting);
 
   @override
   Future<bool> checkPermission() async {
@@ -84,6 +104,13 @@ class ShizukuInstaller extends Installer {
         installOptions['installerPackageName'] as String? ?? '';
     final requestUpdateOwnership =
         installOptions['requestUpdateOwnership'] as bool? ?? false;
+    if (installOptions['throughPackageInstaller'] == true) {
+      return _installThroughPackageInstaller(
+        apkFilePaths,
+        appId,
+        packageInstallerSource(fakeInstallSource),
+      );
+    }
     if (fakeInstallSource == 'com.sec.android.app.samsungapps') {
       if (settingsProvider.shizukuInstallerMode == 'dhizuku') {
         throw ObtainiumError(tr('galaxyStoreInstallSourceRequiresShizuku'));
@@ -108,5 +135,53 @@ class ShizukuInstaller extends Installer {
       );
     }
     return InstallResult.fromPlatformCode(code);
+  }
+
+  /// Installs through Android's package installer, opened by the shell
+  /// through Shizuku. Android then records the package installer as the
+  /// initiating package and keeps [installSource] as the installer of record,
+  /// as for an install from Google Play; Android Auto on car head units lists
+  /// apps from outside Google Play only then. A session committed through
+  /// Shizuku is initiated by the shell instead.
+  Future<InstallResult> _installThroughPackageInstaller(
+    List<String> apkFilePaths,
+    String appId,
+    String installSource,
+  ) async {
+    if (settingsProvider.shizukuInstallerMode == 'dhizuku') {
+      throw ObtainiumError(tr('throughPackageInstallerRequiresShizuku'));
+    }
+    if (apkFilePaths.length != 1) {
+      throw ObtainiumError(tr('throughPackageInstallerSingleApk'));
+    }
+    final baseline = await captureInstallBaseline(appId);
+    final uri = await ExternalInstallerBridge.instance.contentUriForFile(
+      apkFilePaths.first,
+    );
+    if (uri == null) {
+      throw ObtainiumError(tr('badDownload'));
+    }
+    await _applyBackend();
+    final bridge = ExternalInstallerBridge.instance;
+    final watch = bridge.watchPackageInstall(
+      uri: uri,
+      expectedPackageName: appId,
+    );
+    final error = await ShizukuApkInstaller().openPackageInstaller(
+      uri,
+      installerPackageName: installSource,
+    );
+    if (error != null) {
+      await bridge.stopWatchingPackageInstall();
+      await watch;
+      throw ObtainiumError(error);
+    }
+    final result = await watch;
+    final verified = await waitForPackageInstall(
+      appId,
+      baseline,
+      attempts: result.installed ? _confirmAttempts : _singleCheckAttempts,
+    );
+    return verified ? InstallResult.success() : InstallResult.cancelled();
   }
 }
