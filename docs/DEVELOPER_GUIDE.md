@@ -738,6 +738,8 @@ signals; there is no separate scheduled job:
   heuristic is enabled for the app, reusing the repo-rename response when
   available; GitLab reads it from the project call it already makes) and
   `App.newerReleasesFilteredOut` (counted inside GitHub's release selection).
+- App configuration, off by default: an empty `allowedSigningCertHashes`
+  (no expected signing certificate hash) on an app that is not track-only.
 
 `resolveUpdateHealthConfig` merges the global `SettingsProvider` values with the
 per-app overrides in `additionalSettings` (`''` = use global, `'off'` =

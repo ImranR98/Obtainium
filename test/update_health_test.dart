@@ -494,4 +494,148 @@ void main() {
       expect(restored.updateHealthDismissedVersion, isNull);
     });
   });
+
+  group('missing expected signing certificate hash (#3592)', () {
+    late SettingsProvider settings;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      settings = SettingsProvider();
+      settings.prefs = await SharedPreferences.getInstance();
+    });
+
+    const enabled = UpdateHealthConfig(missingCertHashEnabled: true);
+    const hash =
+        'B3:53:60:1F:6A:1D:5F:D6:60:3A:E2:F5:0B:E8:0C:F3:'
+        '01:36:7B:86:B6:AB:8B:1F:66:24:3D:A9:6C:D5:73:62';
+
+    test('is off by default', () {
+      expect(settings.updateHealthMissingCertHashEnabled, isFalse);
+      expect(
+        resolveUpdateHealthConfig(const {}, settings).missingCertHashEnabled,
+        isFalse,
+      );
+      expect(
+        hasUpdateHealthIssues(
+          _app(
+            additionalSettings: const {
+              'updateHealthStaleRelease': 'off',
+              'updateHealthStaleVersion': 'off',
+            },
+          ),
+          settings,
+        ),
+        isFalse,
+      );
+    });
+
+    test('the global toggle turns it on', () {
+      settings.updateHealthMissingCertHashEnabled = true;
+      expect(
+        resolveUpdateHealthConfig(const {}, settings).missingCertHashEnabled,
+        isTrue,
+      );
+    });
+
+    test('the per-app override turns it on and off', () {
+      expect(
+        resolveUpdateHealthConfig(const {
+          'updateHealthMissingCertHash': 'on',
+        }, settings).missingCertHashEnabled,
+        isTrue,
+      );
+      settings.updateHealthMissingCertHashEnabled = true;
+      expect(
+        resolveUpdateHealthConfig(const {
+          'updateHealthMissingCertHash': 'off',
+        }, settings).missingCertHashEnabled,
+        isFalse,
+      );
+    });
+
+    test('flags an app with no expected hash', () {
+      expect(
+        evaluateUpdateHealthReasons(_app(), enabled, now: now),
+        contains(UpdateHealthReason.missingCertHash),
+      );
+      expect(
+        evaluateUpdateHealthReasons(
+          _app(additionalSettings: const {'allowedSigningCertHashes': '  '}),
+          enabled,
+          now: now,
+        ),
+        contains(UpdateHealthReason.missingCertHash),
+      );
+    });
+
+    test('does not flag an app with an expected hash', () {
+      expect(
+        evaluateUpdateHealthReasons(
+          _app(additionalSettings: const {'allowedSigningCertHashes': hash}),
+          enabled,
+          now: now,
+        ),
+        isNot(contains(UpdateHealthReason.missingCertHash)),
+      );
+    });
+
+    test('does not flag track-only apps', () {
+      expect(
+        evaluateUpdateHealthReasons(
+          _app(additionalSettings: const {'trackOnly': true}),
+          enabled,
+          now: now,
+        ),
+        isNot(contains(UpdateHealthReason.missingCertHash)),
+      );
+    });
+
+    test('does not flag when the check is off', () {
+      expect(
+        evaluateUpdateHealthReasons(
+          _app(),
+          const UpdateHealthConfig(),
+          now: now,
+        ),
+        isNot(contains(UpdateHealthReason.missingCertHash)),
+      );
+    });
+
+    test('counts as a config-related reason', () {
+      expect(
+        isConfigRelatedUpdateHealthReason(UpdateHealthReason.missingCertHash),
+        isTrue,
+      );
+    });
+
+    test('the app page link names the missing hash, not blocked updates', () {
+      expect(
+        updateHealthLinkLabelKey(
+          ignored: false,
+          reasons: const [UpdateHealthReason.missingCertHash],
+        ),
+        'updateHealthReasonMissingCertHash',
+      );
+      expect(
+        updateHealthLinkLabelKey(
+          ignored: false,
+          reasons: const [
+            UpdateHealthReason.staleRelease,
+            UpdateHealthReason.missingCertHash,
+          ],
+        ),
+        'updateHealthReasonMissingCertHash',
+      );
+      expect(
+        updateHealthLinkLabelKey(
+          ignored: false,
+          reasons: const [
+            UpdateHealthReason.missingCertHash,
+            UpdateHealthReason.failedChecks,
+          ],
+        ),
+        'updateHealthViewDetails',
+      );
+    });
+  });
 }

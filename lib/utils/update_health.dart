@@ -5,6 +5,7 @@ import 'package:obtainium/components/generated_form_model.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/models/app.dart';
 import 'package:obtainium/providers/settings_provider.dart';
+import 'package:obtainium/utils/signing_cert_utils.dart';
 
 enum UpdateHealthReason {
   staleRelease,
@@ -12,6 +13,7 @@ enum UpdateHealthReason {
   failedChecks,
   archived,
   filteredReleases,
+  missingCertHash,
 }
 
 bool isConfigRelatedUpdateHealthReason(UpdateHealthReason reason) =>
@@ -23,9 +25,17 @@ String updateHealthLinkLabelKey({
   required List<UpdateHealthReason> reasons,
 }) {
   if (ignored) return 'updateHealthIgnoredNote';
-  return reasons.any(isConfigRelatedUpdateHealthReason)
-      ? 'updateHealthViewDetails'
-      : 'updateHealthStaleNote';
+  if (reasons.any(
+    (r) =>
+        isConfigRelatedUpdateHealthReason(r) &&
+        r != UpdateHealthReason.missingCertHash,
+  )) {
+    return 'updateHealthViewDetails';
+  }
+  if (reasons.contains(UpdateHealthReason.missingCertHash)) {
+    return 'updateHealthReasonMissingCertHash';
+  }
+  return 'updateHealthStaleNote';
 }
 
 class UpdateHealthConfig {
@@ -34,6 +44,7 @@ class UpdateHealthConfig {
   final int? failedChecksCount;
   final bool archivedEnabled;
   final int? filteredReleasesCount;
+  final bool missingCertHashEnabled;
 
   const UpdateHealthConfig({
     this.staleReleaseDays,
@@ -41,6 +52,7 @@ class UpdateHealthConfig {
     this.failedChecksCount,
     this.archivedEnabled = false,
     this.filteredReleasesCount,
+    this.missingCertHashEnabled = false,
   });
 }
 
@@ -77,7 +89,7 @@ int? _resolveThreshold(Object? override, int globalValue) {
   return globalValue < 1 ? null : globalValue;
 }
 
-bool _resolveArchived(Object? override, bool globalEnabled) {
+bool _resolveOnOff(Object? override, bool globalEnabled) {
   if (override == 'off') return false;
   if (override == 'on') return true;
   return globalEnabled;
@@ -100,13 +112,17 @@ UpdateHealthConfig resolveUpdateHealthConfig(
       additionalSettings['updateHealthFailedChecks'],
       settingsProvider.updateHealthFailedChecksCount,
     ),
-    archivedEnabled: _resolveArchived(
+    archivedEnabled: _resolveOnOff(
       additionalSettings['updateHealthArchived'],
       settingsProvider.updateHealthArchivedEnabled,
     ),
     filteredReleasesCount: _resolveThreshold(
       additionalSettings['updateHealthFilteredReleases'],
       settingsProvider.updateHealthFilteredReleasesCount,
+    ),
+    missingCertHashEnabled: _resolveOnOff(
+      additionalSettings['updateHealthMissingCertHash'],
+      settingsProvider.updateHealthMissingCertHashEnabled,
     ),
   );
 }
@@ -151,6 +167,13 @@ List<UpdateHealthReason> evaluateUpdateHealthReasons(
       filteredOut != null &&
       filteredOut >= filteredReleasesCount) {
     reasons.add(UpdateHealthReason.filteredReleases);
+  }
+  if (config.missingCertHashEnabled &&
+      !app.settings.getBool('trackOnly') &&
+      parseAllowedSigningCertHashes(
+        app.settings.getStringOrNull('allowedSigningCertHashes'),
+      ).isEmpty) {
+    reasons.add(UpdateHealthReason.missingCertHash);
   }
   return reasons;
 }
@@ -197,6 +220,8 @@ String updateHealthReasonLabel(
         'updateHealthReasonFilteredReleases',
         app.newerReleasesFilteredOut ?? 0,
       );
+    case UpdateHealthReason.missingCertHash:
+      return tr('updateHealthReasonMissingCertHash');
   }
 }
 
@@ -275,6 +300,18 @@ List<List<GeneratedFormItem>> updateHealthOverrideFormItems() {
         value: '',
         required: false,
         numericLabelUnitKey: 'releases',
+      ),
+    ],
+    [
+      GeneratedFormDropdown(
+        'updateHealthMissingCertHash',
+        [
+          const MapEntry('', 'useGlobalDefault'),
+          const MapEntry('off', 'disabled'),
+          const MapEntry('on', 'enabled'),
+        ],
+        label: tr('updateHealthOverrideMissingCertHash'),
+        required: false,
       ),
     ],
   ];
