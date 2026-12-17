@@ -36,6 +36,7 @@ class FDroid extends AppSource {
     naiveStandardVersionDetection = true;
     canSearch = true;
     inferAppIdFromUrlPath = true;
+    nativeVersionCodeMatching = true;
   }
 
   @override
@@ -353,7 +354,9 @@ class FDroid extends AppSource {
       if (releaseChoices.isEmpty) {
         throw NoReleasesError();
       }
-      if (additionalSettings['useVersionCodeAsOSVersion'] == true) {
+      if (usesVersionCodeAsInstalledVersion(
+        TypedSettings(additionalSettings),
+      )) {
         version = releaseChoices.first['versionCode']?.toString() ?? version;
       }
       final List<String> apkUrls = releaseChoices

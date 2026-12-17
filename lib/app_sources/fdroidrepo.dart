@@ -74,6 +74,7 @@ class FDroidRepo extends AppSource {
     includeAdditionalOptsInMainSearch = true;
     neverAutoSelect = true;
     showReleaseDateAsVersionToggle = true;
+    nativeVersionCodeMatching = true;
   }
 
   late final FdroidIndexCache _indexCache = FdroidIndexCache(() async {
@@ -568,8 +569,9 @@ class FDroidRepo extends AppSource {
       if (selected.isEmpty) {
         throw NoReleasesError();
       }
-      final useVersionCode =
-          additionalSettings['useVersionCodeAsOSVersion'] == true;
+      final useVersionCode = usesVersionCodeAsInstalledVersion(
+        TypedSettings(additionalSettings),
+      );
       return APKDetails(
         useVersionCode
             ? selected.first.versionCode.toString()

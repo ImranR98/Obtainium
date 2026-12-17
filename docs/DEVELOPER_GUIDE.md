@@ -414,6 +414,97 @@ used by version extraction. Parsing is English (`en_US`) with ordinal/AM-PM
 normalization and a `DateTime.tryParse` fallback; direct APK links have no page
 and therefore no scraped date.
 
+### Version settings architecture
+
+`Version` settings are driven by `VersionCapabilities` and `VersionPlan`
+(`lib/models/version_plan.dart`). Each source exposes one `versionSource`
+choice (`source`, `releaseTitle`, `releaseDate`, `regex`, `apk`, or `pseudo`);
+the form renders only controls valid for the selected source using
+`visibleWhen` / `requiredWhen` predicates on generated form items.
+
+- Legacy keys (`releaseDateAsVersion`, `releaseTitleAsVersion`,
+  `extractVersionFromApk`, `versionDetection`, `useVersionCodeAsOSVersion`)
+  are derived/synced on load and when saving; `installedVersionMatch` remains
+  the canonical installed-version matching choice.
+- Hidden form items stay in the item list so defaults, migration, and
+  `getDefaultValuesFromFormItems` retain every key; UI-only keys are marked
+  `transient` and stripped by `applyVersionUiSettings`.
+- Version-source modes have no hidden fallbacks. Release-date mode requires a
+  release date (`NoReleaseDateError` if missing), and HTML release-date mode
+  validates `releaseDateRegEx`. The explicit fallbacks that remain are the
+  global version regex from Settings and the visible pseudo-version fallback
+  dropdown in Version from APK / Pseudo-version only modes.
+- Installed-version reconciliation is part of the same Version card group as
+  the version-source controls, labelled **Reconcile with installed app** with
+  a help-icon dialog. The control is hidden when reconciliation is unavailable
+  (release-date/pseudo modes and track-only apps; DirectAPKLink/Jenkins omit
+  it as well). Format-mismatch
+  auto-disable records a notice but offers only dismissal (no retry loop); the
+  switch stays visibly off and can be re-enabled explicitly. `Version code` is
+  offered only for code-capable sources or modes with a configured regex, and
+  HTML APK extraction reads `versionCode` when selected.
+- Version-source dropdown options use the source name (`Version from GitHub`)
+  or a source-specific label (GitHub/Codeberg/GitLab: `Version from release
+  tag`). HTML places its Release date settings immediately after the Version
+  section via `additionalSourceFormItemsAfterVersion`; dropdown subtitles are
+  rendered below the field inside the card rather than as InputDecoration
+  helper text.
+- Auto-disabled APK reading is shown as an inline fallback status row
+  ("Can't read version from APK") with Retry and Switch to pseudo-version only
+  actions instead of silently mutating the setting. App-list rows show an info
+  icon while a notice is active.
+
+### Source-specific notes: APK manifest version extraction
+
+`HTML` (and therefore `DirectAPKLink`) can read the real version from the
+selected APK/XAPK/APKS without downloading it when `versionSource` is `apk`
+(the default for apps without a regex). It is independent of
+`defaultPseudoVersioningMethod`; the dropdown remains strictly for the explicit
+pseudo-versioning fallback.
+
+- `lib/services/apk_version_service.dart` orchestrates the read;
+  `http_range_reader.dart`, `zip_archive_reader.dart`, and
+  `android_binary_xml.dart` provide the transport and parsers.
+- The reader probes with `Range: bytes=0-0`, then requests the exact tail,
+  central directory, local header, and manifest payload. Suffix ranges are not
+  used because some release CDNs (notably GitHub's asset host) reject them.
+- It requires `206` plus a matching `Content-Range`. `Accept-Encoding: identity`
+  and `Cache-Control: no-store` are always sent. A `200` response is read up to
+  the first kilobyte, which supplies the fallback partial hash and ETag from the
+  same request, then cancelled. This avoids a second full-size request (and the
+  connection-reuse problems that a cancelled `200` can cause on some clients)
+  when the host does not support Range.
+- Standard APKs use `AndroidManifest.xml`; XAPKs try `manifest.json` first;
+  APKS/APKM bundles use a stored `universal.apk`, `base.apk`, or
+  `splits/base-master.apk`. A compressed inner APK is not downloaded — the
+  method falls back instead.
+- Deflate is decoded with archive's raw-deflate decoder; Zstandard (`method 93`)
+  is supported through `ZstdDecoder`. ZIP64 and unusual layouts currently
+  fall back rather than being guessed at.
+- `versionName` is used normally. When installed version matching is set to
+  `Version code`, APK extraction reads `versionCode` instead (and falls back to
+  `versionName` only if no versionCode exists). A missing or resource-referenced
+  `versionName` else falls back to pseudo-versioning.
+- Deterministic failures (Range unsupported, unrecognized archive, compressed
+  inner APK, no usable version) record an extraction notice with a reason and
+  continue with the configured pseudo fallback while keeping `versionSource` as
+  `apk`; the UI shows "Can't read version from APK" with Retry / Switch to
+  pseudo-version only. Transient transport/protocol failures fail the check
+  without recording a fallback notice, preserving the previous real version.
+- `_latestVersionIsPseudo` records whether the last check produced a real or
+  pseudo version. `isVersionPseudo` prefers it so the UI does not show the
+  pseudo-version note when the APK version was actually used.
+- Auto-disabled/fallback notices are stored in `_autoDisabledSettingNotices`
+  and shown persistently as inline status rows in the app detail and
+  additional-options pages; app-list rows get a small info icon. APK extraction
+  notices offer Retry and Switch to pseudo-version only. Installed-version
+  matching notices offer only dismissal; the Compare switch stays off visibly
+  and the user can re-enable it explicitly (there is no Turn on loop).
+- Unit tests use in-memory APK fixtures (`test/support/apk_fixtures.dart`) and
+  a local Range-capable server. The existing Python E2E server ignores Range,
+  so device tests must use an in-test Dart `HttpServer` (as
+  `redirected_zip_test.dart` does) or extend that server before relying on it.
+
 ### Source-specific notes: APKMirror
 
 APKMirror is track-only and keeps regular-page traffic to a minimum:
@@ -445,8 +536,8 @@ APKMirror is track-only and keeps regular-page traffic to a minimum:
   falls back to host-less sources via `sourceSpecificStandardizeURL` — **`HTML()` is
   always last** as the catch-all. Match errors are logged, never swallowed silently.
 - `getApp(...)`: orchestrates `getLatestAPKDetails` → version extraction → APK filtering
-  → arch filtering → builds the final `App`. This is where `versionExtractionRegEx`,
-  `releaseDateAsVersion`, `apkFilterRegEx`, `autoApkFilterByArch`, app-id inference, and
+  → arch filtering → builds the final `App`. This is where `versionSource`/`VersionPlan`,
+  `versionExtractionRegEx`, `apkFilterRegEx`, `autoApkFilterByArch`, app-id inference, and
   `overrideSource` are all applied.
 - `buildPlaceholderApp(...)`: builds a not-yet-checked entry (URL as name, source as
   author, temp ID, `placeholder` APK URLs). Used by the add flow when the setting
@@ -551,9 +642,10 @@ them:
 - `GeneratedFormTextField` (with optional autocomplete, password, multi-line,
   validators, help URL/dialog)
 - `GeneratedFormSwitch` (bool; supports `disabled`)
-- `GeneratedFormDropdown` (`opts`, `disabledOptKeys`)
+- `GeneratedFormDropdown` (`opts`, `subtitle`, `disabled`)
 - `GeneratedFormSubForm` (nested repeatable groups, e.g. HTML intermediate links)
-- `GeneratedFormHeader` (non-input section label; an optional `id` lets callers
+- `GeneratedFormHeader` (non-input section label; `description` adds helper text,
+  `subheader` renders a lighter group label, and an optional `id` lets callers
   scroll a form to that section with `GlobalObjectKey`)
 
 It reports changes via `onValueChanges(values, valid, isBuilding)`. Each
@@ -563,8 +655,17 @@ pre-filled**, because sources are cached/shared and in-place mutation would leak
 apps. `tileMode: true` renders fields in the connected-tile settings aesthetic, with
 tile corners restarting after each header. `AppSource.combinedAppSpecificSettingFormItems`
 groups the per-app dialog (and add-app form) into sections: the source's own section(s),
-*Version detection*, *APK selection*, *Update options*, *App options*, and
+*Version*, *APK selection*, *Update options*, *App options*, and
 *Update health detection* (see the update-health section above).
+
+The *Version* section is built by `AppSource._versionSettingFormItems` from
+`VersionCapabilities`: a single **Version source** dropdown, mode-specific
+controls (optional regex behind Advanced extraction, HTML whole-page/regex,
+APK fallback method), and the **Reconcile with installed app** switch with an
+optional **Reconcile using** dropdown in the same connected card group.
+Visibility is evaluated by the generated form renderer against current values,
+including `requiredWhen` validation. Old saved apps are migrated on load, and
+legacy keys are kept in sync for compatibility.
 
 ---
 
@@ -836,8 +937,8 @@ afterwards.
   and a platform JAR. Set `E2E_DEVICE=<serial>` when more than one device is
   attached.
 - Phone/tablet suites: `smoke_test`, `add_remove_app_test`,
-  `screens_navigation_test`, `install_update_test`. TV-only suites:
-  `tv_navigation_test`, `tv_controls_test`, `tv_layout_test`.
+  `apk_version_test`, `screens_navigation_test`, `install_update_test`.
+  TV-only suites: `tv_navigation_test`, `tv_controls_test`, `tv_layout_test`.
 - Fixture APKs are generated by `tool/e2e_assets.sh` into `build/e2e_assets/`
   and are never committed.
 - Suites are device-guarded: TV suites skip on a phone and vice versa. Running a

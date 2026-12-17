@@ -263,6 +263,8 @@ class _ObtainiumState extends State<Obtainium> {
                       apkUrls: [],
                       preferredApkIndex: 0,
                       additionalSettings: {
+                        installedVersionMatchSetting:
+                            InstalledVersionMatch.name.name,
                         'versionDetection': true,
                         'apkFilterRegEx': 'fdroid',
                         'invertAPKFilter': true,
