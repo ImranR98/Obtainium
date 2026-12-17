@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:obtainium/components/ui_widgets.dart';
@@ -7,13 +9,49 @@ import 'package:obtainium/utils/locale_utils.dart';
 import 'package:obtainium/providers/apps_provider.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
+import 'package:obtainium/utils/signing_cert_utils.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 String appInstalledVersionText(App? app) {
   final installed = app?.installedVersion;
   if (installed == null) return tr('notInstalled');
   final upToDate = installed == app?.latestVersion;
   return '$installed ${tr('installed')}${upToDate ? ' / ${tr('latest')}' : ''}';
+}
+
+class CertificateHashText extends StatelessWidget {
+  final String packageName;
+  final String hash;
+
+  const CertificateHashText({
+    super.key,
+    required this.packageName,
+    required this.hash,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tr('copyToClipboard'),
+      child: GestureDetector(
+        onTap: () {
+          unawaited(
+            SharePlus.instance.share(
+              ShareParams(text: certHashShareText(packageName, hash)),
+            ),
+          );
+        },
+        onLongPress: () {
+          copyToClipboard(context, hash);
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Text(hash, style: Theme.of(context).textTheme.bodySmall),
+        ),
+      ),
+    );
+  }
 }
 
 class AppHeaderCard extends StatelessWidget {

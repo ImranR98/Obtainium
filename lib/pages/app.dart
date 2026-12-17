@@ -1088,18 +1088,7 @@ class _AppPageState extends State<AppPage> {
               ),
             ),
             ...a.certificateHashes.map(
-              (h) => Tooltip(
-                message: tr('copyToClipboard'),
-                child: GestureDetector(
-                  onLongPress: () {
-                    copyToClipboard(context, h);
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Text(h, style: theme.textTheme.bodySmall),
-                  ),
-                ),
-              ),
+              (h) => CertificateHashText(packageName: a.app.id, hash: h),
             ),
           ],
         ),
