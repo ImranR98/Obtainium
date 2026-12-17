@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Obtainium review</title>
+        <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236438B5'/%3E%3Cpath d='M32 14c-9.9 0-18 8.1-18 18s8.1 18 18 18 18-8.1 18-18-8.1-18-18-18zm0 27a9 9 0 110-18 9 9 0 010 18z' fill='%23fff'/%3E%3C/svg%3E" />
+        <link rel="stylesheet" href="/style.css" />
+    </head>
+    <body>
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" width="30" height="30">
+                        <rect width="64" height="64" rx="16" fill="currentColor" />
+                        <path d="M32 14c-9.9 0-18 8.1-18 18s8.1 18 18 18 18-8.1 18-18-8.1-18-18-18zm0 27a9 9 0 110-18 9 9 0 010 18z" fill="#fff" />
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1 id="app-title">Obtainium review</h1>
+                    <p id="app-subtitle" class="subtitle">Loading…</p>
+                </div>
+            </div>
+            <div class="topbar-progress" aria-live="polite">
+                <div class="progress-label">
+                    <span id="progress-text">0 / 0 decided</span>
+                    <span id="submitted-badge" class="submitted-badge" hidden>Submitted</span>
+                </div>
+                <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div id="progress-bar" class="progress-fill"></div>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <span id="save-status" class="save-status" aria-live="polite"></span>
+                <button id="save-btn" class="btn btn-secondary" type="button" title="Save draft answers (Ctrl/Cmd+S)">
+                    Save answers
+                </button>
+                <button id="submit-btn" class="btn btn-primary" type="button">Final submit</button>
+            </div>
+        </header>
+
+        <div class="shell">
+            <aside class="sidebar" aria-label="Review items">
+                <div class="sidebar-tools">
+                    <div class="search-box">
+                        <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                            <path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 10-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 119.5 5a4.5 4.5 0 010 9z" />
+                        </svg>
+                        <input id="search-input" type="search" placeholder="Search titles, authors, topics…" autocomplete="off" />
+                    </div>
+                    <div class="tool-row">
+                        <label class="checkbox-label">
+                            <input id="hide-decided" type="checkbox" />
+                            <span>Hide decided</span>
+                        </label>
+                        <button id="next-undecided" class="link-btn" type="button">Next undecided</button>
+                    </div>
+                    <div class="tool-row tool-row-secondary">
+                        <span id="scope-summary" class="scope-summary"></span>
+                        <button id="scope-btn" class="link-btn" type="button">Scope &amp; method</button>
+                    </div>
+                </div>
+                <nav id="items-nav" class="items-nav"></nav>
+            </aside>
+
+            <main class="content" id="content" tabindex="-1">
+                <div class="empty-state" id="empty-state">
+                    <div class="spinner" aria-hidden="true"></div>
+                    <p>Loading review bundle…</p>
+                </div>
+            </main>
+        </div>
+
+        <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+        <dialog id="modal" class="modal">
+            <div class="modal-card">
+                <div class="modal-head">
+                    <h2 id="modal-title"></h2>
+                    <button id="modal-close" class="icon-btn" type="button" aria-label="Close">
+                        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                            <path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                        </svg>
+                    </button>
+                </div>
+                <div id="modal-body" class="modal-body"></div>
+                <div id="modal-actions" class="modal-actions"></div>
+            </div>
+        </dialog>
+
+        <script type="module" src="/app.js"></script>
+    </body>
+</html>

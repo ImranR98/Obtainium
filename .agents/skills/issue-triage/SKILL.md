@@ -58,6 +58,17 @@ done
 second argument (`scripts/list-to-check.sh "" "needs follow up"`) to list the follow-up
 queue. Always re-fetch: both queues change between runs.
 
+For the interactive review UI (Phase 4a), collect both queues into one facts file (read-only,
+no GitHub writes):
+
+```bash
+DATE=$(date +%F)
+DIR=/tmp/obtainium-triage/$DATE
+node .agents/skills/issue-triage/scripts/collect-issues.mjs --dir "$DIR"
+```
+
+This writes `$DIR/issues.json` with issue metadata/comments/labels/reactions for both queues.
+
 For every `needs follow up` issue, determine whether the requester or another commenter
 provided relevant information **after** the last maintainer/LLM comment. If so, include it
 in the batch and re-evaluate it from the new evidence. If the last activity is more than
@@ -153,6 +164,40 @@ If the user asks for a full-batch table instead, it may use columns:
 `| # | Title (linked) | Category | Autonomous? | Importance | Rationale | Workaround / answer | Proposed labels | Draft comment |`.
 For valid issues include the proposed workaround/settings answer when that is the right
 response instead of a code change (the maintainer does this often).
+
+## Phase 4a — Interactive issue review UI (preferred for batches)
+
+For a multi-issue batch, use the shared review UI in issue mode instead of presenting issues
+one at a time. It uses the shared code at `.agents/shared/review-ui/` (also used by
+`review-and-merge-prs`); read `.agents/shared/review-ui/README.md` for the issue schema,
+categories, choices, and output fields.
+
+1. Collect the queues with `collect-issues.mjs` as shown in Phase 1 (writes `$DIR/issues.json`).
+2. Author `$DIR/issue-reviews.json` from the classification/evidence pass: category
+   (`duplicate`, `invalid`, `needs-follow-up`, `stale`, `valid-autonomous`, `valid-human`),
+   importance P0–P4 + rationale, summary, assessment, evidence (verified vs unverified),
+   quotes from the issue/comments, opinion, recommendation, `proposedComment` (without the
+   LLM footer; the UI/decisions file appends it), `proposedLabels` add/remove,
+   `proposedClose` (`none` / `duplicate` + `duplicateOf` / `not planned` / `completed`), and
+   `proposedFix` for valid issues.
+3. Start the UI in the background and give the user the URL:
+
+   ```bash
+   node .agents/skills/issue-triage/scripts/review-ui.mjs --dir "$DIR"
+   ```
+
+   The UI shows each issue's context/evidence/proposed action and a decision menu (Approve
+   proposed action / Approve with my edits / Keep open / Hold / Skip / Custom) plus freeform
+   notes. Drafts save to `$DIR/triage-state.json`; the user clicks **Final submit** to write
+   `$DIR/triage-decisions.json`. Do not act on draft state, and do not post any GitHub
+   comment, label, close, or start a fix until the final decisions file exists.
+4. Read `triage-decisions.json` and execute only the selected decisions/notes. Treat
+   `approve` and `approve-edits` as approval of the proposed action (with notes applied as
+   edits); use the final comment text in the decisions file (it includes the required LLM
+   footer). Apply approved labels/comments/closes under Phase 5, and fix approved
+   `valid-autonomous` issues in importance order under Phase 6. `keep-open`, `hold`, and
+   `skip` mean no GitHub action/fix for that issue. Record all actions and results in the
+   ledger.
 
 ## Phase 5 — Close and label the rejected issues
 
