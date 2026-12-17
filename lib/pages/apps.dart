@@ -569,6 +569,7 @@ class AppsPageState extends State<AppsPage> {
                 .map((a) => a.copyWith(categories: categories))
                 .toList();
             unawaited(appsProvider.saveApps(changed));
+            if (mounted) clearSelected();
           }
         }
       } catch (err) {
