@@ -18,6 +18,9 @@ String formatCertHash(Uint8List cert) {
       .join(':');
 }
 
+String certHashShareText(String packageName, String certHash) =>
+    '$packageName\n$certHash';
+
 /// Signer certificate hashes from [signingInfo]. Multi-signer apps expose the
 /// current signers through [SigningInfo.apkContentSigners]; single-signer apps
 /// expose the certificate history, which includes any rotation lineage.

@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:obtainium/models/app.dart';
 import 'package:obtainium/app_sources/codeberg.dart';
+import 'package:obtainium/components/generated_form_model.dart';
 import 'package:obtainium/custom_errors.dart';
 
 void main() {
@@ -98,10 +100,14 @@ void main() {
     });
   });
 
-  test('Codeberg exposes the release-date pseudo-version toggle', () {
+  test('Codeberg exposes release-title and release-date version modes', () {
     final items = Codeberg().combinedAppSpecificSettingFormItems
         .expand((row) => row)
         .toList();
-    expect(items.any((e) => e.key == 'releaseDateAsVersion'), isTrue);
+    final sourcePicker =
+        items.singleWhere((e) => e.key == versionSourceSetting)
+            as GeneratedFormDropdown;
+    final optionKeys = sourcePicker.opts!.map((e) => e.key).toList();
+    expect(optionKeys, containsAll(['source', 'releaseTitle', 'releaseDate']));
   });
 }
