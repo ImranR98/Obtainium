@@ -188,12 +188,9 @@ void main() {
           (_) async => requestUrl,
           null,
           releaseListLoader: (url) async {
-            final response = await service.request(
-              'GET',
-              null,
-              {'url': url},
-              shareWithinUpdateBatch: source.shareUpdateRequests,
-            );
+            final response = await service.request('GET', null, {
+              'url': url,
+            }, shareWithinUpdateBatch: source.shareUpdateRequests);
             return jsonDecode(response.body) as List<dynamic>;
           },
         );

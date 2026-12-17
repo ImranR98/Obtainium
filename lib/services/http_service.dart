@@ -376,7 +376,7 @@ class HttpService {
     try {
       return await pending;
     } catch (_) {
-      cache.remove(key);
+      unawaited(cache.remove(key));
       rethrow;
     }
   }
