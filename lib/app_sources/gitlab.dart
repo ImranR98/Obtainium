@@ -40,6 +40,9 @@ class GitLab extends AppSource {
   }
 
   @override
+  String get versionSourceStandardLabel => tr('releaseTag');
+
+  @override
   List<GeneratedFormItem> get sourceConfigSettingFormItems => [
     GeneratedFormTextField(
       'gitlab-creds',
