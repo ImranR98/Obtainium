@@ -63,6 +63,7 @@
     "appURLList": "Список URL-адрес застосунків",
     "appWithIdOrNameNotFound": "Застосунок з таким ідентифікатором або назвою не знайдено",
     "appearance": "Вигляд",
+    "appFont": "App font",
     "apps": {
         "one": "{} застосунок",
         "other": "{} застосунки"
@@ -246,6 +247,9 @@
     "followSystem": "Дотримуватися системи",
     "followSystemThemeExplanation": "Зміна теми системи можлива лише за допомогою сторонніх додатків",
     "followingURLsHadErrors": "Помилки в наступних URL-адресах:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "ForgeJo access token",
     "functionNotImplemented": "Цей клас не реалізував цю функцію",
     "githubPATLabel": "Персональний ключ доступу GitHub (збільшує обмеження на швидкість)",
@@ -701,7 +705,6 @@
     "useMaterialYou": "використовуйте MaterialYou",
     "useRefreshButton": "Використовуйте кнопку оновлення замість потягування для оновлення",
     "useShizuku": "Використовуйте Shizuku або Sui для встановлення",
-    "useSystemFont": "Використовувати системний шрифт",
     "verifyLatestTag": "Перевірити тег 'latest'",
     "verifySigningCertHashes": "Warn about signing certificate changes",
     "verifySigningCertHashesHelp": "Before installing, check that the downloaded APK is signed with the same certificate as the installed app. Apps with expected signing certificate hashes configured are always checked.",

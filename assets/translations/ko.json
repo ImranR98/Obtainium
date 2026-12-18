@@ -63,6 +63,7 @@
     "appURLList": "앱 URL 목록",
     "appWithIdOrNameNotFound": "해당 ID 또는 이름의 앱을 찾을 수 없습니다",
     "appearance": "외관",
+    "appFont": "App font",
     "apps": {
         "one": "{} 앱",
         "other": "{} 앱"
@@ -246,6 +247,9 @@
     "followSystem": "시스템 따르기",
     "followSystemThemeExplanation": "시스템 테마를 따르려면 타사 애플리케이션을 사용해야 합니다",
     "followingURLsHadErrors": "다음 URL에 오류가 있었습니다:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "ForgeJo access token",
     "functionNotImplemented": "이 클래스는 이 기능을 구현하지 않았습니다",
     "githubPATLabel": "GitHub 개인 액세스 토큰 (속도 제한 증가)",
@@ -701,7 +705,6 @@
     "useMaterialYou": "Material You 사용",
     "useRefreshButton": "Use a refresh button instead of pull to refresh",
     "useShizuku": "Shizuku 또는 Sui를 사용하여 설치",
-    "useSystemFont": "시스템 글꼴 사용",
     "verifyLatestTag": "'최신' 태그 확인",
     "verifySigningCertHashes": "Warn about signing certificate changes",
     "verifySigningCertHashesHelp": "Before installing, check that the downloaded APK is signed with the same certificate as the installed app. Apps with expected signing certificate hashes configured are always checked.",

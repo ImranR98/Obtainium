@@ -270,6 +270,10 @@ void main() {
           throwsA(isA<Object>()),
         );
         expect(await appsProvider.fetchUpdate('obtainium_disabled'), isNull);
+        await expectLater(
+          appsProvider.fetchUpdate('obtainium_disabled', allowDisabled: true),
+          throwsA(isA<Object>()),
+        );
       },
     );
   });

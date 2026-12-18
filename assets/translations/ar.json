@@ -63,6 +63,7 @@
     "appURLList": "قائمة روابط التطبيقات",
     "appWithIdOrNameNotFound": "لم يُعثر على تطبيق بهذا المعرّف أو الاسم",
     "appearance": "المظهر",
+    "appFont": "App font",
     "apps": {
         "one": "{} تطبيق",
         "other": "{} تطبيقات"
@@ -246,6 +247,9 @@
     "followSystem": "اتبع النظام",
     "followSystemThemeExplanation": "اتبع مظهر النظام ممكن فقط باستخدام تطبيقات طرف ثالث",
     "followingURLsHadErrors": "حدثت أخطاء في الروابط التالية:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "رمز الوصول إلى ForgeJo",
     "functionNotImplemented": "هذه الوظيفة غير مطبقة في هذا الصنف",
     "githubPATLabel": "رمز الوصول الشخصي لـ GitHub (يزيد من الحد المسموح)",
@@ -701,7 +705,6 @@
     "useMaterialYou": "استخدم Material You",
     "useRefreshButton": "استخدم زر إعادة التحميل بدلًا من السحب للتحديث",
     "useShizuku": "استخدم Shizuku أو Sui للتثبيت",
-    "useSystemFont": "استخدم خط النظام",
     "verifyLatestTag": "التحقق من علامة 'الأحدث'",
     "verifySigningCertHashes": "نبِّه عند تغيّر شهادة التوقيع",
     "verifySigningCertHashesHelp": "قبل التثبيت، تحقق من أن ملف APK الذي نُزِّل موقَّع بالشهادة نفسها التي وُقِّع بها التطبيق المثبت. تُفحص دائمًا التطبيقات التي ضُبطت لها بصمات شهادة توقيع متوقعة.",

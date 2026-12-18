@@ -63,6 +63,7 @@
     "appURLList": "Uygulama URL listesi",
     "appWithIdOrNameNotFound": "Bu kimlikle veya isimle bir uygulama bulunamadı",
     "appearance": "Görünüm",
+    "appFont": "App font",
     "apps": {
         "one": "{} Uygulama",
         "other": "{} Uygulama"
@@ -246,6 +247,9 @@
     "followSystem": "Sistemi takip et",
     "followSystemThemeExplanation": "Sistem temasını takip etmek yalnızca üçüncü taraf uygulamalar kullanılarak mümkündür",
     "followingURLsHadErrors": "Şu URL'lerde hata oluştu:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "ForgeJo access token",
     "functionNotImplemented": "Bu sınıf bu işlevi uygulamıyor",
     "githubPATLabel": "GitHub kişisel erişim anahtarı (limiti yükseltir)",
@@ -701,7 +705,6 @@
     "useMaterialYou": "Material You kullan",
     "useRefreshButton": "Use a refresh button instead of pull to refresh",
     "useShizuku": "Yüklemek için Dhizuku, Shizuku ya da Sui kullan",
-    "useSystemFont": "Sistem yazı tipini kullan",
     "verifyLatestTag": "'En son' etiketini doğrula",
     "verifySigningCertHashes": "Warn about signing certificate changes",
     "verifySigningCertHashesHelp": "Before installing, check that the downloaded APK is signed with the same certificate as the installed app. Apps with expected signing certificate hashes configured are always checked.",

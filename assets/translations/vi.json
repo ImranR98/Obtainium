@@ -63,6 +63,7 @@
     "appURLList": "Danh sách URL ứng dụng",
     "appWithIdOrNameNotFound": "Không tìm thấy ứng dụng nào có ID hoặc tên đó",
     "appearance": "Hiển thị",
+    "appFont": "App font",
     "apps": {
         "one": "{} Ứng dụng",
         "other": "{} Ứng dụng"
@@ -246,6 +247,9 @@
     "followSystem": "Theo hệ thống",
     "followSystemThemeExplanation": "Việc áp dụng chủ đề hệ thống chỉ có thể thực hiện được thông qua việc sử dụng các ứng dụng của bên thứ ba.",
     "followingURLsHadErrors": "Các URL sau có lỗi:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "ForgeJo access token",
     "functionNotImplemented": "Lớp này chưa triển khai chức năng này",
     "githubPATLabel": "Token truy cập cá nhân GitHub (Cải thiện tốc độ giới hạn)",
@@ -701,7 +705,6 @@
     "useMaterialYou": "Sử dụng Material You",
     "useRefreshButton": "Use a refresh button instead of pull to refresh",
     "useShizuku": "Sử dụng Shizuku hoặc Sui để cài đặt",
-    "useSystemFont": "Sử dụng phông chữ hệ thống",
     "verifyLatestTag": "Xác minh thẻ 'mới nhất'",
     "verifySigningCertHashes": "Warn about signing certificate changes",
     "verifySigningCertHashesHelp": "Before installing, check that the downloaded APK is signed with the same certificate as the installed app. Apps with expected signing certificate hashes configured are always checked.",

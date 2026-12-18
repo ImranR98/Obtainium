@@ -2,7 +2,7 @@ name: obtainium
 description: Get Android app updates straight from the source.
 publish_to: 'none'
 
-version: 1.7.5+2363
+version: 1.7.6+2364
 
 environment:
   sdk: ^3.12.0
@@ -34,7 +34,7 @@ dependencies:
   android_package_installer: # TODO: Upstream PR pending; if not accepted, keep fork maintained
     git:
       url: https://github.com/ImranR98/android_package_installer
-      ref: a920459aa57694e8952836637680c0e744fcd035
+      ref: adb96562f5713e8d27238809e0d3efdd5e3aeaaa
   android_package_manager: # TODO: Submit PR to upstream and switch back when merged
     git:
       url: https://github.com/ImranR98/android_package_manager

@@ -63,6 +63,7 @@
     "appURLList": "Λίστα URL εφαρμογών",
     "appWithIdOrNameNotFound": "Δεν βρέθηκε εφαρμογή με αυτό το αναγνωριστικό ή όνομα",
     "appearance": "Εμφάνιση",
+    "appFont": "App font",
     "apps": {
         "one": "{} εφαρμογή",
         "other": "{} εφαρμογές"
@@ -246,6 +247,9 @@
     "followSystem": "Ακολούθηση συστήματος",
     "followSystemThemeExplanation": "Η ακολούθηση του θέματος συστήματος είναι εφικτή μόνο με χρήση εφαρμογών τρίτων",
     "followingURLsHadErrors": "Τα ακόλουθα URL είχαν σφάλματα:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "Token πρόσβασης ForgeJo",
     "functionNotImplemented": "Αυτή η κλάση δεν έχει υλοποιήσει αυτή τη συνάρτηση",
     "githubPATLabel": "Token πρόσβασης GitHub",
@@ -701,7 +705,6 @@
     "useMaterialYou": "Χρήση Material You",
     "useRefreshButton": "Use a refresh button instead of pull to refresh",
     "useShizuku": "Χρήση Dhizuku, Shizuku ή Sui για εγκατάσταση",
-    "useSystemFont": "Χρήση της γραμματοσειράς συστήματος",
     "verifyLatestTag": "Επαλήθευση της ετικέτας «latest»",
     "verifySigningCertHashes": "Προειδοποίηση για αλλαγές πιστοποιητικού υπογραφής",
     "verifySigningCertHashesHelp": "Πριν από την εγκατάσταση, ελέγξτε ότι το ληφθέν APK είναι υπογεγραμμένο με το ίδιο πιστοποιητικό όπως η εγκατεστημένη εφαρμογή. Οι εφαρμογές με ρυθμισμένα αναμενόμενα hash πιστοποιητικών υπογραφής ελέγχονται πάντα.",

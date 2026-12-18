@@ -63,6 +63,7 @@
     "appURLList": "ആപ്പ് URL ലിസ്റ്റ്",
     "appWithIdOrNameNotFound": "ആ ഐഡിയിലോ പേരിലോ ആപ്പുകളൊന്നും കണ്ടെത്തിയില്ല",
     "appearance": "രൂപം",
+    "appFont": "App font",
     "apps": {
         "one": "{} ആപ്പ്",
         "other": "{} ആപ്പുകൾ"
@@ -246,6 +247,9 @@
     "followSystem": "സിസ്റ്റം പിന്തുടരുക",
     "followSystemThemeExplanation": "സിസ്റ്റം തീം പിന്തുടരുന്നത് തേർഡ് പാർട്ടി ആപ്ലിക്കേഷനുകൾ ഉപയോഗിച്ച് മാത്രമേ സാധ്യമാകൂ",
     "followingURLsHadErrors": "ഇനിപ്പറയുന്ന URL-കളിൽ പിശകുകൾ ഉണ്ടായിരുന്നു:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "ForgeJo access token",
     "functionNotImplemented": "ഈ ക്ലാസ് ഈ ഫംഗ്ഷൻ നടപ്പിലാക്കിയിട്ടില്ല",
     "githubPATLabel": "GitHub പേഴ്സണൽ ആക്സസ് ടോക്കൺ (നിരക്ക് പരിധി വർദ്ധിപ്പിക്കുന്നു)",
@@ -701,7 +705,6 @@
     "useMaterialYou": "മെറ്റീരിയൽ യൂ ഉപയോഗിക്കുക",
     "useRefreshButton": "Use a refresh button instead of pull to refresh",
     "useShizuku": "ഇൻസ്റ്റാൾ ചെയ്യാൻ ഷിസുകു അല്ലെങ്കിൽ സ്യൂ ഉപയോഗിക്കുക",
-    "useSystemFont": "സിസ്റ്റം ഫോണ്ട് ഉപയോഗിക്കുക",
     "verifyLatestTag": "'ഏറ്റവും പുതിയ' ടാഗ് പരിശോധിക്കുക",
     "verifySigningCertHashes": "Warn about signing certificate changes",
     "verifySigningCertHashesHelp": "Before installing, check that the downloaded APK is signed with the same certificate as the installed app. Apps with expected signing certificate hashes configured are always checked.",

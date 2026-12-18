@@ -63,6 +63,7 @@
     "appURLList": "Lista URL adresa aplikacija",
     "appWithIdOrNameNotFound": "Nije pronađena aplikacija s tim ID-om ili imenom",
     "appearance": "Izgled",
+    "appFont": "App font",
     "apps": {
         "one": "{} aplikacija",
         "other": "{} aplikacije"
@@ -246,6 +247,9 @@
     "followSystem": "Pratite sistem",
     "followSystemThemeExplanation": "Praćenje sistemske teme je moguće jedino koristeći aplikacije treće strane",
     "followingURLsHadErrors": "Sljedeći URL-ovi su imali greške:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "Token za pristup servisu ForgeJo",
     "functionNotImplemented": "Ova klasa nije implementirala ovu funkciju",
     "githubPATLabel": "GitHub token za lični pristup (eng. PAT, povećava ograničenje stope)",
@@ -701,7 +705,6 @@
     "useMaterialYou": "Koristi Material You temu",
     "useRefreshButton": "Use a refresh button instead of pull to refresh",
     "useShizuku": "Koristi Shizuku ili Sui za instaliranje",
-    "useSystemFont": "Koristite sistemski font",
     "verifyLatestTag": "Provjerite 'posljednju' ('latest') oznaku",
     "verifySigningCertHashes": "Upozorite na promjene u potpisnom certifikatu",
     "verifySigningCertHashesHelp": "Prije instalacije provjerite je li preuzeta APK datoteka potpisana istim certifikatom kao i instalirana aplikacija. Aplikacije za koje su konfigurisani očekivani heševi certifikata potpisa uvijek se provjeravaju.",

@@ -63,6 +63,7 @@
     "appURLList": "App URL-lista",
     "appWithIdOrNameNotFound": "Ingen App funnen med det namnet eller ID",
     "appearance": "Utseende",
+    "appFont": "App font",
     "apps": {
         "one": "{} App",
         "other": "{} Appar"
@@ -246,6 +247,9 @@
     "followSystem": "Följ System",
     "followSystemThemeExplanation": "Följande systemtema är endast möjligt med hjälp av tredjepartsapplikationer",
     "followingURLsHadErrors": "Följande URL:er hade fel:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "ForgeJo access token",
     "functionNotImplemented": "Den här klassen har inte implementerat den här funktionen",
     "githubPATLabel": "GitHub Personal Access Token (ökar hastighetsgräns)",
@@ -701,7 +705,6 @@
     "useMaterialYou": "Använd material Du",
     "useRefreshButton": "Use a refresh button instead of pull to refresh",
     "useShizuku": "Använd Shizuku eller Sui för att installera",
-    "useSystemFont": "Använd systemteckensnittet",
     "verifyLatestTag": "Verifiera 'senaste'-taggen",
     "verifySigningCertHashes": "Varna vid ändringar av signeringscertifikat",
     "verifySigningCertHashesHelp": "Kontrollera före installation att den hämtade APK-filen är signerad med samma certifikat som den installerade appen. Appar med konfigurerade förväntade hashsummor för signeringscertifikat kontrolleras alltid.",
