@@ -308,6 +308,7 @@ class _AppPageState extends State<AppPage> {
       context,
       appId: appId,
       resetVersion: resetVersion,
+      allowDisabled: true,
       onBusyChanged: (busy) {
         updating = busy;
         if (mounted) setState(() {});
@@ -879,6 +880,7 @@ class _AppPageState extends State<AppPage> {
         context,
         appId: appId,
         resetVersion: false,
+        allowDisabled: true,
         onBusyChanged: (busy) {
           updating = busy;
           if (mounted) setState(() {});
@@ -1370,10 +1372,6 @@ class _AppPageState extends State<AppPage> {
                   child: RefreshIndicator(
                     onRefresh: () async {
                       if (app != null) {
-                        if (app.app.disabled) {
-                          showMessage(tr('appDisabledNoUpdateCheck'), context);
-                          return;
-                        }
                         await getUpdate(context);
                       }
                     },

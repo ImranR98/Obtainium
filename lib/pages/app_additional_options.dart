@@ -190,12 +190,13 @@ Future<void> refreshAppMetadata(
   BuildContext context, {
   required String appId,
   bool resetVersion = false,
+  bool allowDisabled = false,
   ValueChanged<bool>? onBusyChanged,
 }) async {
   final appsProvider = context.read<AppsProvider>();
   onBusyChanged?.call(true);
   try {
-    await appsProvider.checkUpdate(appId);
+    await appsProvider.checkUpdate(appId, allowDisabled: allowDisabled);
     if (resetVersion) {
       final currentAim = appsProvider.apps[appId];
       if (currentAim != null &&

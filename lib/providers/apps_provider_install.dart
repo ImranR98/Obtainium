@@ -1171,7 +1171,7 @@ extension AppsProviderInstall on AppsProvider {
       final refreshBeforeDownload = apps[id]!.needsRefreshBeforeDownload;
       if (refreshBeforeDownload) {
         try {
-          await checkUpdate(apps[id]!.app.id);
+          await checkUpdate(apps[id]!.app.id, allowDisabled: context != null);
         } catch (e) {
           // A single app failing to refresh must not abort the whole batch;
           // record it and let the remaining apps proceed.
@@ -1367,7 +1367,7 @@ extension AppsProviderInstall on AppsProvider {
       MapEntry<String, String>? fileUrl;
       final refreshBeforeDownload = apps[id]!.needsRefreshBeforeDownload;
       if (refreshBeforeDownload) {
-        await checkUpdate(apps[id]!.app.id);
+        await checkUpdate(apps[id]!.app.id, allowDisabled: true);
       }
       if (apps[id]!.app.apkUrls.isNotEmpty ||
           apps[id]!.app.otherAssetUrls.isNotEmpty) {
