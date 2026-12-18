@@ -1622,6 +1622,7 @@ extension AppsProviderInstall on AppsProvider {
     if (appEntry == null) return;
     // Nothing to install (e.g. the download was cancelled): skip silently.
     if (downloadedFile == null && downloadedDir == null) return;
+    appEntry.installedInfo = await getInstalledInfo(id);
     // Verify the signing certificate(s) before any install attempt so a
     // mismatched or unverifiable APK never reaches the installer (#2922).
     final apkSigningInfo = downloadedFile != null
