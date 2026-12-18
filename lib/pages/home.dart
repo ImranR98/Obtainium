@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:app_links/app_links.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:obtainium/components/dcl_warning_dialog.dart';
 import 'package:obtainium/components/generated_form_renderer.dart';
@@ -12,10 +13,12 @@ import 'package:obtainium/pages/app.dart';
 import 'package:obtainium/pages/apps.dart';
 import 'package:obtainium/providers/apps_provider.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
+import 'package:obtainium/providers/notifications_provider.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
 import 'package:obtainium/theme.dart';
 import 'package:obtainium/utils/nav_helper.dart';
+import 'package:obtainium/main.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 
@@ -206,6 +209,206 @@ class _HomePageState extends State<HomePage> {
       appsPageKey.currentState?.openAppById(appId);
     }
 
+    Future<void> maybeExit(Uri uri, {bool defaultHeadless = false}) async {
+      final headlessParam = uri.queryParameters['headless'];
+      final exitParam = uri.queryParameters['exit'];
+      final headless =
+          headlessParam == 'true' ||
+          exitParam == 'true' ||
+          (defaultHeadless && headlessParam != 'false' && exitParam != 'false');
+      if (headless && mounted) {
+        await Future.delayed(const Duration(milliseconds: 500));
+        if (mounted) {
+          await SystemNavigator.pop();
+        }
+      }
+    }
+
+    Future<void> handleUpdateLink(Uri uri) async {
+      final notificationsProvider = context.read<NotificationsProvider>();
+      final path = uri.path.toLowerCase();
+      final isAll = path == '/all' || path == '/update';
+      final forceAll = uri.queryParameters['forceAll'] != 'false';
+      final autoInstall =
+          uri.queryParameters['autoInstall'] == 'true' ||
+          (isAll && uri.queryParameters['autoInstall'] != 'false');
+      final silentOnly =
+          uri.queryParameters['silentOnly'] == 'true' ||
+          uri.queryParameters['silent'] == 'true';
+      final specificIds = uri.queryParameters['appId']
+          ?.split(',')
+          .where((s) => s.isNotEmpty)
+          .toList();
+
+      await waitUntil(
+        () => !appsProvider.loadingApps,
+        interval: const Duration(milliseconds: 10),
+        maxAttempts: 500,
+      );
+
+      Future<List<String>> filterSilent(List<String> ids) async {
+        if (!silentOnly) return ids;
+        final results = await Future.wait(
+          ids.map((id) async {
+            final appInMem = appsProvider.apps[id];
+            if (appInMem == null) return null;
+            final silent = await appsProvider.canInstallSilentlyInBackground(
+              appInMem.app,
+            );
+            if (!silent) {
+              AppLogger.warn(
+                'Skipping ${appInMem.app.name}: cannot install silently',
+              );
+            }
+            return silent ? id : null;
+          }),
+        );
+        return results.whereType<String>().toList();
+      }
+
+      final bool hasSpecificIds =
+          !isAll && specificIds != null && specificIds.isNotEmpty;
+
+      final updates = hasSpecificIds
+          ? await appsProvider
+                .checkUpdates(specificIds: specificIds, forceAll: forceAll)
+                .catchError((e) {
+                  AppLogger.error(e, message: 'Deep-link update check failed');
+                  return <App>[];
+                })
+          : await appsProvider.checkUpdates(forceAll: forceAll).catchError((e) {
+              AppLogger.error(e, message: 'Deep-link update check failed');
+              return <App>[];
+            });
+
+      if (autoInstall) {
+        var ids = hasSpecificIds
+            ? updates.map((a) => a.id).toList()
+            : appsProvider.findAppIdsWithPendingUpdates(installedOnly: true);
+        ids = await filterSilent(ids);
+        if (ids.isNotEmpty) {
+          unawaited(
+            appsProvider
+                .downloadAndInstallLatestApps(
+                  ids,
+                  appNavigatorKey.currentContext,
+                  notificationsProvider: notificationsProvider,
+                )
+                .catchError((e) {
+                  AppLogger.error(e, message: 'Deep-link install failed');
+                  return <String>[];
+                }),
+          );
+        }
+      }
+
+      if (mounted) {
+        showMessage(
+          updates.isNotEmpty
+              ? '${tr('updatesAvailable')}: ${updates.length}'
+              : tr('noNewUpdates'),
+          context,
+        );
+      }
+
+      await maybeExit(uri, defaultHeadless: isAll);
+    }
+
+    Future<void> handleSettingsLink(Uri uri) async {
+      final path = uri.path.toLowerCase();
+      final segments = path.split('/').where((s) => s.isNotEmpty).toList();
+      if (segments.isEmpty) {
+        throw ObtainiumError(tr('unknown'));
+      }
+      final setting = segments[0];
+
+      if (setting == 'installer' || setting == 'installmethod') {
+        final mode = uri.queryParameters['mode'];
+        if (mode != null && InstallerMode.values.any((m) => m.name == mode)) {
+          settingsProvider.installerMode = mode;
+          if (mounted) {
+            showMessage('${tr('installMethod')}: $mode', context);
+          }
+        } else {
+          throw ObtainiumError(tr('invalidInput'));
+        }
+      } else if (setting == 'background') {
+        final enabled = uri.queryParameters['enabled'];
+        final bgGuardOnWiFiParam = uri.queryParameters['bgGuardOnWiFi'];
+        final bgGuardWhileChargingParam =
+            uri.queryParameters['bgGuardWhileCharging'];
+        final wifiOnly = uri.queryParameters['wifiOnly'];
+        final chargingOnly = uri.queryParameters['chargingOnly'];
+        if (enabled != null) {
+          settingsProvider.enableBackgroundUpdates = enabled == 'true';
+        }
+
+        // bgGuardOnWiFi / bgGuardWhileCharging take BgGuardMode names.
+        // Legacy wifiOnly / chargingOnly booleans are still accepted;
+        // the new params take precedence when both are given.
+        BgGuardMode? parseBgGuardMode(String? value, String paramName) {
+          if (value == null) return null;
+          if (BgGuardMode.values.any((m) => m.name == value)) {
+            return BgGuardMode.values.byName(value);
+          }
+          AppLogger.warn('Ignoring unknown $paramName value: $value');
+          return null;
+        }
+
+        BgGuardMode? parseLegacyBgGuardBool(String? value, String paramName) {
+          if (value == null) return null;
+          if (value == 'true') return BgGuardMode.checksOnly;
+          if (value == 'false') return BgGuardMode.checksAndUpdates;
+          AppLogger.warn('Ignoring unknown $paramName value: $value');
+          return null;
+        }
+
+        final wifiMode =
+            parseBgGuardMode(bgGuardOnWiFiParam, 'bgGuardOnWiFi') ??
+            (bgGuardOnWiFiParam != null
+                ? null
+                : parseLegacyBgGuardBool(wifiOnly, 'wifiOnly'));
+        if (wifiMode != null) {
+          settingsProvider.bgGuardOnWiFi = wifiMode;
+        }
+
+        final chargingMode =
+            parseBgGuardMode(
+              bgGuardWhileChargingParam,
+              'bgGuardWhileCharging',
+            ) ??
+            (bgGuardWhileChargingParam != null
+                ? null
+                : parseLegacyBgGuardBool(chargingOnly, 'chargingOnly'));
+        if (chargingMode != null) {
+          settingsProvider.bgGuardWhileCharging = chargingMode;
+        }
+
+        if (mounted) {
+          showMessage('${tr('settings')}: ${tr('ok')}', context);
+        }
+      } else if (setting == 'updates') {
+        final interval = uri.queryParameters['interval'];
+        final checkOnStart = uri.queryParameters['checkOnStart'];
+        final parallel = uri.queryParameters['parallel'];
+        if (interval != null) {
+          settingsProvider.updateInterval = int.tryParse(interval) ?? 360;
+        }
+        if (checkOnStart != null) {
+          settingsProvider.checkOnStart = checkOnStart == 'true';
+        }
+        if (parallel != null) {
+          settingsProvider.parallelDownloads = parallel == 'true';
+        }
+        if (mounted) {
+          showMessage('${tr('settings')}: ${tr('ok')}', context);
+        }
+      } else {
+        throw ObtainiumError(tr('unknown'));
+      }
+      await maybeExit(uri);
+    }
+
     Future<void> interpretLink(Uri uri) async {
       final action = uri.host;
       final data =
@@ -244,6 +447,15 @@ class _HomePageState extends State<HomePage> {
             await goToAddApp(data);
           }
         } else if (action == 'app' || action == 'apps') {
+          // confirm=true only works when the intent came from ADB shell
+          // (com.android.shell), marked with confirmedBy=system in MainActivity
+          final autoConfirm =
+              uri.queryParameters['confirm'] == 'true' &&
+              uri.queryParameters['confirmedBy'] == 'system';
+          final importHeadless =
+              uri.queryParameters['headless'] == 'true' ||
+              uri.queryParameters['exit'] == 'true';
+
           if (!context.mounted) return;
           final ap = appsProvider;
           await waitUntil(
@@ -266,57 +478,63 @@ class _HomePageState extends State<HomePage> {
               .where((id) => ap.apps.containsKey(id))
               .length;
           if (!mounted) return;
-          if (await showDialog(
-                context: context,
-                builder: (BuildContext ctx) {
-                  return GeneratedFormModal(
-                    title: tr(
-                      'importX',
-                      args: [
-                        (action == 'app' ? tr('app') : tr('appsString'))
-                            .toLowerCase(),
-                      ],
-                    ),
-                    items: const [],
-                    additionalWidgets: [
-                      if (conflictCount > 0)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Text(
-                            tr(
-                              'importOverwriteWarning',
-                              args: [conflictCount.toString()],
-                            ),
-                            style: TextStyle(
-                              color: Theme.of(ctx).colorScheme.error,
-                            ),
-                          ),
-                        ),
-                      ExpansionTile(
-                        title: Text(tr('rawJson')),
-                        children: [
-                          Text(
-                            data,
-                            style: const TextStyle(fontFamily: 'monospace'),
-                          ),
+          if (!autoConfirm) {
+            if (await showDialog(
+                  context: context,
+                  builder: (BuildContext ctx) {
+                    return GeneratedFormModal(
+                      title: tr(
+                        'importX',
+                        args: [
+                          (action == 'app' ? tr('app') : tr('appsString'))
+                              .toLowerCase(),
                         ],
                       ),
-                    ],
-                  );
-                },
-              ) !=
-              null) {
-            if (!context.mounted) return;
-            final result = await ap.import(importPayload);
-            if (mounted) {
-              showMessage(
-                tr(
-                  'importedX',
-                  args: [plural('apps', result.key.length).toLowerCase()],
-                ),
-                context,
-              );
+                      items: const [],
+                      additionalWidgets: [
+                        if (conflictCount > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Text(
+                              tr(
+                                'importOverwriteWarning',
+                                args: [conflictCount.toString()],
+                              ),
+                              style: TextStyle(
+                                color: Theme.of(ctx).colorScheme.error,
+                              ),
+                            ),
+                          ),
+                        ExpansionTile(
+                          title: Text(tr('rawJson')),
+                          children: [
+                            Text(
+                              data,
+                              style: const TextStyle(fontFamily: 'monospace'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ) ==
+                null) {
+              return;
             }
+          }
+          if (!context.mounted) return;
+          final result = await ap.import(importPayload);
+          if (mounted) {
+            showMessage(
+              tr(
+                'importedX',
+                args: [plural('apps', result.key.length).toLowerCase()],
+              ),
+              context,
+            );
+          }
+          if (importHeadless) {
+            await maybeExit(uri);
           }
         } else if (action == 'open') {
           final targetId = uri.queryParameters['id'];
@@ -336,6 +554,10 @@ class _HomePageState extends State<HomePage> {
             forceAll: targetId == null,
             specificIds: targetId != null ? [targetId] : null,
           );
+        } else if (action == 'update') {
+          await handleUpdateLink(uri);
+        } else if (action == 'settings') {
+          await handleSettingsLink(uri);
         } else {
           throw ObtainiumError(tr('unknown'));
         }
