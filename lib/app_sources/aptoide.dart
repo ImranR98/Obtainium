@@ -13,8 +13,7 @@ class Aptoide extends AppSource {
     showReleaseDateAsVersionToggle = true;
   }
 
-  static const String _apiBaseUrl =
-      'https://ws2.aptoide.com/api/7/getApp/app_id';
+  static const String _apiBaseUrl = 'https://ws2.aptoide.com/api/7';
 
   @override
   String sourceSpecificStandardizeURL(String url, {bool forSelection = false}) {
@@ -25,50 +24,78 @@ class Aptoide extends AppSource {
     );
   }
 
+  String? _unameFromUrl(String standardUrl) {
+    final host = Uri.tryParse(standardUrl)?.host;
+    if (host == null || host.isEmpty) return null;
+    final labels = host.toLowerCase().split('.');
+    if (labels.length < 4 || labels[0] == 'www' || labels[0].isEmpty) {
+      return null;
+    }
+    return labels[0];
+  }
+
+  Future<Map<String, dynamic>> getAppDetailsJSON(
+    String standardUrl,
+    Map<String, dynamic> additionalSettings, {
+    String? packageName,
+  }) async {
+    final uname = _unameFromUrl(standardUrl);
+    final package = packageName?.trim();
+    final query = uname != null
+        ? 'package_uname=${Uri.encodeQueryComponent(uname)}'
+        : package != null && package.isNotEmpty
+        ? 'package_name=${Uri.encodeQueryComponent(package)}'
+        : null;
+    if (query == null) {
+      throw NoReleasesError();
+    }
+    final res = await sourceRequest(
+      '$_apiBaseUrl/getApp?$query',
+      additionalSettings,
+    );
+    ensureHttpSuccess(res);
+    final data = jsonDecode(res.body)?['nodes']?['meta']?['data'];
+    if (data is Map<String, dynamic>) {
+      return data;
+    }
+    throw NoReleasesError();
+  }
+
   @override
   Future<String?> tryInferringAppId(
     String standardUrl, {
     Map<String, dynamic> additionalSettings = const {},
   }) async {
-    return (await getAppDetailsJSON(
-      standardUrl,
-      additionalSettings,
-    ))['package'];
-  }
-
-  Future<Map<String, dynamic>> getAppDetailsJSON(
-    String standardUrl,
-    Map<String, dynamic> additionalSettings,
-  ) async {
-    final res = await sourceRequest(standardUrl, additionalSettings);
-    ensureHttpSuccess(res);
-    final idMatch = RegExp(
-      r'"app"\s*:\s*\{\s*"id"\s*:\s*([0-9]+)',
-    ).firstMatch(res.body);
-    String? id;
-    if (idMatch != null) {
-      id = idMatch.group(1)!;
-    } else {
-      throw NoReleasesError();
-    }
-    final res2 = await sourceRequest('$_apiBaseUrl/$id', additionalSettings);
-    ensureHttpSuccess(res2);
-    final data = jsonDecode(res2.body)?['nodes']?['meta']?['data'];
-    if (data == null) {
-      throw NoReleasesError();
-    }
-    return data;
+    final details = await getAppDetailsJSON(standardUrl, additionalSettings);
+    return details['package']?.toString();
   }
 
   @override
   Future<APKDetails> getLatestAPKDetails(
     String standardUrl,
     Map<String, dynamic> additionalSettings,
-  ) async {
+  ) {
+    return getLatestAPKDetailsWithContext(
+      standardUrl,
+      additionalSettings,
+      currentApp: null,
+    );
+  }
+
+  @override
+  Future<APKDetails> getLatestAPKDetailsWithContext(
+    String standardUrl,
+    Map<String, dynamic> additionalSettings, {
+    App? currentApp,
+  }) async {
     try {
+      final packageName = currentApp != null && !isTempId(currentApp)
+          ? currentApp.id
+          : null;
       final appDetails = await getAppDetailsJSON(
         standardUrl,
         additionalSettings,
+        packageName: packageName,
       );
       final String appName = appDetails['name'] ?? tr('app');
       final String author = appDetails['developer']?['name'] ?? name;
@@ -91,6 +118,7 @@ class Aptoide extends AppSource {
         getApkUrlsFromUrls([apkUrl]),
         AppNames(author, appName),
         releaseDate: relDate,
+        appId: appDetails['package']?.toString(),
       );
     } catch (e) {
       rethrowOrWrapError(e);
