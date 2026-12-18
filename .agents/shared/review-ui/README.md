@@ -5,7 +5,8 @@ Local web UI shared by the `review-and-merge-prs` skill (PR review mode) and the
 and a decision control, saves draft answers to disk, and only writes final decisions when the
 user clicks **Final submit**.
 
-Never write review bundle/state files into the repository. Keep them in `/tmp`.
+Never write review bundle/state files into the repository. Keep them in `/tmp`. Common
+workflow rules shared by both skills live in `../workflow.md`.
 
 ## Layout
 
@@ -19,18 +20,14 @@ Never write review bundle/state files into the repository. Keep them in `/tmp`.
     modes/pr.js, modes/issue.js
 ```
 
-Skill entry points (thin wrappers with skill-specific defaults):
-- `.agents/skills/review-and-merge-prs/scripts/review-ui.mjs` → `--mode pr`
-- `.agents/skills/issue-triage/scripts/review-ui.mjs` → `--mode issue`
-
-The shared server can also be run directly with `--mode pr|issue`.
+Run the shared server directly with `--mode pr` or `--mode issue`.
 
 ## Running
 
 PR review:
 
 ```bash
-node .agents/skills/review-and-merge-prs/scripts/review-ui.mjs \
+node .agents/shared/review-ui/server.mjs --mode pr \
     --prs /tmp/opencode/obtainium-pr-review/prs.json \
     --reviews /tmp/opencode/obtainium-pr-review/reviews.json
 ```
@@ -42,11 +39,11 @@ DATE=$(date +%F)
 DIR=/tmp/obtainium-triage/$DATE
 node .agents/skills/issue-triage/scripts/collect-issues.mjs --dir "$DIR"
 # author "$DIR/issue-reviews.json"
-node .agents/skills/issue-triage/scripts/review-ui.mjs --dir "$DIR"
+node .agents/shared/review-ui/server.mjs --mode issue --dir "$DIR"
 ```
 
 Common options:
-- `--mode pr|issue` — UI mode (fixed by skill wrappers).
+- `--mode pr|issue` — UI mode (default `pr`).
 - `--dir DIR` — base directory for default facts/reviews/state/decisions paths.
 - `--facts PATH` — facts JSON (aliases: `--prs` for PR mode, `--issues` for issue mode).
 - `--reviews PATH` — agent-authored judgments file.
@@ -269,9 +266,9 @@ Notes:
   plan, `autonomousFixEligible`), plus `summary` by choice/category/importance and
   `approvedAutonomousFixIssues`.
 - The UI never performs GitHub writes. The agent executes approved labels/comments/closes and
-  fixes only after reading the final submitted decisions file, following the guardrails in
-  `issue-triage/SKILL.md` (no closing unfixed issues, footer on every comment, no GitHub
-  writes from drafts).
+  fixes only after reading the final submitted decisions file, following the shared workflow
+  guardrails in `../workflow.md` and the issue-triage skill (including no closing unfixed
+  issues).
 
 ## Research expectations
 
