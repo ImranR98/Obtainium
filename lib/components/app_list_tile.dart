@@ -90,6 +90,9 @@ void showChangeLogDialog(
                         );
                       }
                     },
+                    imageBuilder: HttpService.socksProxy == null
+                        ? null
+                        : (uri, title, alt) => Text(alt ?? ''),
                     extensionSet: md.ExtensionSet(
                       md.ExtensionSet.gitHubFlavored.blockSyntaxes,
                       [
