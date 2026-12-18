@@ -63,6 +63,7 @@
     "appURLList": "應用程式網址清單",
     "appWithIdOrNameNotFound": "找不到符合該識別碼或名稱的應用程式",
     "appearance": "外觀",
+    "appFont": "App font",
     "apps": {
         "one": "{} 個應用程式",
         "other": "{} 個應用程式"
@@ -246,6 +247,9 @@
     "followSystem": "跟隨系統",
     "followSystemThemeExplanation": "只有使用第三方應用程式才能跟隨系統佈景主題",
     "followingURLsHadErrors": "下列網址發生錯誤：",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "Forgejo 存取權杖",
     "functionNotImplemented": "此類別尚未實作此功能",
     "githubPATLabel": "GitHub 存取權杖",
@@ -701,7 +705,6 @@
     "useMaterialYou": "使用 Material You",
     "useRefreshButton": "使用重新整理按鈕取代下拉重新整理",
     "useShizuku": "使用 Dhizuku、Shizuku 或 Sui 進行安裝",
-    "useSystemFont": "使用系統字型",
     "verifyLatestTag": "驗證「latest」標籤",
     "verifySigningCertHashes": "對簽署憑證變更發出警告",
     "verifySigningCertHashesHelp": "安裝前檢查下載的 APK 是否使用與已安裝應用程式相同的憑證簽署。已設定預期簽署憑證雜湊的應用程式一律會進行檢查。",

@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 /// the D-pad focus position is always clearly visible from across the room.
 ThemeData buildObtainiumTheme(
   ColorScheme colorScheme,
-  String fontFamily, {
+  String? fontFamily, {
   bool isTV = false,
 }) {
   final cardShape = RoundedSuperellipseBorder(

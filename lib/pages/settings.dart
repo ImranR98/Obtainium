@@ -1127,26 +1127,45 @@ class _SettingsPageState extends State<SettingsPage> {
       SectionHeader(tr('languageAndText'), padding: _settingsSectionPadding),
       _fieldTile(context, const _LocaleDropdown()),
       if (sdk >= 29)
-        ToggleTile(
-          label: tr('useSystemFont'),
-          value: settingsProvider.useSystemFont,
-          onChanged: (useSystemFont) {
-            if (useSystemFont) {
-              NativeFeatures.loadSystemFont()
-                  .then((_) {
-                    settingsProvider.useSystemFont = true;
-                  })
-                  .catchError((e) {
-                    if (!context.mounted) return;
-                    showError(
-                      ObtainiumError('${tr('unexpectedError')}: $e'),
-                      context,
-                    );
-                  });
-            } else {
-              settingsProvider.useSystemFont = false;
-            }
-          },
+        _fieldTile(
+          context,
+          TvDropdownMenu<AppFont>(
+            expandedInsets: EdgeInsets.zero,
+            label: Text(tr('appFont')),
+            initialSelection: settingsProvider.appFont,
+            dropdownMenuEntries: [
+              DropdownMenuEntry(
+                value: AppFont.montserrat,
+                label: tr('fontMontserrat'),
+              ),
+              DropdownMenuEntry(
+                value: AppFont.detectedSystem,
+                label: tr('fontDetectedSystem'),
+              ),
+              DropdownMenuEntry(
+                value: AppFont.flutterDefault,
+                label: tr('fontFlutterDefault'),
+              ),
+            ],
+            onSelected: (font) {
+              if (font == null) return;
+              if (font == AppFont.detectedSystem) {
+                NativeFeatures.loadSystemFont()
+                    .then((_) {
+                      settingsProvider.appFont = font;
+                    })
+                    .catchError((e) {
+                      if (!context.mounted) return;
+                      showError(
+                        ObtainiumError('${tr('unexpectedError')}: $e'),
+                        context,
+                      );
+                    });
+              } else {
+                settingsProvider.appFont = font;
+              }
+            },
+          ),
         ),
       SectionHeader(tr('appBehavior'), padding: _settingsSectionPadding),
       ToggleTile(

@@ -63,6 +63,7 @@
     "appURLList": "Daftar URL aplikasi",
     "appWithIdOrNameNotFound": "Tidak ada aplikasi yang ditemukan dengan ID atau nama tersebut",
     "appearance": "Tampilan",
+    "appFont": "App font",
     "apps": {
         "one": "{} aplikasi",
         "other": "{} aplikasi"
@@ -246,6 +247,9 @@
     "followSystem": "Mengikuti sistem",
     "followSystemThemeExplanation": "Tema mengikuti sistem hanya mungkin dengan menggunakan aplikasi pihak ketiga",
     "followingURLsHadErrors": "URL berikut mengalami kesalahan:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "ForgeJo access token",
     "functionNotImplemented": "Kelas ini belum mengimplementasikan fungsi ini",
     "githubPATLabel": "Token Akses Pribadi GitHub (tingkatkan batasan tarif)",
@@ -701,7 +705,6 @@
     "useMaterialYou": "Gunakan Material You",
     "useRefreshButton": "Use a refresh button instead of pull to refresh",
     "useShizuku": "Gunakan Shizuku atau Sui untuk memasang",
-    "useSystemFont": "Gunakan font sistem",
     "verifyLatestTag": "Verifikasi label 'terbaru'",
     "verifySigningCertHashes": "Warn about signing certificate changes",
     "verifySigningCertHashesHelp": "Before installing, check that the downloaded APK is signed with the same certificate as the installed app. Apps with expected signing certificate hashes configured are always checked.",

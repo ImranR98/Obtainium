@@ -63,6 +63,7 @@
     "appURLList": "فهرست آدرس اینترنتی برنامه",
     "appWithIdOrNameNotFound": "هیچ برنامه ای با آن شناسه یا نام یافت نشد",
     "appearance": "ظاهر",
+    "appFont": "App font",
     "apps": {
         "one": "برنامه {}",
         "other": "{} برنامه ها"
@@ -246,6 +247,9 @@
     "followSystem": "هماهنگ با سیستم",
     "followSystemThemeExplanation": "دنبال کردن تم سیستم فقط با استفاده از برنامه های شخص ثالث امکان پذیر است",
     "followingURLsHadErrors": "آدرس های اینترنتی زیر دارای خطا بودند:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "ForgeJo access token",
     "functionNotImplemented": "این کلاس این تابع را پیاده سازی نکرده است",
     "githubPATLabel": "توکن دسترسی شخصی گیت هاب(محدودیت نرخ را افزایش میدهد)",
@@ -701,7 +705,6 @@
     "useMaterialYou": "از Material You استفاده کنید",
     "useRefreshButton": "Use a refresh button instead of pull to refresh",
     "useShizuku": "برای نصب از Shizuku یا Sui استفاده کنید",
-    "useSystemFont": "استفاده از فونت سیستم",
     "verifyLatestTag": "برچسب \"آخرین\" را تأیید کنید",
     "verifySigningCertHashes": "Warn about signing certificate changes",
     "verifySigningCertHashesHelp": "Before installing, check that the downloaded APK is signed with the same certificate as the installed app. Apps with expected signing certificate hashes configured are always checked.",

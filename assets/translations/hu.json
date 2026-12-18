@@ -63,6 +63,7 @@
     "appURLList": "Alkalmazás-webcímlista",
     "appWithIdOrNameNotFound": "Nem található alkalmazás ezzel az azonosítóval vagy névvel",
     "appearance": "Megjelenés",
+    "appFont": "App font",
     "apps": {
         "one": "{} alkalmazás",
         "other": "{} alkalmazás"
@@ -246,6 +247,9 @@
     "followSystem": "Rendszerbeállítás használata",
     "followSystemThemeExplanation": "A következő rendszertéma csak harmadik féltől származó alkalmazások használatával lehetséges",
     "followingURLsHadErrors": "A következő webcímek hibákat tartalmaztak:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "ForgeJo személyes hozzáférési token",
     "functionNotImplemented": "Ebben az ágban nincs implementálva ez a funkció",
     "githubPATLabel": "GitHub személyes hozzáférési token (megnöveli a lekérdezés-korlátozást)",
@@ -701,7 +705,6 @@
     "useMaterialYou": "Material You használata",
     "useRefreshButton": "Frissítésgomb használata a lefelé húzási mozdulat helyett",
     "useShizuku": "Dhizuku, Shizuku vagy Sui használata a telepítéshez",
-    "useSystemFont": "Rendszer betűtípusának használata",
     "verifyLatestTag": "„Legújabb” címke ellenőrzése",
     "verifySigningCertHashes": "Figyelmeztetés az aláírási tanúsítvány változásaira",
     "verifySigningCertHashesHelp": "Telepítés előtt az Obtainium ellenőrzi, hogy a letöltött APK-fájl ugyanazzal a tanúsítvánnyal van-e aláírva, mint a telepített alkalmazás. A beállított várt tanúsítvány-kivonattal rendelkező alkalmazások ellenőrzése mindig automatikusan történik.",

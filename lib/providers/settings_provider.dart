@@ -65,6 +65,8 @@ enum ActionBannerMode { all, updatesOnly, none }
 
 enum VerificationShareMode { verifiedApps, anyApp, none }
 
+enum AppFont { montserrat, detectedSystem, flutterDefault }
+
 /// How much vertical space each app row uses in the app list.
 enum AppListDensity { standard, compact, dense }
 
@@ -130,6 +132,7 @@ class SettingsProvider with ChangeNotifier {
     _migrateLegacyExportSetting();
     _normalizeInstallPreference();
     _migrateGroupBySetting();
+    _migrateAppFontSetting();
     notifyListeners();
   }
 
@@ -165,12 +168,30 @@ class SettingsProvider with ChangeNotifier {
     }
   }
 
-  bool get useSystemFont {
-    return _getBool('useSystemFont') ?? false;
+  void _migrateAppFontSetting() {
+    if (_getString('appFont') != null) return;
+    final legacy = _getBool('useSystemFont');
+    if (legacy != null) {
+      prefs?.setString(
+        'appFont',
+        legacy ? AppFont.detectedSystem.name : AppFont.montserrat.name,
+      );
+      unawaited(prefs?.remove('useSystemFont') ?? Future.value());
+    }
   }
 
-  set useSystemFont(bool useSystemFont) {
-    prefs?.setBool('useSystemFont', useSystemFont);
+  AppFont get appFont {
+    final stored = _getString('appFont');
+    if (stored != null && AppFont.values.any((f) => f.name == stored)) {
+      return AppFont.values.byName(stored);
+    }
+    return _getBool('useSystemFont') == true
+        ? AppFont.detectedSystem
+        : AppFont.montserrat;
+  }
+
+  set appFont(AppFont font) {
+    prefs?.setString('appFont', font.name);
     notifyListeners();
   }
 

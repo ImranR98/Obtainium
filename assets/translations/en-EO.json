@@ -63,6 +63,7 @@
     "appURLList": "Listo de URLj de la apo",
     "appWithIdOrNameNotFound": "Neniu apo estas trovita kun tiu identigilo aŭ nomo",
     "appearance": "Aspekto",
+    "appFont": "App font",
     "apps": {
         "one": "{} Apo",
         "other": "{} Apoj"
@@ -246,6 +247,9 @@
     "followSystem": "Konformi al sistemo",
     "followSystemThemeExplanation": "Konformi al sistemtemo nur eblas kun triaj aplikaĵoj.",
     "followingURLsHadErrors": "La sekvantaj URLj havis erarojn:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "ForgeJo access token",
     "functionNotImplemented": "Tiu klaso ne fasonadas tiun funkcion",
     "githubPATLabel": "Github persona atingoĵetono (pliigas la kvantolimon)",
@@ -701,7 +705,6 @@
     "useMaterialYou": "Uzi Material You",
     "useRefreshButton": "Use a refresh button instead of pull to refresh",
     "useShizuku": "Uzi Shizuku aŭ Sui por instali",
-    "useSystemFont": "Uzi la sistema tiparo",
     "verifyLatestTag": "Inspekti la etikedon 'latest'",
     "verifySigningCertHashes": "Warn about signing certificate changes",
     "verifySigningCertHashesHelp": "Before installing, check that the downloaded APK is signed with the same certificate as the installed app. Apps with expected signing certificate hashes configured are always checked.",

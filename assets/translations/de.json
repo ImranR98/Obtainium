@@ -63,6 +63,7 @@
     "appURLList": "App-URL-Liste",
     "appWithIdOrNameNotFound": "Es wurde keine App mit dieser ID oder diesem Namen gefunden",
     "appearance": "Aussehen",
+    "appFont": "App font",
     "apps": {
         "one": "{} App",
         "other": "{} Apps"
@@ -246,6 +247,9 @@
     "followSystem": "Systemstandard",
     "followSystemThemeExplanation": "Das Abrufen des Systemdesigns ist unter Android < 10 nur mit Hilfe von Drittanbieterapps möglich",
     "followingURLsHadErrors": "Bei folgenden URLs traten Fehler auf:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "ForgeJo-Zugangstoken",
     "functionNotImplemented": "Diese Klasse hat diese Funktion nicht implementiert",
     "githubPATLabel": "Persönlicher Zugangstoken für GitHub (erhöht das Ratenlimit)",
@@ -701,7 +705,6 @@
     "useMaterialYou": "Material You verwenden",
     "useRefreshButton": "Use a refresh button instead of pull to refresh",
     "useShizuku": "Shizuku oder Sui zur Installation verwenden",
-    "useSystemFont": "Systemschriftart verwenden",
     "verifyLatestTag": "Neuesten Tag überprüfen",
     "verifySigningCertHashes": "Bei Änderungen des Signaturzertifikats warnen",
     "verifySigningCertHashesHelp": "Vor der Installation prüfen, ob die heruntergeladene APK mit demselben Zertifikat signiert ist wie die installierte App. Apps mit konfigurierten erwarteten Hashes des Signaturzertifikats werden immer geprüft.",

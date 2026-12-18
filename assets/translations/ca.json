@@ -63,6 +63,7 @@
     "appURLList": "Llista d'URL d'aplicacions",
     "appWithIdOrNameNotFound": "No s'han trobat aplicacions amb aquest ID o nom",
     "appearance": "Aparença",
+    "appFont": "App font",
     "apps": {
         "one": "{} Aplicació",
         "other": "{} Aplicacions"
@@ -246,6 +247,9 @@
     "followSystem": "Segueix el sistema",
     "followSystemThemeExplanation": "Seguir el tema del sistema només és possible si uses aplicacions de tercers",
     "followingURLsHadErrors": "Els següents URLs han tingut problemes:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "ForgeJo access token",
     "functionNotImplemented": "Aquesta classe no ha implentat aquesta funció",
     "githubPATLabel": "Token d'accés personal a GitHub (augmenta el límit d'accés)",
@@ -701,7 +705,6 @@
     "useMaterialYou": "Usa 'Material You'",
     "useRefreshButton": "Use a refresh button instead of pull to refresh",
     "useShizuku": "Usa Shizuku o Sui per instal·lar",
-    "useSystemFont": "Usa la font del sistema",
     "verifyLatestTag": "Comprova l'etiqueta 'Latest' (última versió)",
     "verifySigningCertHashes": "Warn about signing certificate changes",
     "verifySigningCertHashesHelp": "Before installing, check that the downloaded APK is signed with the same certificate as the installed app. Apps with expected signing certificate hashes configured are always checked.",

@@ -63,6 +63,7 @@
     "appURLList": "App URL-lijst",
     "appWithIdOrNameNotFound": "Er is geen app gevonden met die ID of die naam",
     "appearance": "Weergave",
+    "appFont": "App font",
     "apps": {
         "one": "{} app",
         "other": "{} apps"
@@ -246,6 +247,9 @@
     "followSystem": "Systeem volgen",
     "followSystemThemeExplanation": "Het volgen van het systeemthema is alleen mogelijk met apps van derden",
     "followingURLsHadErrors": "De volgende URL's bevatten fouten:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "ForgeJo-toegangskenmerk",
     "functionNotImplemented": "Deze klasse heeft deze functie niet geïmplementeerd.",
     "githubPATLabel": "GitHub-toegangskenmerk\n(verhoogt limiet aantal verzoeken)",
@@ -701,7 +705,6 @@
     "useMaterialYou": "Material You",
     "useRefreshButton": "Use a refresh button instead of pull to refresh",
     "useShizuku": "Shizuku of Sui gebruiken om te installeren",
-    "useSystemFont": "Systeemlettertype gebruiken",
     "verifyLatestTag": "Het label 'Laatste' verifiëren",
     "verifySigningCertHashes": "Waarschuwen voor wijzigingen in certificaten",
     "verifySigningCertHashesHelp": "Controleer vóór de installatie of de gedownloade APK is ondertekend met hetzelfde certificaat als de geïnstalleerde app. Apps waarvoor hashes van het verwachte certificaat zijn geconfigureerd, worden altijd gecontroleerd.",

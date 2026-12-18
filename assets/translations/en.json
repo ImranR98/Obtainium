@@ -63,6 +63,7 @@
     "appURLList": "App URL list",
     "appWithIdOrNameNotFound": "No app was found with that ID or name",
     "appearance": "Appearance",
+    "appFont": "App font",
     "apps": {
         "one": "{} App",
         "other": "{} Apps"
@@ -246,6 +247,9 @@
     "followSystem": "Follow system",
     "followSystemThemeExplanation": "Following system theme is possible only by using third-party applications",
     "followingURLsHadErrors": "The following URLs had errors:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "ForgeJo access token",
     "functionNotImplemented": "This class has not implemented this function",
     "githubPATLabel": "GitHub access token",
@@ -701,7 +705,6 @@
     "useMaterialYou": "Use Material You",
     "useRefreshButton": "Use a refresh button instead of pull to refresh",
     "useShizuku": "Use Dhizuku, Shizuku or Sui to install",
-    "useSystemFont": "Use the system font",
     "verifyLatestTag": "Verify the 'latest' tag",
     "verifySigningCertHashes": "Warn about signing certificate changes",
     "verifySigningCertHashesHelp": "Before installing, check that the downloaded APK is signed with the same certificate as the installed app. Apps with expected signing certificate hashes configured are always checked.",

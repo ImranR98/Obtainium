@@ -63,6 +63,7 @@
     "appURLList": "アプリのURLリスト",
     "appWithIdOrNameNotFound": "そのIDや名前を持つアプリは見つかりませんでした",
     "appearance": "外観",
+    "appFont": "App font",
     "apps": {
         "one": "{} 個のアプリ",
         "other": "{} 個のアプリ"
@@ -246,6 +247,9 @@
     "followSystem": "システムに従う",
     "followSystemThemeExplanation": "システムテーマへの追従は、サードパーティのアプリケーションを使用した場合にのみ可能です",
     "followingURLsHadErrors": "以下のURLでエラーが発生しました:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "Forgejo アクセストークン",
     "functionNotImplemented": "このクラスはこの機能を実装していません",
     "githubPATLabel": "GitHub アクセストークン",
@@ -701,7 +705,6 @@
     "useMaterialYou": "Material Youを使用する",
     "useRefreshButton": "引っ張って更新する代わりに更新ボタンを使用する",
     "useShizuku": "Dhizuku、ShizukuまたはSuiを使用してインストールする",
-    "useSystemFont": "システムフォントを使用する",
     "verifyLatestTag": "'latest'タグを確認する",
     "verifySigningCertHashes": "署名証明書の変更を警告する",
     "verifySigningCertHashesHelp": "インストール前に、ダウンロードしたAPKがインストール済みのアプリと同じ証明書で署名されているか確認します。想定する署名証明書ハッシュが設定されているアプリは、常に確認されます。",

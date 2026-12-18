@@ -63,6 +63,7 @@
     "appURLList": "应用 URL 列表",
     "appWithIdOrNameNotFound": "未找到符合此 ID 或名称的应用",
     "appearance": "外观",
+    "appFont": "App font",
     "apps": {
         "one": "{} 个应用",
         "other": "{} 个应用"
@@ -246,6 +247,9 @@
     "followSystem": "跟随系统",
     "followSystemThemeExplanation": "跟随系统主题仅在使用第三方应用时有效",
     "followingURLsHadErrors": "下列 URL 存在错误：",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "ForgeJo 访问令牌",
     "functionNotImplemented": "该类未实现此功能",
     "githubPATLabel": "GitHub 个人访问令牌（提升 API 请求限额）",
@@ -701,7 +705,6 @@
     "useMaterialYou": "使用 Material You",
     "useRefreshButton": "Use a refresh button instead of pull to refresh",
     "useShizuku": "使用 Dhizuku、Shizuku 或 Sui 安装",
-    "useSystemFont": "使用系统字体",
     "verifyLatestTag": "验证“Latest”标签",
     "verifySigningCertHashes": "签名证书变更时发出警告",
     "verifySigningCertHashesHelp": "安装前，检查所下载的 APK 是否与已安装的应用使用相同的证书签名。已配置预期签名证书哈希值的应用将始终被检查。",

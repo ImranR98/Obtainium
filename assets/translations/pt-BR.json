@@ -63,6 +63,7 @@
     "appURLList": "Lista de URLs dos apps",
     "appWithIdOrNameNotFound": "Nenhum app foi encontrado com aquele ID ou nome",
     "appearance": "Aparência",
+    "appFont": "App font",
     "apps": {
         "one": "{} app",
         "other": "{} apps"
@@ -246,6 +247,9 @@
     "followSystem": "Seguir o sistema",
     "followSystemThemeExplanation": "Só é possível seguir o tema do sistema ao usar aplicativos de terceiros",
     "followingURLsHadErrors": "As seguintes URLs tiveram erros:",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "ForgeJo access token",
     "functionNotImplemented": "Essa classe não implementou esse recurso ainda",
     "githubPATLabel": "Token de acesso pessoal do GitHub (aumenta o limite de taxa)",
@@ -701,7 +705,6 @@
     "useMaterialYou": "Usar Material You",
     "useRefreshButton": "Use a refresh button instead of pull to refresh",
     "useShizuku": "Usar Shizuku ou Sui para instalação",
-    "useSystemFont": "Usar a fonte do sistema",
     "verifyLatestTag": "Verificar a tag 'mais recente'",
     "verifySigningCertHashes": "Warn about signing certificate changes",
     "verifySigningCertHashesHelp": "Before installing, check that the downloaded APK is signed with the same certificate as the installed app. Apps with expected signing certificate hashes configured are always checked.",

@@ -63,6 +63,7 @@
     "appURLList": "Liste des URL de l'application",
     "appWithIdOrNameNotFound": "Aucune application n'a été trouvée avec cet identifiant ou ce nom",
     "appearance": "Apparence",
+    "appFont": "App font",
     "apps": {
         "one": "{} application",
         "other": "{} applications"
@@ -246,6 +247,9 @@
     "followSystem": "Suivre le système",
     "followSystemThemeExplanation": "Le suivi du thème du système n'est possible qu'en utilisant des applications tierces",
     "followingURLsHadErrors": "Les URL suivantes ont rencontré des erreurs :",
+    "fontDetectedSystem": "Detected system font",
+    "fontFlutterDefault": "Flutter default",
+    "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "Jeton d'accès Forgejo",
     "functionNotImplemented": "Cette classe n'a pas implémenté cette fonction",
     "githubPATLabel": "Jeton d'accès GitHub",
@@ -701,7 +705,6 @@
     "useMaterialYou": "Utiliser Material You",
     "useRefreshButton": "Utiliser un bouton d'actualisation plutôt que le glisser-déposer pour actualiser",
     "useShizuku": "Utiliser Shizuku ou Sui pour installer",
-    "useSystemFont": "Utiliser la police du système",
     "verifyLatestTag": "Vérifier le tag « latest »",
     "verifySigningCertHashes": "Avertir en cas de modification du certificat de signature",
     "verifySigningCertHashesHelp": "Avant l'installation, vérifiez que l'APK téléchargé est signé avec le même certificat que l'application installée. Les applications pour lesquelles des empreintes de certificat de signature sont configurées sont toujours vérifiées.",
