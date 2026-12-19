@@ -2,9 +2,11 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:obtainium/app_sources/github.dart';
 import 'package:obtainium/components/github_actions_picker.dart';
+import 'package:obtainium/components/auto_disabled_setting_notice.dart';
 import 'package:obtainium/components/generated_form_renderer.dart';
 import 'package:obtainium/components/ui_widgets.dart';
 import 'package:obtainium/custom_errors.dart';
+import 'package:obtainium/models/version_plan.dart';
 import 'package:obtainium/providers/apps_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
 import 'package:obtainium/utils/nav_helper.dart';
@@ -45,13 +47,20 @@ Future<Map<String, dynamic>?> showAdditionalOptionsPage(
   AppInMemory? app, {
   String? scrollToSection,
 }) {
+  final initialValues = <String, dynamic>{};
+  if (app != null) {
+    initialValues.addAll(app.app.additionalSettings);
+    if (source != null) {
+      seedVersionUiValues(initialValues, source.versionCapabilities);
+    }
+  }
   final items =
       <List<GeneratedFormItem>>[
         ...(source?.combinedAppSpecificSettingFormItems ?? []),
       ].map((row) {
         row = row.map((e) {
-          if (app?.app.additionalSettings[e.key] != null) {
-            e.value = app?.app.additionalSettings[e.key];
+          if (initialValues[e.key] != null) {
+            e.value = initialValues[e.key];
           }
           return e;
         }).toList();
@@ -78,14 +87,73 @@ Future<Map<String, dynamic>?> showAdditionalOptionsPage(
         child: _AdditionalOptionsPage(
           title: tr('additionalOptions'),
           source: source,
-          url: app?.app.url,
-          initialSettings: app?.app.additionalSettings ?? const {},
           items: items,
+          app: app,
           scrollToSection: scrollToSection,
           onValuesChanged: (v) => values = v,
         ),
       ),
     ),
+  );
+}
+
+App? githubModeSwitchPlaceholder(
+  AppSource? source,
+  AppInMemory current,
+  Map<String, dynamic> settings,
+) {
+  if (source is! GitHub) return null;
+  final enteringActions = GitHub.actionsEnabledFor(source, settings);
+  if (GitHub.actionsEnabledFor(source, current.app.additionalSettings) ==
+      enteringActions) {
+    return null;
+  }
+  final nextSettings = Map<String, dynamic>.from(settings)
+    ..remove(latestVersionIsPseudoSetting)
+    ..remove(GitHub.installedRunSetting);
+  var installed = current.app.installedVersion;
+  final updated = current.installedInfo?.lastUpdateTime;
+  if (enteringActions) {
+    final run = current.app.additionalSettings[GitHub.installedRunSetting];
+    nextSettings.remove(GitHub.awaitingReleaseSetting);
+    if (installed != null && run is Map && run['version'] is String) {
+      if (updated != null && updated > 0 && run['updated'] == updated &&
+          run['selection'] == GitHub.actionsSelection(current.app, settings)) {
+        installed = run['version'] as String;
+      } else if (installed == run['version']) {
+        installed = realInstalledVersionOf(current.app, current.installedInfo);
+      }
+    }
+  } else {
+    nextSettings[GitHub.awaitingReleaseSetting] = true;
+    if (installed != null && updated != null && updated > 0 &&
+        !current.app.settings.getBool('trackOnly')) {
+      nextSettings[GitHub.installedRunSetting] = {
+        'version': installed,
+        'updated': updated,
+        'selection': GitHub.actionsSelection(
+          current.app, current.app.additionalSettings,
+        ),
+      };
+    }
+  }
+  return current.app.copyWith(
+    additionalSettings: nextSettings,
+    installedVersion: installed,
+    latestVersion: installed ?? tr('unknown'),
+    apkUrls: [MapEntry(tr('unknown'), 'placeholder')],
+    otherAssetUrls: const [],
+    preferredApkIndex: 0,
+    apkSizeBytes: null,
+    releaseDate: null,
+    releaseUrl: null,
+    changeLog: null,
+    lastUpdateCheck: null,
+    latestVersionChangedAt: null,
+    skippedVersion: null,
+    newerReleasesFilteredOut: null,
+    consecutiveFailedChecks: 0,
+    updateHealthDismissedVersion: null,
   );
 }
 
@@ -105,7 +173,49 @@ Future<void> applyAdditionalOptionChanges(
   originalSettings.forEach((key, value) {
     savedValues.putIfAbsent(key, () => value);
   });
-  app.app = app.app.copyWith(additionalSettings: savedValues);
+  final capabilities = source?.versionCapabilities;
+  final previousMode = capabilities == null
+      ? null
+      : resolveVersionSource(capabilities, originalSettings);
+  final previousMatch = installedVersionMatchOf(
+    TypedSettings(originalSettings),
+  );
+  if (capabilities != null) {
+    applyVersionUiValues(savedValues, capabilities);
+  }
+  GitHub.normalizeActionsVersion(source, savedValues);
+  final currentMatch = installedVersionMatchOf(TypedSettings(savedValues));
+  final currentMode = capabilities == null
+      ? null
+      : resolveVersionSource(capabilities, savedValues);
+  final versionMatchingJustEnabled =
+      previousMatch == InstalledVersionMatch.off &&
+      currentMatch != InstalledVersionMatch.off;
+  if (currentMode == VersionSource.releaseDate ||
+      currentMode == VersionSource.pseudo) {
+    removeAutoDisabledSettingNotice(savedValues, extractVersionFromApkSetting);
+    removeAutoDisabledSettingNotice(savedValues, versionDetectionSetting);
+  } else {
+    if (currentMode != null && currentMode != VersionSource.apk) {
+      removeAutoDisabledSettingNotice(
+        savedValues,
+        extractVersionFromApkSetting,
+      );
+    }
+    if (currentMatch != InstalledVersionMatch.off) {
+      removeAutoDisabledSettingNotice(savedValues, versionDetectionSetting);
+    }
+  }
+  setInstalledVersionMatch(savedValues, currentMatch);
+  if (originalSettings.containsKey(GitHub.installedRunSetting) &&
+      GitHub.actionsEnabledFor(source, savedValues)) {
+    app.installedInfo = await getInstalledInfo(app.app.id);
+    if (!context.mounted) return;
+  }
+  final placeholder = githubModeSwitchPlaceholder(source, app, savedValues);
+  final releaseSettingsOnly =
+      placeholder == null && !GitHub.actionsEnabledFor(source, savedValues);
+  app.app = placeholder ?? app.app.copyWith(additionalSettings: savedValues);
   if (source?.enforceTrackOnly == true) {
     app.app = app.app.copyWith(
       additionalSettings: Map<String, dynamic>.from(app.app.additionalSettings)
@@ -115,16 +225,11 @@ Future<void> applyAdditionalOptionChanges(
       showMessage(tr('appsFromSourceAreTrackOnly'), context);
     }
   }
-  final versionDetectionEnabled =
-      app.app.settings.getBool('versionDetection') &&
-      originalSettings['versionDetection'] != true;
-  final releaseDateVersionEnabled =
-      app.app.settings.getBool('releaseDateAsVersion') &&
-      originalSettings['releaseDateAsVersion'] != true;
-  final releaseDateVersionDisabled =
-      !app.app.settings.getBool('releaseDateAsVersion') &&
-      originalSettings['releaseDateAsVersion'] == true;
-  if (releaseDateVersionEnabled) {
+  final newReleaseDateMode = currentMode == VersionSource.releaseDate;
+  final oldReleaseDateMode = previousMode == VersionSource.releaseDate;
+  final releaseDateVersionEnabled = newReleaseDateMode && !oldReleaseDateMode;
+  final releaseDateVersionDisabled = !newReleaseDateMode && oldReleaseDateMode;
+  if (releaseSettingsOnly && releaseDateVersionEnabled) {
     if (app.app.releaseDate != null) {
       final bool isUpdated = app.app.installedVersion == app.app.latestVersion;
       app.app = app.app.copyWith(
@@ -134,55 +239,51 @@ Future<void> applyAdditionalOptionChanges(
         app.app = app.app.copyWith(installedVersion: app.app.latestVersion);
       }
     }
-  } else if (releaseDateVersionDisabled) {
+  } else if (releaseSettingsOnly && releaseDateVersionDisabled) {
     app.app = app.app.copyWith(
       installedVersion:
           app.installedInfo?.versionName ?? app.app.installedVersion,
     );
   }
-  if (versionDetectionEnabled) {
-    app.app = app.app.copyWith(
-      additionalSettings: Map<String, dynamic>.from(app.app.additionalSettings)
-        ..['versionDetection'] = true
-        ..['releaseDateAsVersion'] = false,
-    );
-  }
-  await appsProvider.saveApps([app.app]);
+  await appsProvider.saveApps(
+    [app.app],
+    attemptToCorrectInstallStatus: placeholder == null,
+  );
   if (!context.mounted) return;
   await refreshAppMetadata(
     context,
     appId: app.app.id,
-    resetVersion: versionDetectionEnabled,
+    resetVersion: releaseSettingsOnly && versionMatchingJustEnabled,
     onBusyChanged: onBusyChanged,
   );
 }
 
-/// Re-fetches an app's metadata, optionally resetting its version-detection
-/// state, and reports transient busy state through [onBusyChanged].
+/// Re-fetches an app's metadata, optionally resetting its installed version to
+/// the latest version, and reports transient busy state through
+/// [onBusyChanged].
 Future<void> refreshAppMetadata(
   BuildContext context, {
   required String appId,
   bool resetVersion = false,
+  bool allowDisabled = false,
   ValueChanged<bool>? onBusyChanged,
 }) async {
   final appsProvider = context.read<AppsProvider>();
   onBusyChanged?.call(true);
   try {
-    await appsProvider.checkUpdate(appId);
+    await appsProvider.checkUpdate(appId, allowDisabled: allowDisabled);
     if (resetVersion) {
       final currentAim = appsProvider.apps[appId];
-      if (currentAim != null) {
-        var updatedApp = currentAim.app.copyWith(
-          additionalSettings: Map<String, dynamic>.from(
+      if (currentAim != null &&
+          !autoDisabledSettingNotices(
             currentAim.app.additionalSettings,
-          )..['versionDetection'] = true,
-        );
-        if (updatedApp.installedVersion != null) {
-          updatedApp = updatedApp.copyWith(
-            installedVersion: updatedApp.latestVersion,
+          ).containsKey(versionDetectionSetting)) {
+        if (currentAim.app.installedVersion != null) {
+          final updatedApp = currentAim.app.copyWith(
+            installedVersion: currentAim.app.latestVersion,
           );
+          await appsProvider.saveApps([updatedApp]);
         }
-        await appsProvider.saveApps([updatedApp]);
       }
     }
   } catch (err) {
@@ -200,18 +301,16 @@ class _AdditionalOptionsPage extends StatefulWidget {
   const _AdditionalOptionsPage({
     required this.title,
     required this.items,
+    required this.app,
     required this.source,
-    required this.url,
-    required this.initialSettings,
     required this.onValuesChanged,
     this.scrollToSection,
   });
 
   final String title;
-  final AppSource? source;
-  final String? url;
-  final Map<String, dynamic> initialSettings;
   final List<List<GeneratedFormItem>> items;
+  final AppInMemory? app;
+  final AppSource? source;
   final ValueChanged<Map<String, dynamic>> onValuesChanged;
   final String? scrollToSection;
 
@@ -220,19 +319,59 @@ class _AdditionalOptionsPage extends StatefulWidget {
 }
 
 class _AdditionalOptionsPageState extends State<_AdditionalOptionsPage> {
-  Map<String, dynamic> _currentValues = {};
+  final Map<String, dynamic> _formValues = {};
   int _formGeneration = 0;
+
   @override
   void initState() {
     super.initState();
-    _currentValues = {
-      ...getDefaultValuesFromFormItems(widget.items),
-      ...widget.initialSettings,
-    };
+    final source = widget.source;
+    if (source is GitHub && !source.hostChanged) {
+      _formValues.addAll(widget.app?.app.additionalSettings ?? const {});
+    }
+    for (final row in widget.items) {
+      for (final item in row) {
+        if (item is! GeneratedFormHeader) {
+          _formValues[item.key] = item.value;
+        }
+      }
+    }
     final target = widget.scrollToSection;
     if (target != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _scrollTo(target));
     }
+  }
+
+  void _handleNoticeAction(String setting, bool enable) {
+    final aim = widget.app;
+    if (aim == null) return;
+    final updatedSettings = Map<String, dynamic>.from(
+      aim.app.additionalSettings,
+    );
+    removeAutoDisabledSettingNotice(updatedSettings, setting);
+    if (setting == extractVersionFromApkSetting) {
+      if (!enable) {
+        removeAutoDisabledSettingNotice(
+          updatedSettings,
+          versionDetectionSetting,
+        );
+      }
+      _formValues[versionSourceSetting] = enable
+          ? VersionSource.apk.name
+          : VersionSource.pseudo.name;
+      _formGeneration++;
+    }
+    setState(() {
+      aim.app = aim.app.copyWith(additionalSettings: updatedSettings);
+      if (widget.source is GitHub) {
+        _formValues.remove(autoDisabledSettingNoticesSetting);
+        if (updatedSettings.containsKey(autoDisabledSettingNoticesSetting)) {
+          _formValues[autoDisabledSettingNoticesSetting] =
+              updatedSettings[autoDisabledSettingNoticesSetting];
+        }
+        widget.onValuesChanged(_formValues);
+      }
+    });
   }
 
   Future<void> _scrollTo(String sectionId) async {
@@ -253,6 +392,14 @@ class _AdditionalOptionsPageState extends State<_AdditionalOptionsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final source = widget.source;
+    final app = widget.app?.app;
+    final actionsMode = GitHub.actionsEnabledFor(source, _formValues);
+    final items = GitHub.visibleActionsFormItems(
+      widget.items,
+      source,
+      _formValues,
+    );
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       body: CustomScrollView(
@@ -266,55 +413,65 @@ class _AdditionalOptionsPageState extends State<_AdditionalOptionsPage> {
                 16,
                 MediaQuery.of(context).padding.bottom,
               ),
-              child: TvInitialFocus(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (widget.source is GitHub &&
-                        !(widget.source! as GitHub).hostChanged &&
-                        widget.url != null &&
-                        _currentValues['githubActionsEnabled'] == true) ...[
-                      const SizedBox(height: 12),
-                      GitHubActionsPickerButton(
-                        source: widget.source! as GitHub,
-                        url: widget.url!,
-                        settings: _currentValues,
-                        onSelected: (selection) {
-                          setState(() {
-                            _currentValues.addAll(selection);
-                            _formGeneration++;
-                          });
-                          widget.onValuesChanged(_currentValues);
-                        },
-                      ),
-                    ],
-                    GeneratedForm(
-                      key: ValueKey(_formGeneration),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (actionsMode && source is GitHub && app != null)
+                    GitHubActionsPickerButton(
+                      source: source,
+                      url: app.url,
+                      settings: _formValues,
+                      onSelected: (selection) {
+                        setState(() {
+                          _formValues.addAll(selection);
+                          _formGeneration++;
+                        });
+                        widget.onValuesChanged(_formValues);
+                      },
+                    ),
+                  if (!actionsMode && app != null)
+                    AutoDisabledSettingNotice(
+                      app: app,
+                      onTurnOn: (setting) => _handleNoticeAction(setting, true),
+                      onKeepOff: (setting) =>
+                          _handleNoticeAction(setting, false),
+                    ),
+                  TvInitialFocus(
+                    child: GeneratedForm(
+                      key: ValueKey('additional-options-$_formGeneration'),
                       tileMode: true,
-                      items: GitHub.visibleActionsFormItems(
-                          widget.items, widget.source, _currentValues)
-                          .map((row) => row.map((item) {
-                        final cloned = item.clone();
-                        if (_currentValues.containsKey(cloned.key)) {
-                          cloned.value = _currentValues[cloned.key];
-                        }
-                        return cloned;
-                      }).toList()).toList(),
+                      items: _formGeneration == 0
+                          ? items
+                          : cloneFormItems(items)
+                                .map(
+                                  (row) => row.map((item) {
+                                    if (item is! GeneratedFormHeader &&
+                                        _formValues.containsKey(item.key)) {
+                                      item.value = _formValues[item.key];
+                                    }
+                                    return item;
+                                  }).toList(),
+                                )
+                                .toList(),
                       onValueChanges: (v, valid, isBuilding) {
-                        final wasEnabled = GitHub.actionsEnabledFor(
-                            widget.source, _currentValues);
                         final merged = GitHub.mergeActionsFormValues(
-                            widget.source, _currentValues, v);
-                        _currentValues = merged;
-                        widget.onValuesChanged(_currentValues);
-                        if (wasEnabled != GitHub.actionsEnabledFor(
-                            widget.source, _currentValues)) {
+                          source,
+                          _formValues,
+                          v,
+                        );
+                        _formValues
+                          ..clear()
+                          ..addAll(merged);
+                        widget.onValuesChanged(merged);
+                        if (actionsMode !=
+                            GitHub.actionsEnabledFor(source, merged)) {
                           setState(() => _formGeneration++);
                         }
                       },
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

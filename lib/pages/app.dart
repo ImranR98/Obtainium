@@ -9,13 +9,16 @@ import 'package:obtainium/components/category_editor.dart';
 import 'package:obtainium/pages/app_additional_options.dart';
 import 'package:obtainium/components/ui_widgets.dart';
 import 'package:obtainium/components/app_detail_widgets.dart';
+import 'package:obtainium/components/auto_disabled_setting_notice.dart';
 import 'package:obtainium/theme.dart';
+import 'package:obtainium/models/version_plan.dart';
 import 'package:obtainium/providers/apps_provider.dart';
 import 'package:obtainium/utils/format_utils.dart';
 import 'package:obtainium/providers/notifications_provider.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
+import 'package:obtainium/providers/web_view_theme_bridge.dart';
 import 'package:obtainium/utils/update_health.dart';
 import 'package:obtainium/utils/locale_utils.dart';
 import 'package:obtainium/main.dart';
@@ -72,6 +75,7 @@ class _AppPageState extends State<AppPage> {
   bool _webViewReady = false;
   bool get webViewReady => _webViewReady;
   String? _webViewError;
+  final WebViewThemeTracker _webViewTheme = WebViewThemeTracker();
   bool _pendingAppIdChange = false;
   AppInMemory? prevApp;
   bool updating = false;
@@ -163,6 +167,17 @@ class _AppPageState extends State<AppPage> {
       _sourceProvider = context.read<SourceProvider>();
       _initialized = true;
     }
+    _syncWebViewTheme();
+  }
+
+  void _syncWebViewTheme() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    if (_webViewTheme.dark == dark) return;
+    if (_webViewTheme.update(dark)) {
+      webViewController = null;
+      webViewLoaded = false;
+    }
+    unawaited(WebViewThemeBridge.instance.setDark(dark));
   }
 
   @override
@@ -293,6 +308,7 @@ class _AppPageState extends State<AppPage> {
       context,
       appId: appId,
       resetVersion: resetVersion,
+      allowDisabled: true,
       onBusyChanged: (busy) {
         updating = busy;
         if (mounted) setState(() {});
@@ -388,6 +404,15 @@ class _AppPageState extends State<AppPage> {
     if (app == null) return;
     settingsProvider.selectionClick();
     app.app = app.app.copyWith(disabled: !app.app.disabled);
+    unawaited(appsProvider.saveApps([app.app]));
+  }
+
+  void toggleSkippedVersion(AppInMemory app) {
+    settingsProvider.selectionClick();
+    final skipped = app.app.skippedVersion == app.app.latestVersion;
+    app.app = app.app.copyWith(
+      skippedVersion: skipped ? null : app.app.latestVersion,
+    );
     unawaited(appsProvider.saveApps([app.app]));
   }
 
@@ -598,6 +623,22 @@ class _AppPageState extends State<AppPage> {
           tooltip: tr('markUpdated'),
           icon: const Icon(Icons.done),
         ),
+      if (app != null &&
+          !trackOnly &&
+          canSkipLatestVersion(app.app, settingsProvider))
+        IconButton(
+          onPressed: app.downloadProgress != null || updating
+              ? null
+              : () => toggleSkippedVersion(app),
+          tooltip: app.app.skippedVersion == app.app.latestVersion
+              ? tr('stopSkippingVersion')
+              : tr('skipThisVersion'),
+          icon: Icon(
+            app.app.skippedVersion == app.app.latestVersion
+                ? Icons.undo_rounded
+                : Icons.skip_next_rounded,
+          ),
+        ),
       if ((!isVersionDetectionStandard || trackOnly) &&
           app?.app.installedVersion != null &&
           app?.app.installedVersion == app?.app.latestVersion)
@@ -762,52 +803,24 @@ class _AppPageState extends State<AppPage> {
     ];
   }
 
-  Widget _buildAppIcon(AppInMemory? app) {
-    final icon = AppIcon(bytes: app?.icon, size: 56, radius: 14);
-    if (app == null || app.installedInfo == null) return icon;
-    void openApp() {
-      settingsProvider.lightImpact();
-      packageManager.openApp(app.app.id);
-    }
-
-    return AppIconAction(
-      semanticLabel: tr('openApp', args: [app.name]),
-      onTap: openApp,
-      borderRadius: 14,
-      child: icon,
-    );
-  }
-
   Widget _buildHeaderSection(AppInMemory? app) {
+    final installed = app?.installedInfo != null;
     return _buildSection(
       true,
       true,
+      padding: EdgeInsets.zero,
       children: [
-        Row(
-          children: [
-            _buildAppIcon(app),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    app?.name ?? tr('app'),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    tr('byX', args: [app?.author ?? tr('unknown')]),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        AppHeaderCard(
+          icon: AppIcon(bytes: app?.icon, size: 56, radius: 14),
+          name: app?.name ?? tr('app'),
+          author: app?.author ?? tr('unknown'),
+          isTV: settingsProvider.isTV,
+          onOpen: installed
+              ? () {
+                  settingsProvider.lightImpact();
+                  packageManager.openApp(app!.app.id);
+                }
+              : null,
         ),
       ],
     );
@@ -817,8 +830,65 @@ class _AppPageState extends State<AppPage> {
     var label = appInstalledVersionText(app);
     if (app?.installedVersion != app?.latestVersion) {
       label += '\n${app?.latestVersion} ${tr('latest')}';
+      if (app?.skippedVersion != null &&
+          app?.skippedVersion == app?.latestVersion) {
+        label += ' (${tr('versionSkipped')})';
+      }
     }
     return label;
+  }
+
+  Future<void> _setAutoDisabledSetting(String setting, bool enable) async {
+    final aim = appsProvider.apps[appId];
+    if (aim == null) return;
+    try {
+      final settings = Map<String, dynamic>.from(aim.app.additionalSettings);
+      if (setting == extractVersionFromApkSetting) {
+        if (enable) {
+          settings[versionSourceSetting] = VersionSource.apk.name;
+          syncVersionSourceSettings(
+            settings,
+            VersionSource.apk,
+            SourceProvider()
+                .getSource(aim.app.url, overrideSource: aim.app.overrideSource)
+                .versionCapabilities,
+          );
+        } else {
+          settings[versionSourceSetting] = VersionSource.pseudo.name;
+          syncVersionSourceSettings(
+            settings,
+            VersionSource.pseudo,
+            SourceProvider()
+                .getSource(aim.app.url, overrideSource: aim.app.overrideSource)
+                .versionCapabilities,
+          );
+        }
+      } else if (enable) {
+        setInstalledVersionMatch(settings, InstalledVersionMatch.name);
+      }
+      removeAutoDisabledSettingNotice(settings, setting);
+      if (!enable && setting == extractVersionFromApkSetting) {
+        removeAutoDisabledSettingNotice(settings, versionDetectionSetting);
+      }
+      await appsProvider.saveApps(
+        [aim.app.copyWith(additionalSettings: settings)],
+        attemptToCorrectInstallStatus: false,
+        reuseInstalledInfo: true,
+      );
+      if (!enable || !mounted) return;
+      await refreshAppMetadata(
+        context,
+        appId: appId,
+        resetVersion: false,
+        allowDisabled: true,
+        onBusyChanged: (busy) {
+          updating = busy;
+          if (mounted) setState(() {});
+        },
+      );
+    } catch (e) {
+      if (mounted) showError(e, context);
+    }
   }
 
   List<Widget> _buildVersionInfoSections(AppInMemory? app) {
@@ -826,6 +896,9 @@ class _AppPageState extends State<AppPage> {
     final tt = Theme.of(context).textTheme;
     final trackOnly = app?.app.settings.getBool('trackOnly') == true;
     final pseudo = app?.app != null && isVersionPseudo(app!.app);
+    final activeNotices = app?.app == null
+        ? const <String, String>{}
+        : activeAutoDisabledSettingNotices(app!.app);
     final apkCount = app?.app.apkUrls.length ?? 0;
     final changeLogFn = app != null ? getChangeLogFn(context, app.app) : null;
     final appData = app?.app;
@@ -847,7 +920,17 @@ class _AppPageState extends State<AppPage> {
         false,
         children: [
           if (trackOnly) _detailNote(tr('xIsTrackOnly', args: [tr('app')])),
-          if (pseudo) _detailNote(tr('pseudoVersionInUse')),
+          if (pseudo &&
+              !activeNotices.containsKey(extractVersionFromApkSetting))
+            _detailNote(tr('pseudoVersionInUse')),
+          if (app?.app != null)
+            AutoDisabledSettingNotice(
+              app: app!.app,
+              onTurnOn: (setting) =>
+                  unawaited(_setAutoDisabledSetting(setting, true)),
+              onKeepOff: (setting) =>
+                  unawaited(_setAutoDisabledSetting(setting, false)),
+            ),
           Text(
             _installedVersionLabel(app?.app),
             style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
@@ -1049,18 +1132,7 @@ class _AppPageState extends State<AppPage> {
               ),
             ),
             ...a.certificateHashes.map(
-              (h) => Tooltip(
-                message: tr('copyToClipboard'),
-                child: GestureDetector(
-                  onLongPress: () {
-                    copyToClipboard(context, h);
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Text(h, style: theme.textTheme.bodySmall),
-                  ),
-                ),
-              ),
+              (h) => CertificateHashText(packageName: a.app.id, hash: h),
             ),
           ],
         ),
@@ -1262,7 +1334,12 @@ class _AppPageState extends State<AppPage> {
     final trackOnly = app?.app.settings.getBool('trackOnly') == true;
 
     final bool isVersionDetectionStandard =
-        app?.app.settings.getBool('versionDetection') == true;
+        app?.app.settings != null &&
+        source != null &&
+        resolveVersionPlan(
+          source.versionCapabilities,
+          app!.app.additionalSettings,
+        ).matchingEnabled;
 
     final certs = app != null && app.certificateHashes.isNotEmpty;
     final hasAssets =
@@ -1295,10 +1372,6 @@ class _AppPageState extends State<AppPage> {
                   child: RefreshIndicator(
                     onRefresh: () async {
                       if (app != null) {
-                        if (app.app.disabled) {
-                          showMessage(tr('appDisabledNoUpdateCheck'), context);
-                          return;
-                        }
                         await getUpdate(context);
                       }
                     },

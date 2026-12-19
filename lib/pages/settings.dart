@@ -328,7 +328,11 @@ class _SettingsPageState extends State<SettingsPage> {
         .apps
         .values
         .map((e) => e.app)
-        .where((a) => hasUpdateHealthIssues(a, settingsProvider))
+        .where(
+          (a) =>
+              !isHiddenFromUpdateHealth(a, settingsProvider) &&
+              hasUpdateHealthIssues(a, settingsProvider),
+        )
         .length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -843,17 +847,6 @@ class _SettingsPageState extends State<SettingsPage> {
         onChanged: (value) => settingsProvider.parallelDownloads = value,
       ),
       ToggleTile(
-        label: tr('beforeNewInstallsShareToAppVerifier'),
-        value: settingsProvider.beforeNewInstallsShareToAppVerifier,
-        onChanged: (value) =>
-            settingsProvider.beforeNewInstallsShareToAppVerifier = value,
-        subtitle: LinkText(
-          text: tr('about'),
-          url: 'https://github.com/privacyguides/verified-apps-android',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      ),
-      ToggleTile(
         label: tr('verifySigningCertHashes'),
         value: settingsProvider.verifySigningCertHashes,
         onChanged: (value) => settingsProvider.verifySigningCertHashes = value,
@@ -930,6 +923,49 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       if (settingsProvider.installerMode == InstallerMode.external.name)
         const CardTile(child: _ExternalInstallerTile()),
+      _fieldTile(
+        context,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TvDropdownMenu<VerificationShareMode>(
+              expandedInsets: EdgeInsets.zero,
+              label: Text(tr('shareForVerification')),
+              initialSelection: settingsProvider.verificationShareMode,
+              dropdownMenuEntries: [
+                DropdownMenuEntry(
+                  value: VerificationShareMode.verifiedApps,
+                  label: tr('shareForVerificationVerifiedApps'),
+                ),
+                DropdownMenuEntry(
+                  value: VerificationShareMode.anyApp,
+                  label: tr('shareForVerificationAnyApp'),
+                ),
+                DropdownMenuEntry(
+                  value: VerificationShareMode.none,
+                  label: tr('none'),
+                ),
+              ],
+              onSelected: (value) {
+                if (value != null) {
+                  settingsProvider.verificationShareMode = value;
+                }
+              },
+            ),
+            Padding(
+              padding: AppPaddings.rowHorizontal.copyWith(
+                top: AppSpacings.xs,
+                bottom: AppSpacings.sm,
+              ),
+              child: LinkText(
+                text: tr('about'),
+                url: 'https://github.com/privacyguides/verified-apps-android',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ],
+        ),
+      ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1047,7 +1083,8 @@ class _SettingsPageState extends State<SettingsPage> {
           onChanged: (value) => settingsProvider.useBlackTheme = value,
         ),
       _fieldTile(context, const _ColourSchemeDropdown()),
-      if (settingsProvider.colourSchemeMode != ColourSchemeMode.materialYou)
+      if (settingsProvider.colourSchemeMode != ColourSchemeMode.materialYou &&
+          settingsProvider.colourSchemeMode != ColourSchemeMode.monochrome)
         // Colour picker as CardTile so shapeCardTiles finds it.
         CardTile(
           child: ListTile(
@@ -1090,26 +1127,45 @@ class _SettingsPageState extends State<SettingsPage> {
       SectionHeader(tr('languageAndText'), padding: _settingsSectionPadding),
       _fieldTile(context, const _LocaleDropdown()),
       if (sdk >= 29)
-        ToggleTile(
-          label: tr('useSystemFont'),
-          value: settingsProvider.useSystemFont,
-          onChanged: (useSystemFont) {
-            if (useSystemFont) {
-              NativeFeatures.loadSystemFont()
-                  .then((_) {
-                    settingsProvider.useSystemFont = true;
-                  })
-                  .catchError((e) {
-                    if (!context.mounted) return;
-                    showError(
-                      ObtainiumError('${tr('unexpectedError')}: $e'),
-                      context,
-                    );
-                  });
-            } else {
-              settingsProvider.useSystemFont = false;
-            }
-          },
+        _fieldTile(
+          context,
+          TvDropdownMenu<AppFont>(
+            expandedInsets: EdgeInsets.zero,
+            label: Text(tr('appFont')),
+            initialSelection: settingsProvider.appFont,
+            dropdownMenuEntries: [
+              DropdownMenuEntry(
+                value: AppFont.montserrat,
+                label: tr('fontMontserrat'),
+              ),
+              DropdownMenuEntry(
+                value: AppFont.detectedSystem,
+                label: tr('fontDetectedSystem'),
+              ),
+              DropdownMenuEntry(
+                value: AppFont.flutterDefault,
+                label: tr('fontFlutterDefault'),
+              ),
+            ],
+            onSelected: (font) {
+              if (font == null) return;
+              if (font == AppFont.detectedSystem) {
+                NativeFeatures.loadSystemFont()
+                    .then((_) {
+                      settingsProvider.appFont = font;
+                    })
+                    .catchError((e) {
+                      if (!context.mounted) return;
+                      showError(
+                        ObtainiumError('${tr('unexpectedError')}: $e'),
+                        context,
+                      );
+                    });
+              } else {
+                settingsProvider.appFont = font;
+              }
+            },
+          ),
         ),
       SectionHeader(tr('appBehavior'), padding: _settingsSectionPadding),
       ToggleTile(
@@ -1233,6 +1289,18 @@ class _SettingsPageState extends State<SettingsPage> {
         label: tr('tactileFeedbackEnabled'),
         value: settingsProvider.tactileFeedbackEnabled,
         onChanged: (value) => settingsProvider.tactileFeedbackEnabled = value,
+      ),
+      ToggleTile(
+        label: tr('removeDialogRemoveEntryDefault'),
+        value: settingsProvider.removeDialogRemoveEntryDefault,
+        onChanged: (value) =>
+            settingsProvider.removeDialogRemoveEntryDefault = value,
+      ),
+      ToggleTile(
+        label: tr('removeDialogUninstallDefault'),
+        value: settingsProvider.removeDialogUninstallDefault,
+        onChanged: (value) =>
+            settingsProvider.removeDialogUninstallDefault = value,
       ),
       const CardTile(
         padding: EdgeInsets.all(AppSpacings.md),
@@ -1803,6 +1871,10 @@ class _ColourSchemeDropdown extends StatelessWidget {
         DropdownMenuEntry(
           value: ColourSchemeMode.materialYou,
           label: tr('useMaterialYou'),
+        ),
+        DropdownMenuEntry(
+          value: ColourSchemeMode.monochrome,
+          label: tr('monochrome'),
         ),
       ],
       onSelected: (value) {

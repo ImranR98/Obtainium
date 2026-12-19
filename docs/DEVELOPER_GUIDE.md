@@ -31,13 +31,13 @@ should follow when working in this codebase.
   user-friendly "close" screen rather than the default Flutter red screen.
 - Providers are created in `main()` (not inside the widget tree) so background tasks
   can use the same instances: `AppsProvider`, `SettingsProvider`, `NotificationsProvider`,
-  `LogsProvider`, `SourceProvider`. Read them everywhere via `context.read/watch/select`.
+  `SourceProvider`. Read them everywhere via `context.read/watch/select`.
 - `buildObtainiumTheme()` builds the app-wide Material 3 Expressive `ThemeData` once;
   **all shape/motion character lives here** (squircle `RoundedSuperellipseBorder`
   cards/dialogs, `StadiumBorder` pill buttons, emphasized page transitions, Material 3
   expressive sliders/progress indicators). Do not re-style these per widget — extend the theme.
 - `_ObtainiumState` runs **side effects in `initState` (post-frame), not in `build()`**:
-  permission requests, WorkManager scheduling (`_scheduleWorkManager`),
+  permission requests, WorkManager scheduling (`_syncWorkManager`),
   first-run handling (`_handleFirstRun`), and the launch-by-notification check. Each is
   guarded so it runs once; a `SettingsProvider` listener re-runs service/first-run logic
   on settings changes. **Follow this pattern — never trigger navigation, dialogs, or
@@ -69,7 +69,6 @@ lib/
 │  ├─ generated_form_model.dart   Form data model (pure Dart)
 │  ├─ generated_form_renderer.dart Form widget rendering (includes modal/dialog wrapper)
 │  ├─ ui_widgets.dart             AppIcon, EmptyState, ConnectedCard, LinkText, CustomAppBar, showMessage/showError, positional tile helpers
-│  ├─ settings_widgets.dart       SettingsGroup, SettingsTile, etc.
 │  ├─ app_list_tile.dart          AppListTile, AppListBuilder, changelog helpers
 │  ├─ app_detail_widgets.dart     AppInfoDialog, AppFilePicker
 │  └─ category_editor.dart        Category management UI
@@ -105,14 +104,18 @@ narrowly** to avoid rebuild amplification:
   `AppsProvider`; prefer `select`. (Several perf fixes in this codebase were exactly
   "replace `watch` with `select`".)
 
-### The `App` model (`source_provider.dart`)
+### The `App` model (`models/app.dart`)
 
 `App` is the persisted unit. Key fields: `id` (Android package id or a temp hash),
 `url`, `author`, `name`, `installedVersion`, `latestVersion`, `apkUrls`
 (`List<MapEntry<name, url>>`), `preferredApkIndex`, `additionalSettings`
 (`Map<String, dynamic>` — per-app source options), `categories`, `pinned`,
-`disabled` (skips all update checks and background installs while keeping the
-entry in the list, sorted to the bottom), `overrideSource`, `pendingRepoRenameUrl`, and `allowIdChange`.
+`disabled` (skips automatic/batch update checks and background installs while
+keeping the entry in the list, sorted to the bottom; a manual check from the
+app detail page is still allowed), `overrideSource`, `pendingRepoRenameUrl`,
+`allowIdChange`, and `skippedVersion` (a latest version the user chose to skip:
+`isAppUpdateable` reports no update while it equals `latestVersion`, and
+`recordLatestVersionChange` clears it once a different version is found).
 
 - `App.toJson()` / `App.fromJson()` serialize to/from disk.
 - `App.fromJson()` runs **`appJSONCompatibilityModifiers()`** — a chain of idempotent
@@ -147,9 +150,9 @@ cached `icon` bytes, and a `sourceType` field for tracking which source produced
 ## 4. The Source system (the core extensibility model)
 
 This is the heart of Obtainium. **To add support for a new app source, add one file in
-`lib/app_sources/` and register it in `SourceProvider._buildSources()`.**
+`lib/app_sources/` and register it in `SourceProvider._sourceFactories`.**
 
-### `AppSource` (abstract, in `source_provider.dart`)
+### `AppSource` (abstract, in `app_sources/app_source.dart`)
 
 A source is a subclass of `AppSource`. The base class is effectively **immutable after
 construction** (all config is set in the subclass constructor body — a few sources
@@ -214,7 +217,7 @@ the same URL can appear under multiple profiles without losing its settings.
   that bounds metadata concurrency and short-circuits a host for a window after a
   `429`/`503`/Cloudflare challenge (APKMirror uses 2 concurrent).
 - `filterApks`, `filterApksByArch`, `extractVersion`, `findStandardFormatsForVersion`,
-  `getLinksFromParsedHTML`, `getApkUrlsFromUrls`.
+  `getApkUrlsFromUrls`.
 
 ### Networking and certificates
 
@@ -402,7 +405,11 @@ page once per check, cached in memory for ten minutes, and uses:
 
 Page failures are non-fatal: the source keeps the API selection and leaves the
 date/ABI labels unset. Custom F-Droid-compatible hosts are not scraped; the
-existing `FDroidRepo` index metadata remains the source of truth there.
+existing `FDroidRepo` index metadata remains the source of truth there. Both
+sources pick builds the same way: the device ABI order is the preference order,
+so an arm64 device that also runs armeabi-v7a gets the arm64 build. Builds
+without nativecode count as universal and rank right after the primary ABI, so
+an arm64 device with no arm64 build gets a universal build before a 32-bit one.
 
 ### Source-specific notes: HTML release dates
 
@@ -413,6 +420,108 @@ date. If the selected block has no match, it falls back to the whole-page string
 used by version extraction. Parsing is English (`en_US`) with ordinal/AM-PM
 normalization and a `DateTime.tryParse` fallback; direct APK links have no page
 and therefore no scraped date.
+
+### Version settings architecture
+
+`Version` settings are driven by `VersionCapabilities` and `VersionPlan`
+(`lib/models/version_plan.dart`). Each source exposes one `versionSource`
+choice (`source`, `releaseTitle`, `releaseDate`, `regex`, `apk`, or `pseudo`);
+the form renders only controls valid for the selected source using
+`visibleWhen` / `requiredWhen` predicates on generated form items.
+
+- Legacy keys (`releaseDateAsVersion`, `releaseTitleAsVersion`,
+  `extractVersionFromApk`, `versionDetection`, `useVersionCodeAsOSVersion`)
+  are derived/synced on load and when saving; `installedVersionMatch` remains
+  the canonical installed-version matching choice.
+- Hidden form items stay in the item list so defaults, migration, and
+  `getDefaultValuesFromFormItems` retain every key; UI-only keys are marked
+  `transient` and stripped by `applyVersionUiSettings`.
+- Version-source modes have no hidden fallbacks. Release-date mode requires a
+  release date (`NoReleaseDateError` if missing), and HTML release-date mode
+  validates `releaseDateRegEx`. The explicit fallbacks that remain are the
+  global version regex from Settings and the visible pseudo-version fallback
+  dropdown in Version from APK / Pseudo-version only modes.
+- Installed-version reconciliation is part of the same Version card group as
+  the version-source controls, labelled **Reconcile with installed app** with
+  a help-icon dialog. The control is hidden when reconciliation is unavailable
+  (release-date/pseudo modes and track-only apps; DirectAPKLink/Jenkins omit
+  it as well). Format-mismatch
+  auto-disable records a notice but offers only dismissal (no retry loop); the
+  switch stays visibly off and can be re-enabled explicitly. `Version code` is
+  offered only for code-capable sources or modes with a configured regex, and
+  HTML APK extraction reads `versionCode` when selected.
+- Version-source dropdown options use the source name (`Version from GitHub`)
+  or a source-specific label (GitHub/Codeberg/GitLab: `Version from release
+  tag`). HTML places its Release date settings immediately after the Version
+  section via `additionalSourceFormItemsAfterVersion`; dropdown subtitles are
+  rendered below the field inside the card rather than as InputDecoration
+  helper text.
+- Auto-disabled APK reading is shown as an inline fallback status row
+  ("Can't read version from APK") with Retry and Switch to pseudo-version only
+  actions instead of silently mutating the setting. App-list rows show an info
+  icon while a notice is active.
+
+### GitHub Actions builds
+
+On github.com, Actions tracks `run_number.run_attempt`. The upload is a
+transport ZIP. The picker selects packages inside it before the normal
+installer verifies and installs them. `GitHub.normalizeActionsVersion` keeps
+the release version source, matching choice, regex and notices in
+`githubActionsReleaseVersion` while Actions is enabled. Loading an older
+configuration also converts the V11 backup flags. Switching back restores
+the release settings. The device still supplies installation status, but its
+APK version cannot identify a workflow run.
+
+### Source-specific notes: APK manifest version extraction
+
+`HTML` (and therefore `DirectAPKLink`) can read the real version from the
+selected APK/XAPK/APKS without downloading it when `versionSource` is `apk`
+(the default for apps without a regex). It is independent of
+`defaultPseudoVersioningMethod`; the dropdown remains strictly for the explicit
+pseudo-versioning fallback.
+
+- `lib/services/apk_version_service.dart` orchestrates the read;
+  `http_range_reader.dart`, `zip_archive_reader.dart`, and
+  `android_binary_xml.dart` provide the transport and parsers.
+- The reader probes with `Range: bytes=0-0`, then requests the exact tail,
+  central directory, local header, and manifest payload. Suffix ranges are not
+  used because some release CDNs (notably GitHub's asset host) reject them.
+- It requires `206` plus a matching `Content-Range`. `Accept-Encoding: identity`
+  and `Cache-Control: no-store` are always sent. A `200` response is read up to
+  the first kilobyte, which supplies the fallback partial hash and ETag from the
+  same request, then cancelled. This avoids a second full-size request (and the
+  connection-reuse problems that a cancelled `200` can cause on some clients)
+  when the host does not support Range.
+- Standard APKs use `AndroidManifest.xml`; XAPKs try `manifest.json` first;
+  APKS/APKM bundles use a stored `universal.apk`, `base.apk`, or
+  `splits/base-master.apk`. A compressed inner APK is not downloaded — the
+  method falls back instead.
+- Deflate is decoded with archive's raw-deflate decoder; Zstandard (`method 93`)
+  is supported through `ZstdDecoder`. ZIP64 and unusual layouts currently
+  fall back rather than being guessed at.
+- `versionName` is used normally. When installed version matching is set to
+  `Version code`, APK extraction reads `versionCode` instead (and falls back to
+  `versionName` only if no versionCode exists). A missing or resource-referenced
+  `versionName` else falls back to pseudo-versioning.
+- Deterministic failures (Range unsupported, unrecognized archive, compressed
+  inner APK, no usable version) record an extraction notice with a reason and
+  continue with the configured pseudo fallback while keeping `versionSource` as
+  `apk`; the UI shows "Can't read version from APK" with Retry / Switch to
+  pseudo-version only. Transient transport/protocol failures fail the check
+  without recording a fallback notice, preserving the previous real version.
+- `_latestVersionIsPseudo` records whether the last check produced a real or
+  pseudo version. `isVersionPseudo` prefers it so the UI does not show the
+  pseudo-version note when the APK version was actually used.
+- Auto-disabled/fallback notices are stored in `_autoDisabledSettingNotices`
+  and shown persistently as inline status rows in the app detail and
+  additional-options pages; app-list rows get a small info icon. APK extraction
+  notices offer Retry and Switch to pseudo-version only. Installed-version
+  matching notices offer only dismissal; the Compare switch stays off visibly
+  and the user can re-enable it explicitly (there is no Turn on loop).
+- Unit tests use in-memory APK fixtures (`test/support/apk_fixtures.dart`) and
+  a local Range-capable server. The existing Python E2E server ignores Range,
+  so device tests must use an in-test Dart `HttpServer` (as
+  `redirected_zip_test.dart` does) or extend that server before relying on it.
 
 ### Source-specific notes: APKMirror
 
@@ -437,7 +546,7 @@ APKMirror is track-only and keeps regular-page traffic to a minimum:
 
 - **Singleton** (`factory SourceProvider() => _instance`). All `SourceProvider()` calls
   return the same object.
-- `sources` is a **cached, shared, read-only** list built lazily by `_buildSources()`.
+- `sources` is a **cached, shared, read-only** list built lazily from `_sourceFactories`.
   Because sources are immutable, this is safe. **The only mutating path** is
   `getSource(url, overrideSource: ...)`, which builds a *throwaway* fresh instance so the
   cache stays pristine.
@@ -445,13 +554,17 @@ APKMirror is track-only and keeps regular-page traffic to a minimum:
   falls back to host-less sources via `sourceSpecificStandardizeURL` — **`HTML()` is
   always last** as the catch-all. Match errors are logged, never swallowed silently.
 - `getApp(...)`: orchestrates `getLatestAPKDetails` → version extraction → APK filtering
-  → arch filtering → builds the final `App`. This is where `versionExtractionRegEx`,
-  `releaseDateAsVersion`, `apkFilterRegEx`, `autoApkFilterByArch`, app-id inference, and
+  → arch filtering → builds the final `App`. This is where `versionSource`/`VersionPlan`,
+  `versionExtractionRegEx`, `apkFilterRegEx`, `autoApkFilterByArch`, app-id inference, and
   `overrideSource` are all applied.
 - `buildPlaceholderApp(...)`: builds a not-yet-checked entry (URL as name, source as
   author, temp ID, `placeholder` APK URLs). Used by the add flow when the setting
   `allowAddingAppsWithoutCheck` is on and the check fails unexpectedly; the next
   successful check fills it in and the real package ID is adopted on first install.
+  Until then (this also covers apps imported without APK URLs, e.g. from an
+  `obtainium://app/` link), checks apply the minimum update age as the add flow does:
+  a release that is too young fails with `MinUpdateAgeError` instead of being
+  suppressed, since there is no earlier release to keep.
 
 ---
 
@@ -504,7 +617,7 @@ App details button that opens their page.
 
 Prefer these over bespoke widgets:
 
-- **`theme.dart`** — `positionalTileShape({isFirst, isLast})`, `StadiumBorder`,
+- **`theme.dart`** — `positionalTileRadius({isFirst, isLast})`, `StadiumBorder`,
   `ExpressiveMotion.{emphasized, short, medium}` motion tokens. All shape and motion
   characters are defined here.
 - **`ui_widgets.dart`** —
@@ -514,17 +627,15 @@ Prefer these over bespoke widgets:
     read as one block),
   - `EmptyState` (centered icon + caption for empty/loading/no-results),
   - `LinkText` (tappable external link, `Semantics(link: true)`),
-  - `HighlightableButton` (FilledButton when "highlight touch targets" is on, else
-    TextButton),
   - `CustomAppBar` (wrapping `SliverAppBar.large`),
   - `copyToClipboard(context, text)`, `showConfirmDialog(...) -> Future<bool>`,
     `showHelpDialog(context, title, content)`,
-  - `showMessage(dynamic e, BuildContext, {bool isError})` — logs via `LogsProvider`
+  - `showMessage(dynamic e, BuildContext, {bool isError})` — logs via `AppLogger`
     and shows a snackbar (informational) or dialog (unexpected errors).
   - `showError(dynamic e, BuildContext)` — convenience wrapper around `showMessage`
     with `isError: true`.
-- **`settings_widgets.dart`** — `SettingsGroup`, `SettingsSectionHeader`, `SettingsTile`,
-  `SettingsToggleRow`, and `shapeSettingsTiles()` which auto-connects consecutive tiles.
+  - `SectionHeader`, `CardTile`, `ToggleTile`, and `shapeCardTiles()` which auto-connects
+    consecutive tiles.
 - **`generated_form_renderer.dart`** — `GeneratedForm` widget (renders form items) and
   `GeneratedFormModal` (a `GeneratedForm` inside an `AlertDialog`; the standard way
   to ask the user for structured input or confirmation).
@@ -551,9 +662,10 @@ them:
 - `GeneratedFormTextField` (with optional autocomplete, password, multi-line,
   validators, help URL/dialog)
 - `GeneratedFormSwitch` (bool; supports `disabled`)
-- `GeneratedFormDropdown` (`opts`, `disabledOptKeys`)
+- `GeneratedFormDropdown` (`opts`, `subtitle`, `disabled`)
 - `GeneratedFormSubForm` (nested repeatable groups, e.g. HTML intermediate links)
-- `GeneratedFormHeader` (non-input section label; an optional `id` lets callers
+- `GeneratedFormHeader` (non-input section label; `description` adds helper text,
+  `subheader` renders a lighter group label, and an optional `id` lets callers
   scroll a form to that section with `GlobalObjectKey`)
 
 It reports changes via `onValueChanges(values, valid, isBuilding)`. Each
@@ -563,8 +675,17 @@ pre-filled**, because sources are cached/shared and in-place mutation would leak
 apps. `tileMode: true` renders fields in the connected-tile settings aesthetic, with
 tile corners restarting after each header. `AppSource.combinedAppSpecificSettingFormItems`
 groups the per-app dialog (and add-app form) into sections: the source's own section(s),
-*Version detection*, *APK selection*, *Update options*, *App options*, and
+*Version*, *APK selection*, *Update options*, *App options*, and
 *Update health detection* (see the update-health section above).
+
+The *Version* section is built by `AppSource._versionSettingFormItems` from
+`VersionCapabilities`: a single **Version source** dropdown, mode-specific
+controls (optional regex behind Advanced extraction, HTML whole-page/regex,
+APK fallback method), and the **Reconcile with installed app** switch with an
+optional **Reconcile using** dropdown in the same connected card group.
+Visibility is evaluated by the generated form renderer against current values,
+including `requiredWhen` validation. Old saved apps are migrated on load, and
+legacy keys are kept in sync for compatibility.
 
 ---
 
@@ -574,7 +695,7 @@ groups the per-app dialog (and add-app form) into sections: the source's own sec
 
 Background work is scheduled via **`workmanager`** (Android periodic tasks). The flow:
 
-1. `_scheduleWorkManager()` (in `lib/main.dart`) registers a periodic task (`obtainiumBgUpdateCheck`)
+1. `_syncWorkManager()` (in `lib/main.dart`) registers a periodic task (`obtainiumBgUpdateCheck`)
    with a 15-minute minimum interval, requiring network connectivity.
 2. When triggered, Android invokes **`callbackDispatcher()`** (`lib/main.dart:64`), a top-level
    function annotated `@pragma('vm:entry-point')` registered via `Workmanager().initialize()`.
@@ -616,6 +737,14 @@ Background work is scheduled via **`workmanager`** (Android periodic tasks). The
   persists each chunk with a **single `saveApps()`** call. This is the key fix for the
   pull-to-refresh UI freeze: it caps concurrent network/parse load and cuts rebuilds from
   O(N) to O(N/chunk).
+- GitHub opts into a batch-scoped HTTP response cache shared by the check workers.
+  Identical GETs (including release lists, optional latest-tag verification and
+  repository metadata) share both in-flight and completed responses. The cache
+  keys include the effective URL, headers, redirect and TLS settings, so distinct
+  proxies, credentials and security policies are not conflated. Each app decodes
+  and filters its own release data. Transport exceptions are not retained, and a
+  new batch starts with an empty cache; the configured update interval is unchanged.
+  Individual checks outside the batch and APK downloads do not use this cache.
 
 ### Update health detection (`utils/update_health.dart`)
 
@@ -629,6 +758,10 @@ signals; there is no separate scheduled job:
   heuristic is enabled for the app, reusing the repo-rename response when
   available; GitLab reads it from the project call it already makes) and
   `App.newerReleasesFilteredOut` (counted inside GitHub's release selection).
+- App configuration, off by default, never for track-only apps: an empty
+  `allowedSigningCertHashes` (no expected signing certificate hash), and more
+  than one entry in `App.apkUrls` after the filters (background updates then
+  reuse `preferredApkIndex` without asking).
 
 `resolveUpdateHealthConfig` merges the global `SettingsProvider` values with the
 per-app overrides in `additionalSettings` (`''` = use global, `'off'` =
@@ -757,7 +890,7 @@ Source credentials (e.g. `github-creds`, `gitlab-creds`) are stored in
   be created in background tasks where no translation context is available.
 - `MultiAppMultiError` bundles multiple per-app errors for batch operations; use
   `errors.add(appId, error, appName:)` to collect them.
-- Never silently swallow exceptions. Log them via `LogsProvider().add(...)` or the
+- Never silently swallow exceptions. Log them via the
   `Logger`/`AppLogger` abstraction (preferred for structured logging: `logger.debug()`,
   `logger.info()`, `logger.warn()`, `logger.error()`).
 
@@ -790,7 +923,7 @@ Source credentials (e.g. `github-creds`, `gitlab-creds`) are stored in
   labels and update-health indicators stay consistent.
 - All user-facing strings go through `tr()` / `plural()` with a key in **every**
   `assets/translations/*.json` (at minimum `en.json`).
-- Reuse `ConnectedCard`/`SettingsTile`/`positionalTileShape` for grouped tiles instead of
+- Reuse `ConnectedCard`/`CardTile`/`positionalTileRadius` for grouped tiles instead of
   hand-rolling `Material(shape: ...)`.
 
 ---
@@ -836,8 +969,8 @@ afterwards.
   and a platform JAR. Set `E2E_DEVICE=<serial>` when more than one device is
   attached.
 - Phone/tablet suites: `smoke_test`, `add_remove_app_test`,
-  `screens_navigation_test`, `install_update_test`. TV-only suites:
-  `tv_navigation_test`, `tv_controls_test`, `tv_layout_test`.
+  `apk_version_test`, `screens_navigation_test`, `install_update_test`.
+  TV-only suites: `tv_navigation_test`, `tv_controls_test`, `tv_layout_test`.
 - Fixture APKs are generated by `tool/e2e_assets.sh` into `build/e2e_assets/`
   and are never committed.
 - Suites are device-guarded: TV suites skip on a phone and vice versa. Running a
@@ -853,11 +986,11 @@ afterwards.
 
 | Task | Start here |
 | --- | --- |
-| Add a new app source | New file in `app_sources/`, register in `SourceProvider._buildSources()` |
-| Add a per-app option | The source's `additionalSourceAppSpecificSettingFormItems` (or the base `_commonAppSettingFormItems` accessed via `combinedAppSpecificSettingFormItems`) |
-| Add a global setting | A typed getter/setter in `settings_provider.dart` + a corresponding widget in `settings.dart` (e.g. `SettingsToggleRow`, `GeneratedFormDropdown`). Settings are organized into sections via `_buildUpdatesSection()` and `_buildAppearanceSection()` — add your control to the appropriate section. |
+| Add a new app source | New file in `app_sources/`, register in `SourceProvider._sourceFactories` |
+| Add a per-app option | The source's `additionalSourceAppSpecificSettingFormItems` (or the base `_versionSettingFormItems`, `_apkAppSettingFormItems`, `_updateAppSettingFormItems` and `_appAppSettingFormItems` accessed via `combinedAppSpecificSettingFormItems`) |
+| Add a global setting | A typed getter/setter in `settings_provider.dart` + a corresponding widget in `settings.dart` (e.g. `ToggleTile`, `GeneratedFormDropdown`). Settings are organized into sections via `_buildUpdatesSection()` and `_buildAppearanceSection()` — add your control to the appropriate section. |
 | Change update logic | `apps_provider_updates.dart` (foreground) / `bgUpdateCheck` (background) |
 | Change install behaviour | `apps_provider_install.dart` |
 | Add a reusable widget/dialog | `components/ui_widgets.dart` (or a dedicated component file) |
-| Theme/shape/motion tweaks | `buildObtainiumTheme()` in `lib/theme.dart` (`positionalTileShape`, `StadiumBorder`, `ExpressiveMotion` tokens all live here) |
+| Theme/shape/motion tweaks | `buildObtainiumTheme()` in `lib/theme.dart` (`positionalTileRadius`, `StadiumBorder`, `ExpressiveMotion` tokens all live here) |
 | Add or change an end-to-end test | `integration_test/` suites; run them with `tool/e2e.sh` (see "End-to-end tests" above) |

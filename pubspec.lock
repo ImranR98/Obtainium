@@ -21,8 +21,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "94525707bd1fba8cba4d19b4cb2b928580913510"
-      resolved-ref: "94525707bd1fba8cba4d19b4cb2b928580913510"
+      ref: adb96562f5713e8d27238809e0d3efdd5e3aeaaa
+      resolved-ref: adb96562f5713e8d27238809e0d3efdd5e3aeaaa
       url: "https://github.com/ImranR98/android_package_installer"
     source: git
     version: "0.0.1"

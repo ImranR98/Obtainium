@@ -59,9 +59,13 @@ enum SortColumnSettings { added, nameAuthor, authorName, releaseDate }
 
 enum SortOrderSettings { ascending, descending }
 
-enum ColourSchemeMode { standard, vibrant, expressive, materialYou }
+enum ColourSchemeMode { standard, vibrant, expressive, materialYou, monochrome }
 
 enum ActionBannerMode { all, updatesOnly, none }
+
+enum VerificationShareMode { verifiedApps, anyApp, none }
+
+enum AppFont { montserrat, detectedSystem, flutterDefault }
 
 /// How much vertical space each app row uses in the app list.
 enum AppListDensity { standard, compact, dense }
@@ -71,6 +75,14 @@ enum AppListDensity { standard, compact, dense }
 enum BgGuardMode { nothing, checksOnly, checksAndUpdates }
 
 class SettingsProvider with ChangeNotifier {
+  static SettingsProvider? _active;
+
+  static String? get activeGlobalVersionExtractionRegEx =>
+      _active?.globalVersionExtractionRegEx;
+
+  static String? get activeGlobalMatchGroupToUse =>
+      _active?.globalMatchGroupToUse;
+
   SharedPreferences? prefs;
   String? defaultAppDir;
   bool justStarted = true;
@@ -101,6 +113,7 @@ class SettingsProvider with ChangeNotifier {
 
   Future<void> _initializeSettings() async {
     prefs = await SharedPreferences.getInstance();
+    _active = this;
     HttpService.setDefaultCertificatePinning(
       _getBool('enableCertificatePinning') ?? false,
     );
@@ -119,6 +132,7 @@ class SettingsProvider with ChangeNotifier {
     _migrateLegacyExportSetting();
     _normalizeInstallPreference();
     _migrateGroupBySetting();
+    _migrateAppFontSetting();
     notifyListeners();
   }
 
@@ -154,12 +168,30 @@ class SettingsProvider with ChangeNotifier {
     }
   }
 
-  bool get useSystemFont {
-    return _getBool('useSystemFont') ?? false;
+  void _migrateAppFontSetting() {
+    if (_getString('appFont') != null) return;
+    final legacy = _getBool('useSystemFont');
+    if (legacy != null) {
+      prefs?.setString(
+        'appFont',
+        legacy ? AppFont.detectedSystem.name : AppFont.montserrat.name,
+      );
+      unawaited(prefs?.remove('useSystemFont') ?? Future.value());
+    }
   }
 
-  set useSystemFont(bool useSystemFont) {
-    prefs?.setBool('useSystemFont', useSystemFont);
+  AppFont get appFont {
+    final stored = _getString('appFont');
+    if (stored != null && AppFont.values.any((f) => f.name == stored)) {
+      return AppFont.values.byName(stored);
+    }
+    return _getBool('useSystemFont') == true
+        ? AppFont.detectedSystem
+        : AppFont.montserrat;
+  }
+
+  set appFont(AppFont font) {
+    prefs?.setString('appFont', font.name);
     notifyListeners();
   }
 
@@ -986,12 +1018,57 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  bool get updateHealthMissingCertHashEnabled {
+    return _getBool('updateHealthMissingCertHashEnabled') ?? false;
+  }
+
+  set updateHealthMissingCertHashEnabled(bool val) {
+    prefs?.setBool('updateHealthMissingCertHashEnabled', val);
+    notifyListeners();
+  }
+
+  bool get updateHealthMultipleApksEnabled {
+    return _getBool('updateHealthMultipleApksEnabled') ?? false;
+  }
+
+  set updateHealthMultipleApksEnabled(bool val) {
+    prefs?.setBool('updateHealthMultipleApksEnabled', val);
+    notifyListeners();
+  }
+
+  bool get removeDialogRemoveEntryDefault {
+    return _getBool('removeDialogRemoveEntryDefault') ?? true;
+  }
+
+  set removeDialogRemoveEntryDefault(bool val) {
+    prefs?.setBool('removeDialogRemoveEntryDefault', val);
+    notifyListeners();
+  }
+
+  bool get removeDialogUninstallDefault {
+    return _getBool('removeDialogUninstallDefault') ?? false;
+  }
+
+  set removeDialogUninstallDefault(bool val) {
+    prefs?.setBool('removeDialogUninstallDefault', val);
+    notifyListeners();
+  }
+
   bool get showUpdateHealthIndicator {
     return _getBool('showUpdateHealthIndicator') ?? true;
   }
 
   set showUpdateHealthIndicator(bool val) {
     prefs?.setBool('showUpdateHealthIndicator', val);
+    notifyListeners();
+  }
+
+  bool get updateHealthHideNonInstalled {
+    return _getBool('updateHealthHideNonInstalled') ?? false;
+  }
+
+  set updateHealthHideNonInstalled(bool val) {
+    prefs?.setBool('updateHealthHideNonInstalled', val);
     notifyListeners();
   }
 
@@ -1068,13 +1145,34 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  bool get beforeNewInstallsShareToAppVerifier {
-    return _getBool('beforeNewInstallsShareToAppVerifier') ?? true;
+  VerificationShareMode get verificationShareMode {
+    final stored = _getString('verificationShareMode');
+    if (stored != null &&
+        VerificationShareMode.values.any((m) => m.name == stored)) {
+      return VerificationShareMode.values.byName(stored);
+    }
+    return _getBool('beforeNewInstallsShareToAppVerifier') == false
+        ? VerificationShareMode.none
+        : VerificationShareMode.verifiedApps;
   }
 
-  set beforeNewInstallsShareToAppVerifier(bool val) {
-    prefs?.setBool('beforeNewInstallsShareToAppVerifier', val);
+  set verificationShareMode(VerificationShareMode mode) {
+    prefs?.setString('verificationShareMode', mode.name);
     notifyListeners();
+  }
+
+  Future<void> defaultLegacyVerifierUsersToAnyApp({
+    required bool isFirstRun,
+    required Future<bool> Function() legacyVerifierInstalled,
+  }) async {
+    if (_getBool('legacyVerifierCheckDone') == true) return;
+    if (!isFirstRun &&
+        _getString('verificationShareMode') == null &&
+        _getBool('beforeNewInstallsShareToAppVerifier') != false &&
+        await legacyVerifierInstalled()) {
+      verificationShareMode = VerificationShareMode.anyApp;
+    }
+    await prefs?.setBool('legacyVerifierCheckDone', true);
   }
 
   /// Warn (and require confirmation) when a downloaded APK's signing

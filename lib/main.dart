@@ -15,7 +15,6 @@ import 'package:obtainium/pages/home.dart';
 import 'package:obtainium/theme.dart';
 import 'package:obtainium/utils/dynamic_color_utils.dart';
 import 'package:provider/provider.dart';
-import 'package:dynamic_color/dynamic_color.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:permission_handler/permission_handler.dart';
@@ -242,6 +241,14 @@ class _ObtainiumState extends State<Obtainium> {
     if (_firstRunHandled) return;
     _firstRunHandled = true;
     final isFirstRun = settings.checkAndFlipFirstRun();
+    unawaited(
+      settings.defaultLegacyVerifierUsersToAnyApp(
+        isFirstRun: isFirstRun,
+        legacyVerifierInstalled: () async =>
+            await getInstalledInfo('dev.soupslurpr.appverifier') != null ||
+            await getInstalledInfo('com.roundsalmon4.appverifier') != null,
+      ),
+    );
     if (isFirstRun) {
       AppLogger.info('This is the first ever run of Obtainium.');
       if (!settings.isTV) {
@@ -263,6 +270,8 @@ class _ObtainiumState extends State<Obtainium> {
                       apkUrls: [],
                       preferredApkIndex: 0,
                       additionalSettings: {
+                        installedVersionMatchSetting:
+                            InstalledVersionMatch.name.name,
                         'versionDetection': true,
                         'apkFilterRegEx': 'fdroid',
                         'invertAPKFilter': true,
@@ -342,47 +351,29 @@ class _ObtainiumState extends State<Obtainium> {
     final themeSetting = context.select<SettingsProvider, ThemeSettings>(
       (p) => p.theme,
     );
-    final useSystemFont = context.select<SettingsProvider, bool>(
-      (p) => p.useSystemFont,
-    );
+    final appFont = context.select<SettingsProvider, AppFont>((p) => p.appFont);
     final isTV = context.select<SettingsProvider, bool>((p) => p.isTV);
 
     return ObtainiumDynamicColorBuilder(
       builder: (ColorScheme? lightDynamic, ColorScheme? darkDynamic) {
-        ColorScheme lightColorScheme;
-        ColorScheme darkColorScheme;
-        final schemeMode = colourSchemeMode;
-        if (lightDynamic != null &&
-            darkDynamic != null &&
-            schemeMode == ColourSchemeMode.materialYou) {
-          lightColorScheme = lightDynamic.harmonized();
-          darkColorScheme = darkDynamic.harmonized();
-        } else {
-          final variant = switch (schemeMode) {
-            ColourSchemeMode.vibrant => DynamicSchemeVariant.vibrant,
-            ColourSchemeMode.expressive => DynamicSchemeVariant.expressive,
-            _ => DynamicSchemeVariant.tonalSpot,
-          };
-          lightColorScheme = ColorScheme.fromSeed(
-            seedColor: themeColor,
-            dynamicSchemeVariant: variant,
-          );
-          darkColorScheme = ColorScheme.fromSeed(
-            seedColor: themeColor,
-            brightness: Brightness.dark,
-            dynamicSchemeVariant: variant,
-          );
-        }
+        final schemes = buildAppColourSchemes(
+          mode: colourSchemeMode,
+          seedColor: themeColor,
+          useBlackTheme: useBlackTheme,
+          lightDynamic: lightDynamic,
+          darkDynamic: darkDynamic,
+        );
+        final lightColorScheme = schemes.light;
+        final darkColorScheme = schemes.dark;
 
-        if (useBlackTheme) {
-          darkColorScheme = darkColorScheme.harmonized().copyWith(
-            surface: Colors.black,
-          );
-        }
-
-        if (useSystemFont) {
+        if (appFont == AppFont.detectedSystem) {
           unawaited(NativeFeatures.loadSystemFont());
         }
+        final fontFamily = switch (appFont) {
+          AppFont.montserrat => 'Montserrat',
+          AppFont.detectedSystem => 'SystemFont',
+          AppFont.flutterDefault => null,
+        };
 
         return MaterialApp(
           title: 'Obtainium',
@@ -398,14 +389,14 @@ class _ObtainiumState extends State<Obtainium> {
             themeSetting == ThemeSettings.dark
                 ? darkColorScheme
                 : lightColorScheme,
-            useSystemFont ? 'SystemFont' : 'Montserrat',
+            fontFamily,
             isTV: isTV,
           ),
           darkTheme: buildObtainiumTheme(
             themeSetting == ThemeSettings.light
                 ? lightColorScheme
                 : darkColorScheme,
-            useSystemFont ? 'SystemFont' : 'Montserrat',
+            fontFamily,
             isTV: isTV,
           ),
           home: const HomePage(),

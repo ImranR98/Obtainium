@@ -7,17 +7,20 @@ import 'package:android_intent_plus/android_intent.dart';
 import 'package:android_package_manager/android_package_manager.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:obtainium/app_sources/github.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/app_sources/html.dart';
 import 'package:obtainium/components/generated_form_renderer.dart';
 import 'package:obtainium/utils/color_utils.dart';
 import 'package:obtainium/providers/app_json_migration.dart';
+import 'package:obtainium/models/version_plan.dart';
 import 'package:obtainium/providers/apps_provider.dart';
 import 'package:obtainium/providers/notifications_provider.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
 import 'package:obtainium/utils/app_id_utils.dart';
+import 'package:obtainium/utils/min_update_age.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// App persistence (load/save/remove), icons, and version-detection helpers.
@@ -186,15 +189,24 @@ extension AppsProviderLifecycle on AppsProvider {
       app!.app.url,
       overrideSource: app.app.overrideSource,
     );
+    final plan = resolveVersionPlan(
+      source.versionCapabilities,
+      app.app.additionalSettings,
+    );
+    if (!plan.matchingAvailable) {
+      return false;
+    }
+    final latestIsPseudo = persistedVersionIsPseudo(app.app.settings);
+    final extractionPending =
+        latestIsPseudo == null && plan.source == VersionSource.apk;
     final bool isHTMLWithNoVersionDetection =
-        (source is HTML &&
-        app.app.settings
-                .getStringOrNull('versionExtractionRegEx')
-                ?.isNotEmpty !=
-            true);
+        source is HTML &&
+        plan.source != VersionSource.regex &&
+        latestIsPseudo != false &&
+        !extractionPending;
     return versionDetectionPossible(
       trackOnly: app.app.settings.getBool('trackOnly'),
-      releaseDateAsVersion: app.app.settings.getBool('releaseDateAsVersion'),
+      releaseDateAsVersion: plan.source == VersionSource.releaseDate,
       isHtmlWithNoVersionDetection: isHTMLWithNoVersionDetection,
       versionDetectionDisallowed: source.versionDetectionDisallowed,
       realInstalledVersion: realInstalledVersionOf(app.app, app.installedInfo),
@@ -212,7 +224,16 @@ extension AppsProviderLifecycle on AppsProvider {
   App? reconcileInstallStatus(App app, PackageInfo? installedInfo) {
     var modded = false;
     final trackOnly = app.settings.getBool('trackOnly');
-    final versionDetectionIsStandard = app.settings.getBool('versionDetection');
+    final source = SourceProvider().getSource(
+      app.url,
+      overrideSource: app.overrideSource,
+    );
+    final plan = resolveVersionPlan(
+      source.versionCapabilities,
+      app.additionalSettings,
+    );
+    final versionDetectionIsStandard =
+        plan.matchingAvailable && installedVersionMatchingEnabled(app.settings);
     final naiveStandardVersionDetection = _getNaiveStandardVersionDetection(
       app,
     );
@@ -231,8 +252,30 @@ extension AppsProviderLifecycle on AppsProvider {
     )) {
       app = app.copyWith(installedVersion: null);
       modded = true;
-    } else if (realInstalledVersion != null && app.installedVersion == null) {
+    }
+    final awaitingRelease = source is GitHub &&
+        !source.hostChanged &&
+        app.settings.getBool(GitHub.awaitingReleaseSetting);
+    if (app.installedVersion == null &&
+        app.additionalSettings.containsKey(GitHub.installedRunSetting)) {
+      app = app.copyWith()..additionalSettings.remove(GitHub.installedRunSetting);
+      modded = true;
+    }
+    if (GitHub.actionsEnabledFor(source, app.additionalSettings) ||
+        (awaitingRelease && hasPlaceholderApkUrls(app))) {
+      return modded ? app : null;
+    }
+    if (realInstalledVersion != null &&
+        (app.installedVersion == null ||
+            (awaitingRelease && plan.matchingEnabled))) {
       app = app.copyWith(installedVersion: realInstalledVersion);
+      modded = true;
+    }
+    if (awaitingRelease) {
+      app = app.copyWith(
+        additionalSettings: Map<String, dynamic>.from(app.additionalSettings)
+          ..remove(GitHub.awaitingReleaseSetting),
+      );
       modded = true;
     }
     // 1.5-3. Collapse purely cosmetic version-format differences and reconcile
@@ -251,14 +294,12 @@ extension AppsProviderLifecycle on AppsProvider {
     }
     // 4. Disable version detection if versions are not standardizable.
     if (installedInfo != null &&
+        plan.matchingAvailable &&
         versionDetectionIsStandard &&
         !isVersionDetectionPossible(
           AppInMemory(app, null, installedInfo, null),
         )) {
-      app = app.copyWith(
-        additionalSettings: Map<String, dynamic>.from(app.additionalSettings)
-          ..['versionDetection'] = false,
-      );
+      app = autoDisableVersionDetection(app);
       AppLogger.info('Could not reconcile version formats for: ${app.id}');
       modded = true;
     }
@@ -581,13 +622,14 @@ extension AppsProviderLifecycle on AppsProvider {
                     GeneratedFormSwitch(
                       'rmAppEntry',
                       label: tr('removeFromObtainium'),
-                      value: true,
+                      value: settingsProvider.removeDialogRemoveEntryDefault,
                     ),
                   ],
                   [
                     GeneratedFormSwitch(
                       'uninstallApp',
                       label: tr('uninstallFromDevice'),
+                      value: settingsProvider.removeDialogUninstallDefault,
                     ),
                   ],
                 ],

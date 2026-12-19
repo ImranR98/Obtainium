@@ -14,6 +14,7 @@ import 'package:obtainium/pages/import_export.dart';
 import 'package:obtainium/providers/apps_provider.dart';
 import 'package:obtainium/providers/notifications_provider.dart';
 import 'package:obtainium/providers/settings_provider.dart';
+import 'package:obtainium/models/version_plan.dart';
 import 'package:obtainium/providers/source_provider.dart';
 import 'package:obtainium/theme.dart';
 import 'package:obtainium/utils/nav_helper.dart';
@@ -170,7 +171,10 @@ class AddAppPageState extends State<AddAppPage> {
   ) {
     for (var row in source.combinedAppSpecificSettingFormItems) {
       for (var item in row) {
-        if (item is GeneratedFormTextField && item.required) {
+        if (item.visibleWhen?.call(additionalSettings) == false) continue;
+        if (item is GeneratedFormTextField &&
+            (item.required ||
+                (item.requiredWhen?.call(additionalSettings) ?? false))) {
           final value = additionalSettings[item.key];
           if (value == null || value.toString().trim().isEmpty) {
             return false;
@@ -253,8 +257,13 @@ class AddAppPageState extends State<AddAppPage> {
 
   Future<bool> getReleaseDateAsVersionConfirmationIfNeeded(
     BuildContext context,
+    AppSource source,
+    Map<String, dynamic> settings,
   ) async {
-    if (additionalSettings['releaseDateAsVersion'] != true) return true;
+    if (resolveVersionSource(source.versionCapabilities, settings) !=
+        VersionSource.releaseDate) {
+      return true;
+    }
     if (!context.mounted) return false;
     return await showContinueCancelDialog(
       context,
@@ -267,7 +276,11 @@ class AddAppPageState extends State<AddAppPage> {
     gettingAppInfo = true;
     setState(() {});
     try {
-      final userPickedTrackOnly = additionalSettings['trackOnly'] == true;
+      final s = pickedSource!;
+      final normalizedSettings = Map<String, dynamic>.from(additionalSettings);
+      applyVersionUiValues(normalizedSettings, s.versionCapabilities);
+      GitHub.normalizeActionsVersion(s, normalizedSettings);
+      final userPickedTrackOnly = normalizedSettings['trackOnly'] == true;
       App? app;
       var confirmed = await getTrackOnlyConfirmationIfNeeded(
         userPickedTrackOnly,
@@ -275,18 +288,21 @@ class AddAppPageState extends State<AddAppPage> {
       );
       if (!context.mounted) return;
       if (confirmed) {
-        confirmed = await getReleaseDateAsVersionConfirmationIfNeeded(context);
+        confirmed = await getReleaseDateAsVersionConfirmationIfNeeded(
+          context,
+          s,
+          normalizedSettings,
+        );
       }
       if (!context.mounted) return;
       if (confirmed) {
-        final s = pickedSource!;
         final trackOnly = s.enforceTrackOnly || userPickedTrackOnly;
         var addedWithoutCheck = false;
         try {
           app = await sourceProvider.getApp(
             s,
             userInput.trim(),
-            additionalSettings,
+            normalizedSettings,
             trackOnlyOverride: trackOnly,
             sourceIsOverriden: pickedSourceOverride != null,
             inferAppIdIfOptional: inferAppIdIfOptional,
@@ -322,7 +338,9 @@ class AddAppPageState extends State<AddAppPage> {
           app = sourceProvider.buildPlaceholderApp(
             s,
             userInput.trim(),
-            additionalSettings,
+            GitHub.actionsEnabledFor(s, normalizedSettings)
+                ? normalizedSettings
+                : additionalSettings,
             sourceIsOverriden: pickedSourceOverride != null,
           );
           addedWithoutCheck = true;
@@ -371,7 +389,10 @@ class AddAppPageState extends State<AddAppPage> {
         }
         if (!addedWithoutCheck &&
             (app.settings.getBool('trackOnly') ||
-                !app.settings.getBool('versionDetection'))) {
+                !resolveVersionPlan(
+                  s.versionCapabilities,
+                  app.additionalSettings,
+                ).matchingEnabled)) {
           app = app.copyWith(installedVersion: app.latestVersion);
         }
         app = app.copyWith(categories: pickedCategories);

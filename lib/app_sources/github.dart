@@ -6,6 +6,7 @@ import 'package:http/http.dart';
 import 'package:obtainium/utils/string_compare.dart';
 import 'package:obtainium/components/generated_form_model.dart';
 import 'package:obtainium/custom_errors.dart';
+import 'package:obtainium/models/version_plan.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
@@ -43,15 +44,20 @@ bool isReleaseExcluded(
 class GitHub extends AppSource {
   static const int _fallbackCacheSeconds = 3600;
 
+  @override
+  String get versionSourceStandardLabel => tr('releaseTag');
+
   GitHub({bool hostChanged = false}) {
     name = 'GitHub';
     hosts = ['github.com'];
     appIdInferIsOptional = true;
     showReleaseDateAsVersionToggle = true;
+    supportsReleaseTitleVersionSource = true;
     this.hostChanged = hostChanged;
     allowIncludeZips = true;
     allowIncludeTarballs = true;
     canSearch = true;
+    shareUpdateRequests = true;
   }
 
   @override
@@ -177,13 +183,6 @@ class GitHub extends AppSource {
       GeneratedFormSwitch(
         'useLatestAssetDateAsReleaseDate',
         label: tr('useLatestAssetDateAsReleaseDate'),
-        value: false,
-      ),
-    ],
-    [
-      GeneratedFormSwitch(
-        'releaseTitleAsVersion',
-        label: tr('releaseTitleAsVersion'),
         value: false,
       ),
     ],
@@ -483,7 +482,7 @@ class GitHub extends AppSource {
     if (!actionsEnabledFor(source, settings)) return rows;
     final hidden = {
       tr('sectionReleaseOptions'), tr('sectionApkSelection'),
-      tr('sectionVersionDetection'),
+      tr('sectionVersion'),
     };
     var skip = false;
     return rows.where((row) {
@@ -494,26 +493,95 @@ class GitHub extends AppSource {
     }).toList();
   }
 
+  static const awaitingReleaseSetting = '_githubActionsAwaitingRelease';
+  static const installedRunSetting = '_githubActionsInstalledRun';
+  static const _releaseBackup = 'githubActionsReleaseVersion';
+
+  static String actionsSelection(App app, Map<String, dynamic> settings) {
+    final useText = settings['githubActionsUploadUseText'] == true;
+    final location = settings['githubActionsApkLocation'] ?? 'anywhere';
+    return jsonEncode([
+      app.id, app.url,
+      settings['githubActionsWorkflow'], settings['githubActionsBranch'],
+      githubActionsSelectedEvents(settings).toList()..sort(),
+      useText,
+      settings[useText ? 'githubActionsUploadPattern' : 'githubActionsArtifactName'],
+      location, settings['githubActionsApkPattern'] ?? '',
+      if (location == 'nested') settings['githubActionsZipPattern'] ?? '',
+    ]);
+  }
+
+  static void normalizeActionsVersion(
+    AppSource? source,
+    Map<String, dynamic> settings, {
+    bool entering = false,
+  }) {
+    if (source is! GitHub || !actionsEnabledFor(source, settings)) return;
+    final capabilities = source.versionCapabilities;
+    if (entering || settings[_releaseBackup] is! Map) {
+      final release = Map<String, dynamic>.from(settings);
+      if (!entering && release.containsKey('githubActionsRelease_versionDetection')) {
+        release.remove(versionSourceSetting);
+        release.remove(installedVersionMatchSetting);
+        for (final key in const [
+          versionDetectionSetting,
+          useVersionCodeAsOSVersionSetting,
+          'releaseDateAsVersion',
+        ]) {
+          release[key] = settings['githubActionsRelease_$key'];
+        }
+      }
+      final plan = resolveVersionPlan(capabilities, release);
+      settings[_releaseBackup] = {
+        versionSourceSetting: plan.source.name,
+        installedVersionMatchSetting: plan.matchChoice.name,
+        'versionExtractionRegEx': release['versionExtractionRegEx'] ?? '',
+        if (release.containsKey(autoDisabledSettingNoticesSetting))
+          autoDisabledSettingNoticesSetting: autoDisabledSettingNotices(release),
+      };
+    }
+    settings.remove(autoDisabledSettingNoticesSetting);
+    settings['versionExtractionRegEx'] = '';
+    syncVersionSourceSettings(settings, VersionSource.source, capabilities);
+    setInstalledVersionMatch(settings, InstalledVersionMatch.off);
+    for (final key in versionUiOnlySettingKeys) {
+      settings.remove(key);
+    }
+  }
+
   static Map<String, dynamic> mergeActionsFormValues(
-      AppSource? source, Map<String, dynamic> previous,
-      Map<String, dynamic> values) {
+    AppSource? source,
+    Map<String, dynamic> previous,
+    Map<String, dynamic> values,
+  ) {
     if (source is! GitHub || source.hostChanged) return values;
     final merged = <String, dynamic>{...previous, ...values};
     final wasEnabled = actionsEnabledFor(source, previous);
-    final enabled = actionsEnabledFor(source, merged);
-    const defaults = <String, bool>{
-      'versionDetection': true, 'releaseDateAsVersion': false,
-      'useVersionCodeAsOSVersion': false,
-    };
-    for (final entry in defaults.entries) {
-      final key = entry.key;
-      final backup = 'githubActionsRelease_$key';
-      if (enabled) {
-        if (!wasEnabled) merged[backup] = merged[key] ?? entry.value;
-        merged[key] = false;
-      } else if (wasEnabled) {
-        merged[key] = merged[backup] ?? entry.value;
+    if (actionsEnabledFor(source, merged)) {
+      normalizeActionsVersion(source, merged, entering: !wasEnabled);
+    } else if (wasEnabled) {
+      final saved = Map<String, dynamic>.from(previous);
+      normalizeActionsVersion(source, saved);
+      final backup = saved[_releaseBackup] as Map;
+      for (final key in const [
+        versionSourceSetting,
+        installedVersionMatchSetting,
+        'versionExtractionRegEx',
+        autoDisabledSettingNoticesSetting,
+      ]) {
+        if (backup.containsKey(key)) merged[key] = backup[key];
       }
+      final capabilities = source.versionCapabilities;
+      syncVersionSourceSettings(
+        merged,
+        resolveVersionSource(capabilities, merged),
+        capabilities,
+      );
+      setInstalledVersionMatch(
+        merged,
+        installedVersionMatchOf(TypedSettings(merged)),
+      );
+      seedVersionUiValues(merged, capabilities);
     }
     return merged;
   }
@@ -891,7 +959,8 @@ class GitHub extends AppSource {
       targetRelease['apkUrls'] = filteredApkUrls;
       targetRelease['filteredAssets'] = filteredApks;
       targetRelease['version'] =
-          additionalSettings['releaseTitleAsVersion'] == true
+          resolveVersionSource(versionCapabilities, additionalSettings) ==
+              VersionSource.releaseTitle
           ? nameToFilter
           : targetRelease['tag_name'] ?? targetRelease['name'];
       if (targetRelease['tarball_url'] != null) {

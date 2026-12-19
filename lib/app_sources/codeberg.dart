@@ -17,12 +17,17 @@ class Codeberg extends AppSource {
       'https://forgejo.org/docs/latest/user/api-usage/#authentication';
 
   final GitHub _gh = GitHub(hostChanged: true);
+
+  @override
+  String get versionSourceStandardLabel => tr('releaseTag');
+
   Codeberg() {
     name = 'Forgejo (Codeberg)';
     hosts = [_defaultHost];
     canSearch = true;
     includeAdditionalOptsInMainSearch = true;
     showReleaseDateAsVersionToggle = true;
+    supportsReleaseTitleVersionSource = true;
   }
 
   /// The ForgeJo access token, stored like GitHub's PAT: globally in
