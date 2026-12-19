@@ -255,6 +255,7 @@
     "githubPATLabel": "Token πρόσβασης GitHub",
     "githubSourceNote": "Ο περιορισμός ρυθμού του GitHub μπορεί να αποφευχθεί με χρήση κλειδιού API.",
     "githubStarredRepos": "Αποθετήρια GitHub με αστέρι",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "Καθολικό regex φίλτρου APK",
     "globalVersionExtractionRegEx": "Καθολικό regex περικοπής έκδοσης",
     "gitlabPATLabel": "Token πρόσβασης GitLab",

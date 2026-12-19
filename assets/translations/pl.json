@@ -269,6 +269,7 @@
     "githubPATLabel": "Osobisty token dostępu do GitHuba (zwiększa limit żądań)",
     "githubSourceNote": "Limit żądań GitHuba można ominąć za pomocą klucza API.",
     "githubStarredRepos": "Repozytoria GitHuba oznaczone gwiazdką",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "Globalny regex filtru pliku APK",
     "globalVersionExtractionRegEx": "Global version trimming regex",
     "gitlabPATLabel": "Osobisty token dostępu do GitLaba",

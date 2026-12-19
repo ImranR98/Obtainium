@@ -255,6 +255,7 @@
     "githubPATLabel": "GitHub 个人访问令牌（提升 API 请求限额）",
     "githubSourceNote": "使用访问令牌可避免触发 GitHub 的 API 请求限制。",
     "githubStarredRepos": "已星标的 GitHub 仓库",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "全局 APK 过滤正则表达式",
     "globalVersionExtractionRegEx": "全局修剪版本字符串的正则表达式",
     "gitlabPATLabel": "GitLab 个人访问令牌",

@@ -255,6 +255,7 @@
     "githubPATLabel": "GitHub アクセストークン",
     "githubSourceNote": "GitHubのレート制限はAPIキーを使うことで回避できます。",
     "githubStarredRepos": "GitHubでスターしたリポジトリ",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "グローバルAPKフィルターの正規表現",
     "globalVersionExtractionRegEx": "グローバルのバージョン文字列トリム用正規表現",
     "gitlabPATLabel": "GitLab アクセストークン",

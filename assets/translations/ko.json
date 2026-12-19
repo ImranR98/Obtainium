@@ -255,6 +255,7 @@
     "githubPATLabel": "GitHub 개인 액세스 토큰 (속도 제한 증가)",
     "githubSourceNote": "GitHub 속도 제한은 API 키를 사용하여 피할 수 있습니다.",
     "githubStarredRepos": "GitHub 즐겨찾기 저장소",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "Global APK filter regex",
     "globalVersionExtractionRegEx": "Global version trimming regex",
     "gitlabPATLabel": "GitLab 개인 액세스 토큰",

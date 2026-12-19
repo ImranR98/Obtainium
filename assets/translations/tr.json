@@ -255,6 +255,7 @@
     "githubPATLabel": "GitHub kişisel erişim anahtarı (limiti yükseltir)",
     "githubSourceNote": "GitHub sınırlaması bir API anahtarı kullanılarak önlenebilir.",
     "githubStarredRepos": "GitHub yıldızlı depolar",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "Genel APK filtre regex'i",
     "globalVersionExtractionRegEx": "Global version trimming regex",
     "gitlabPATLabel": "GitLab kişisel erişim anahtarı",
