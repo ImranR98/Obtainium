@@ -94,6 +94,16 @@ class FDroidRepo extends AppSource {
   );
 
   @override
+  Future<Map<String, String>?> getRequestHeaders(
+    Map<String, dynamic> additionalSettings,
+    String url, {
+    bool forAPKDownload = false,
+  }) async {
+    final headers = parseRequestHeaders(additionalSettings);
+    return headers.isEmpty ? null : headers;
+  }
+
+  @override
   List<List<GeneratedFormItem>>
   get additionalSourceAppSpecificSettingFormItems => [
     [GeneratedFormHeader(label: tr('sectionAppIdentifier'))],
@@ -120,6 +130,7 @@ class FDroidRepo extends AppSource {
         value: true,
       ),
     ],
+    ...requestHeaderFormItems(),
   ];
 
   String _removeQueryParamsFromUrl(String url, {List<String> keep = const []}) {
