@@ -105,6 +105,75 @@ abstract class AppSource {
     return null;
   }
 
+  /// Parses the per-app "Request headers" entries (`Name: Value` lines stored
+  /// under `requestHeader` in `additionalSettings`) into a header map.
+  /// Entries without a colon are ignored. Returns an empty map when no
+  /// headers are configured.
+  Map<String, String> parseRequestHeaders(
+    Map<String, dynamic> additionalSettings,
+  ) {
+    final headers = <String, String>{};
+    final entries = additionalSettings['requestHeader'];
+    if (entries is! List) {
+      return headers;
+    }
+    for (final entry in entries) {
+      final line = entry is Map ? entry['requestHeader'] : null;
+      if (line is! String || line.isEmpty) {
+        continue;
+      }
+      final parts = line.split(':');
+      if (parts.length < 2) {
+        continue;
+      }
+      final name = parts[0].trim();
+      if (name.isEmpty) {
+        continue;
+      }
+      headers[name] = parts.sublist(1).join(':').trim();
+    }
+    return headers;
+  }
+
+  /// Form section that lets the user add per-app request headers. Sources
+  /// that send these headers override [getRequestHeaders] using
+  /// [parseRequestHeaders]. Pass [initialValue] to pre-fill an entry (e.g. a
+  /// browser User-Agent); leave it empty to start with no headers.
+  List<List<GeneratedFormItem>> requestHeaderFormItems({
+    List<Map<String, dynamic>> initialValue = const [],
+  }) => [
+    [GeneratedFormHeader(label: tr('sectionRequestHeaders'))],
+    [
+      GeneratedFormSubForm(
+        'requestHeader',
+        [
+          [
+            GeneratedFormTextField(
+              'requestHeader',
+              label: tr('requestHeader'),
+              required: false,
+              additionalValidators: [
+                (value) {
+                  if ((value ?? 'empty:valid')
+                          .split(':')
+                          .map((e) => e.trim())
+                          .where((e) => e.isNotEmpty)
+                          .length <
+                      2) {
+                    return tr('invalidInput');
+                  }
+                  return null;
+                },
+              ],
+            ),
+          ],
+        ],
+        label: tr('requestHeader'),
+        value: initialValue,
+      ),
+    ],
+  ];
+
   Future<Map<String, List<String>>> getApkAbisByUrl(App app) async => const {};
 
   AppSource() {
