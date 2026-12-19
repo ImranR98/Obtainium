@@ -602,6 +602,20 @@ Likewise, **Settings > App info > App details** sends `ACTION_SHOW_APP_INFO` (wi
 `obtainium://open?id=<package>`, so apps installed by Obtainium get a working
 App details button that opens their page.
 
+### Notification taps (`providers/notifications_provider.dart`)
+
+A tapped notification reaches `_showNotificationPayload` through `checkLaunchByNotif()`
+when the tap started the app, and through `onDidReceiveNotificationResponse` when the
+app was already running. An `appIdTap::<id>` payload opens that app's page; any other
+payload is shown in a dialog, with its first line as the title.
+
+Android gives a restored activity its original launch intent again, for example after
+the process was killed in the background, and `flutter_local_notifications` would
+report that old tap as a new launch. `MainActivity.kt` therefore adds
+`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY` to a restored notification-tap intent, which the
+plugin ignores. `NOTIFICATION_TAP_ACTION` repeats the plugin's private
+`SELECT_NOTIFICATION` action, so check it when updating `flutter_local_notifications`.
+
 ### Reusable components (`lib/components/`)
 
 Prefer these over bespoke widgets:
