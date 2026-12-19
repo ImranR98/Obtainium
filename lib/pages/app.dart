@@ -8,6 +8,7 @@ import 'package:obtainium/components/app_list_tile.dart';
 import 'package:obtainium/components/category_editor.dart';
 import 'package:obtainium/pages/app_additional_options.dart';
 import 'package:obtainium/components/ui_widgets.dart';
+import 'package:obtainium/components/web_view_back_scope.dart';
 import 'package:obtainium/components/app_detail_widgets.dart';
 import 'package:obtainium/components/auto_disabled_setting_notice.dart';
 import 'package:obtainium/theme.dart';
@@ -73,6 +74,7 @@ class _AppPageState extends State<AppPage> {
   WebViewController? webViewController;
   bool webViewLoaded = false;
   bool _webViewReady = false;
+  bool _webViewCanGoBack = false;
   bool get webViewReady => _webViewReady;
   String? _webViewError;
   final WebViewThemeTracker _webViewTheme = WebViewThemeTracker();
@@ -176,6 +178,7 @@ class _AppPageState extends State<AppPage> {
     if (_webViewTheme.update(dark)) {
       webViewController = null;
       webViewLoaded = false;
+      _webViewCanGoBack = false;
     }
     unawaited(WebViewThemeBridge.instance.setDark(dark));
   }
@@ -209,6 +212,14 @@ class _AppPageState extends State<AppPage> {
     super.dispose();
   }
 
+  Future<void> _syncWebViewCanGoBack() async {
+    final canGoBack = await webViewController?.canGoBack() ?? false;
+    if (!mounted || canGoBack == _webViewCanGoBack) return;
+    setState(() {
+      _webViewCanGoBack = canGoBack;
+    });
+  }
+
   void onWebViewLoaded() {
     if (!mounted) return;
     _webViewReady = true;
@@ -236,6 +247,10 @@ class _AppPageState extends State<AppPage> {
           NavigationDelegate(
             onPageFinished: (String url) {
               onWebViewLoaded();
+              unawaited(_syncWebViewCanGoBack());
+            },
+            onUrlChange: (UrlChange change) {
+              unawaited(_syncWebViewCanGoBack());
             },
             onWebResourceError: (WebResourceError error) {
               if (error.isForMainFrame == true && mounted) {
@@ -485,9 +500,18 @@ class _AppPageState extends State<AppPage> {
     }
     final webController = ensureWebViewController(app.app.url)
       ..setBackgroundColor(Theme.of(context).colorScheme.surface);
-    return WebViewWidget(
+    final webView = WebViewWidget(
       key: ObjectKey(webController),
       controller: webController,
+    );
+    if (widget.onClose != null) return webView;
+    return WebViewBackScope(
+      canGoBack: _webViewCanGoBack,
+      onBack: () async {
+        await webController.goBack();
+        await _syncWebViewCanGoBack();
+      },
+      child: webView,
     );
   }
 
