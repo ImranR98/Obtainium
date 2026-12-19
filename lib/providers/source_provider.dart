@@ -254,6 +254,8 @@ class SourceProvider {
       additionalSettings['trackOnly'] = true;
     }
     final trackOnly = additionalSettings['trackOnly'] == true;
+    final actionsMode = GitHub.actionsEnabledFor(source, additionalSettings);
+    GitHub.normalizeActionsVersion(source, additionalSettings);
     final String standardUrl;
     try {
       standardUrl = source.standardizeUrl(url);
@@ -284,42 +286,44 @@ class SourceProvider {
 
     final settingsProvider = SettingsProvider();
     await settingsProvider.initializeSettings();
-    final versionSource = resolveVersionSource(
-      source.versionCapabilities,
-      additionalSettings,
-    );
-    if (versionSource == VersionSource.releaseDate) {
-      if (apk.releaseDate == null) {
-        throw NoReleaseDateError()..url = standardUrl;
+    if (!actionsMode) {
+      final versionSource = resolveVersionSource(
+        source.versionCapabilities,
+        additionalSettings,
+      );
+      if (versionSource == VersionSource.releaseDate) {
+        if (apk.releaseDate == null) {
+          throw NoReleaseDateError()..url = standardUrl;
+        }
+        apk = apk.copyWith(
+          version: apk.releaseDate!.microsecondsSinceEpoch.toString(),
+        );
+      } else if (!source.suppressStandardVersionExtraction) {
+        final String? extractedVersion = extractVersionWithGlobalDefault(
+          additionalSettings,
+          settingsProvider,
+          apk.version,
+          allowGlobalDefault: !source.excludeCommonSettingKeys.contains(
+            'versionExtractionRegEx',
+          ),
+        );
+        if (extractedVersion != null) {
+          apk = apk.copyWith(version: extractedVersion);
+        }
       }
       apk = apk.copyWith(
-        version: apk.releaseDate!.microsecondsSinceEpoch.toString(),
-      );
-    } else if (!source.suppressStandardVersionExtraction) {
-      final String? extractedVersion = extractVersionWithGlobalDefault(
-        additionalSettings,
-        settingsProvider,
-        apk.version,
-        allowGlobalDefault: !source.excludeCommonSettingKeys.contains(
-          'versionExtractionRegEx',
+        apkUrls: filterApks(
+          apk.apkUrls,
+          TypedSettings(additionalSettings).getStringOrNull('apkFilterRegEx') ??
+              settingsProvider.globalApkFilterRegEx,
+          additionalSettings['invertAPKFilter'],
         ),
       );
-      if (extractedVersion != null) {
-        apk = apk.copyWith(version: extractedVersion);
-      }
     }
-    apk = apk.copyWith(
-      apkUrls: filterApks(
-        apk.apkUrls,
-        TypedSettings(additionalSettings).getStringOrNull('apkFilterRegEx') ??
-            settingsProvider.globalApkFilterRegEx,
-        additionalSettings['invertAPKFilter'],
-      ),
-    );
     if (apk.apkUrls.isEmpty && !trackOnly) {
       throw NoAPKError()..url = standardUrl;
     }
-    if (additionalSettings['autoApkFilterByArch'] == true) {
+    if (!actionsMode && additionalSettings['autoApkFilterByArch'] == true) {
       apk = apk.copyWith(apkUrls: await filterApksByArch(apk.apkUrls));
       if (apk.apkUrls.isEmpty && !trackOnly) {
         throw NoAPKError()..url = standardUrl;
@@ -328,7 +332,7 @@ class SourceProvider {
     var preferredApkIndex =
         currentApp?.preferredApkIndex ??
         (apk.apkUrls.isNotEmpty ? apk.apkUrls.length - 1 : 0);
-    if (additionalSettings['autoApkFilterByArch'] == true) {
+    if (!actionsMode && additionalSettings['autoApkFilterByArch'] == true) {
       preferredApkIndex = await resolvePreferredApkIndexForArchFilter(
         apk.apkUrls,
         preferredApkIndex,

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:android_package_manager/android_package_manager.dart';
+import 'package:obtainium/app_sources/github.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/providers/apps_provider.dart';
@@ -274,11 +275,18 @@ extension AppsProviderUpdates on AppsProvider {
       Future<MapEntry<App, bool>?> fetchOne(String appId) async {
         final currentApp = apps[appId]?.app;
         try {
-          final newApp = await fetchUpdateWithHandshakeRetry(appId);
+          var newApp = await fetchUpdateWithHandshakeRetry(appId);
           if (newApp != null) {
+            final firstRelease =
+                newApp.settings.getBool(GitHub.awaitingReleaseSetting) &&
+                !hasPlaceholderApkUrls(newApp);
+            if (firstRelease) {
+              newApp = reconcileInstallStatus(newApp, apps[appId]?.installedInfo) ??
+                  newApp;
+            }
             final isUpdate =
                 currentApp != null &&
-                newApp.latestVersion != currentApp.latestVersion &&
+                (firstRelease || newApp.latestVersion != currentApp.latestVersion) &&
                 isAppUpdateable(newApp, settingsProvider);
             return MapEntry(newApp, isUpdate);
           }

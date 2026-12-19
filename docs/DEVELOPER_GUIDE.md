@@ -461,6 +461,17 @@ the form renders only controls valid for the selected source using
   actions instead of silently mutating the setting. App-list rows show an info
   icon while a notice is active.
 
+### GitHub Actions builds
+
+On github.com, Actions tracks `run_number.run_attempt`. The upload is a
+transport ZIP. The picker selects packages inside it before the normal
+installer verifies and installs them. `GitHub.normalizeActionsVersion` keeps
+the release version source, matching choice, regex and notices in
+`githubActionsReleaseVersion` while Actions is enabled. Loading an older
+configuration also converts the V11 backup flags. Switching back restores
+the release settings. The device still supplies installation status, but its
+APK version cannot identify a workflow run.
+
 ### Source-specific notes: APK manifest version extraction
 
 `HTML` (and therefore `DirectAPKLink`) can read the real version from the
