@@ -27,6 +27,7 @@ import 'package:obtainium/app_sources/fdroidrepo.dart';
 import 'package:obtainium/app_sources/github.dart';
 import 'package:obtainium/app_sources/githubstars.dart';
 import 'package:obtainium/app_sources/gitlab.dart';
+import 'package:obtainium/app_sources/googledrive.dart';
 import 'package:obtainium/app_sources/html.dart';
 import 'package:obtainium/app_sources/huaweiappgallery.dart';
 import 'package:obtainium/app_sources/itchio.dart';
@@ -106,6 +107,7 @@ class SourceProvider {
     () => RockMods(),
     () => TelegramApp(),
     () => NeutronCode(),
+    () => GoogleDrive(),
     () => DirectAPKLink(),
     // HTML must stay last: hostless sources are tried in order and HTML is the
     // catch-all fallback.
