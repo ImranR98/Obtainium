@@ -39,6 +39,7 @@ class MainActivity : FlutterActivity() {
         const val CERTIFICATE_CHANNEL = "dev.imranr.obtainium/certificate"
         const val WEB_VIEW_THEME_CHANNEL = "dev.imranr.obtainium/web_view_theme"
         const val APK_MIME = "application/vnd.android.package-archive"
+        const val NOTIFICATION_TAP_ACTION = "SELECT_NOTIFICATION"
 
         /** Request code for tracked external-installer launches. */
         const val THIRD_PARTY_INSTALL_REQUEST_CODE = 5108
@@ -159,6 +160,9 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         intent?.let {
             setIntent(transformShareIntent(it))
+        }
+        if (savedInstanceState != null && intent?.action == NOTIFICATION_TAP_ACTION) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
         }
         super.onCreate(savedInstanceState)
     }
