@@ -164,17 +164,16 @@ Uint8List _buildStringPool(List<String> strings, bool utf8) {
   return output.takeBytes();
 }
 
+List<int> _encodeUtf8Length(int length) =>
+    length > 0x7f ? [((length >> 8) & 0x7f) | 0x80, length & 0xff] : [length];
+
 Uint8List _encodeUtf8String(String value) {
   final bytes = utf8.encode(value);
-  final length = bytes.length;
-  final output = BytesBuilder(copy: false);
-  if (length > 0x7f) {
-    output.add([((length >> 8) & 0x7f) | 0x80, length & 0xff]);
-  } else {
-    output.add([length]);
-  }
-  output.add(bytes);
-  output.add([0]);
+  final output = BytesBuilder(copy: false)
+    ..add(_encodeUtf8Length(value.length))
+    ..add(_encodeUtf8Length(bytes.length))
+    ..add(bytes)
+    ..add([0]);
   return output.takeBytes();
 }
 
