@@ -255,6 +255,7 @@
     "githubPATLabel": "GitHub പേഴ്സണൽ ആക്സസ് ടോക്കൺ (നിരക്ക് പരിധി വർദ്ധിപ്പിക്കുന്നു)",
     "githubSourceNote": "API കീ ഉപയോഗിച്ച് GitHub നിരക്ക് പരിധി ഒഴിവാക്കാം.",
     "githubStarredRepos": "GitHub സ്റ്റാർ ചെയ്ത റെപ്പോസിറ്ററികൾ",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "Global APK filter regex",
     "globalVersionExtractionRegEx": "Global version trimming regex",
     "gitlabPATLabel": "GitLab പേഴ്സണൽ ആക്സസ് ടോക്കൺ",

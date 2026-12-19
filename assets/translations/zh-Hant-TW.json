@@ -255,6 +255,7 @@
     "githubPATLabel": "GitHub 存取權杖",
     "githubSourceNote": "使用 API 金鑰可避免 GitHub 速率限制。",
     "githubStarredRepos": "GitHub 已加星號的儲存庫",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "全域 APK 過濾正規表示式",
     "globalVersionExtractionRegEx": "全域版本修剪正規表示式",
     "gitlabPATLabel": "GitLab 存取權杖",

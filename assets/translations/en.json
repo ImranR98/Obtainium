@@ -255,6 +255,7 @@
     "githubPATLabel": "GitHub access token",
     "githubSourceNote": "GitHub rate limiting can be avoided using an API key.",
     "githubStarredRepos": "GitHub starred repositories",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "Global APK filter regex",
     "globalVersionExtractionRegEx": "Global version trimming regex",
     "gitlabPATLabel": "GitLab access token",

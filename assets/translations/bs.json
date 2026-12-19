@@ -255,6 +255,7 @@
     "githubPATLabel": "GitHub token za lični pristup (eng. PAT, povećava ograničenje stope)",
     "githubSourceNote": "GitHub ograničavanje se može izbjeći korišćenjem tokena za lični pristup.",
     "githubStarredRepos": "GitHub repo-i sa zvjezdicom",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "Sveopšti APK filtera regex-a",
     "globalVersionExtractionRegEx": "Global version trimming regex",
     "gitlabPATLabel": "GitLab token za lični pristup",

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:http/http.dart';
+import 'package:flutter/foundation.dart';
 import 'package:obtainium/utils/string_compare.dart';
 import 'package:obtainium/components/generated_form_model.dart';
 import 'package:obtainium/custom_errors.dart';
@@ -380,11 +381,21 @@ class GitHub extends AppSource {
   /// Runs [url] through [sourceRequest], retrying without the configured
   /// token when GitHub rejects the authenticated request (a token that is not
   /// authorized for this repository must not block updates of public repos).
-  Future<Response> _sourceRequestWithAuthFallback(
+  @visibleForTesting
+  Future<Response> sourceRequestWithAuthFallback(
     String url,
     Map<String, dynamic> additionalSettings,
   ) async {
     var res = await sourceRequest(url, additionalSettings);
+    if (res.statusCode == 401 &&
+        res.request?.headers.containsKey(HttpHeaders.authorizationHeader) ==
+            true &&
+        _isAuthRejection(res)) {
+      AppLogger.warn(
+        'GitHub request for $url rejected: the saved token is invalid or expired.',
+      );
+      throw ObtainiumError(tr('githubTokenInvalid'));
+    }
     if (_isAuthRejection(res)) {
       AppLogger.info(
         'GitHub request for $url rejected due to token access, retrying without token.',
@@ -476,7 +487,7 @@ class GitHub extends AppSource {
     Map<String, dynamic> additionalSettings,
   ) async {
     try {
-      final Response res = await _sourceRequestWithAuthFallback(
+      final Response res = await sourceRequestWithAuthFallback(
         await convertStandardUrlToAPIUrl(standardUrl, additionalSettings),
         additionalSettings,
       );
@@ -829,7 +840,7 @@ class GitHub extends AppSource {
     if (verifyLatestTag) {
       final uri = Uri.parse(requestUrl);
       final latestUrl = uri.replace(query: null, path: '${uri.path}/latest');
-      final Response res = await _sourceRequestWithAuthFallback(
+      final Response res = await sourceRequestWithAuthFallback(
         latestUrl.toString(),
         additionalSettings,
       );
@@ -842,7 +853,7 @@ class GitHub extends AppSource {
       latestRelease = jsonDecode(res.body);
     }
     final Response? res = releaseListLoader == null
-        ? await _sourceRequestWithAuthFallback(requestUrl, additionalSettings)
+        ? await sourceRequestWithAuthFallback(requestUrl, additionalSettings)
         : null;
     final List<dynamic> decoded;
     if (releaseListLoader != null) {
@@ -1081,6 +1092,11 @@ class GitHub extends AppSource {
   /// otherwise mislabel as a rate limit (see #3211).
   void githubErrorCheck(Response res) {
     rateLimitErrorCheck(res);
+    if (res.statusCode == 401 &&
+        res.request?.headers.containsKey(HttpHeaders.authorizationHeader) ==
+            true) {
+      throw ObtainiumError(tr('githubTokenInvalid'));
+    }
     if (res.statusCode == 401 || res.statusCode == 403) {
       String? message;
       try {

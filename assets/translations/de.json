@@ -255,6 +255,7 @@
     "githubPATLabel": "Persönlicher Zugangstoken für GitHub (erhöht das Ratenlimit)",
     "githubSourceNote": "Die GitHub-Ratenbegrenzung kann mit einem API-Schlüssel umgangen werden.",
     "githubStarredRepos": "Mit Stern markierte GitHub Repos",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "Globaler APK-Filter (regulärer Ausdruck)",
     "globalVersionExtractionRegEx": "Global version trimming regex",
     "gitlabPATLabel": "Persönlicher Zugangstoken für GitLab",

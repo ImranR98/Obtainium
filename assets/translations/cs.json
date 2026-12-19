@@ -260,6 +260,7 @@
     "githubPATLabel": "Osobní přístupový token GitHub (zvyšuje limit požadavků)",
     "githubSourceNote": "Limit požadavků služby GitHub lze obejít pomocí klíče API.",
     "githubStarredRepos": "Repozitáře na GitHubu označené hvězdičkou",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "Global APK filter regex",
     "globalVersionExtractionRegEx": "Global version trimming regex",
     "gitlabPATLabel": "Osobní přístupový token GitLab",

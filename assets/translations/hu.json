@@ -255,6 +255,7 @@
     "githubPATLabel": "GitHub személyes hozzáférési token (megnöveli a lekérdezés-korlátozást)",
     "githubSourceNote": "A GitHub/GitLab lekérdezés-korlátozás elkerülhető egy API-kulcs használatával.",
     "githubStarredRepos": "Csillagozott GitHub-tárolók",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "Globális APK-szűrő-reguláriskifejezés",
     "globalVersionExtractionRegEx": "Globális verziórövidítő reguláris kifejezés",
     "gitlabPATLabel": "GitLab személyes hozzáférési token",

@@ -255,6 +255,7 @@
     "githubPATLabel": "رمز الوصول الشخصي لـ GitHub (يزيد من الحد المسموح)",
     "githubSourceNote": "يمكن تجنب الحد المسموح لـ GitHub باستخدام مفتاح API.",
     "githubStarredRepos": "مستودعات GitHub المفضلة",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "تعبير نمطي عام لتصفية ملفات APK",
     "globalVersionExtractionRegEx": "تعبير نمطي عام لتقليم رقم الإصدار",
     "gitlabPATLabel": "رمز الوصول الشخصي لـ GitLab",

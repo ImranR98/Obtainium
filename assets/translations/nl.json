@@ -255,6 +255,7 @@
     "githubPATLabel": "GitHub-toegangskenmerk\n(verhoogt limiet aantal verzoeken)",
     "githubSourceNote": "Beperkingen van GitHub kunnen worden vermeden door het gebruik van een API-sleutel.",
     "githubStarredRepos": "GitHub-repo's met ster",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "Globale APK-filter in reguliere expressie",
     "globalVersionExtractionRegEx": "Globale reguliere expressie voor het inkorten van versies",
     "gitlabPATLabel": "GitLab-toegangskenmerk",

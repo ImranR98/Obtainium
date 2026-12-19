@@ -255,6 +255,7 @@
     "githubPATLabel": "GitHub Personal Access Token (ökar hastighetsgräns)",
     "githubSourceNote": "GitHub-hastighetsbegränsning kan undvikas med en API-nyckel.",
     "githubStarredRepos": "GitHub Stjärnmärkta Förråd",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "Global APK filter regex",
     "globalVersionExtractionRegEx": "Global version trimming regex",
     "gitlabPATLabel": "Personligt åtkomsttoken för GitLab",

@@ -255,6 +255,7 @@
     "githubPATLabel": "GitHub পার্সোনাল অ্যাক্সেস টোকেন (রেট লিমিট বাড়ায়)",
     "githubSourceNote": "একটি API কী ব্যবহার করে GitHub-এর রেট লিমিট এড়ানো সম্ভব।",
     "githubStarredRepos": "GitHub স্টার করা রিপোজিটরি",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "গ্লোবাল APK ফিল্টার RegEx",
     "globalVersionExtractionRegEx": "Global version trimming regex",
     "gitlabPATLabel": "GitLab পার্সোনাল অ্যাক্সেস টোকেন",
