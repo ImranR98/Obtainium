@@ -1063,9 +1063,7 @@ Future<void> bgUpdateCheck(
   await appsProvider.settingsProvider.initializeSettings();
 
   final netResult = await (Connectivity().checkConnectivity());
-  if (netResult.contains(ConnectivityResult.none) ||
-      netResult.isEmpty ||
-      (netResult.contains(ConnectivityResult.vpn) && netResult.length == 1)) {
+  if (!await hasUsableNetwork(netResult)) {
     AppLogger.info('BG update task: No network.');
     return;
   }

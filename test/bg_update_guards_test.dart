@@ -1,3 +1,4 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/utils/bg_update_guards.dart';
@@ -166,6 +167,66 @@ void main() {
         expect(settings.bgGuardOnWiFi, mode);
         expect(settings.bgGuardWhileCharging, mode);
       }
+    });
+  });
+
+  group('hasUsableNetwork', () {
+    test('returns false when connectivity is empty or none', () async {
+      var probed = false;
+      Future<bool> probe() async {
+        probed = true;
+        return true;
+      }
+
+      expect(await hasUsableNetwork([], checkInternet: probe), isFalse);
+      expect(
+        await hasUsableNetwork([ConnectivityResult.none], checkInternet: probe),
+        isFalse,
+      );
+      expect(
+        await hasUsableNetwork([
+          ConnectivityResult.wifi,
+          ConnectivityResult.none,
+        ], checkInternet: probe),
+        isFalse,
+      );
+      expect(probed, isFalse);
+    });
+
+    test('returns true without probing when a non-VPN network is up', () async {
+      var probed = false;
+      Future<bool> probe() async {
+        probed = true;
+        return false;
+      }
+
+      expect(
+        await hasUsableNetwork([ConnectivityResult.wifi], checkInternet: probe),
+        isTrue,
+      );
+      expect(
+        await hasUsableNetwork([
+          ConnectivityResult.mobile,
+          ConnectivityResult.vpn,
+        ], checkInternet: probe),
+        isTrue,
+      );
+      expect(probed, isFalse);
+    });
+
+    test('probes internet when connectivity is VPN only', () async {
+      expect(
+        await hasUsableNetwork([
+          ConnectivityResult.vpn,
+        ], checkInternet: () async => true),
+        isTrue,
+      );
+      expect(
+        await hasUsableNetwork([
+          ConnectivityResult.vpn,
+        ], checkInternet: () async => false),
+        isFalse,
+      );
     });
   });
 }
