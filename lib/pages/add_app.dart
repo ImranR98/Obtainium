@@ -934,17 +934,18 @@ class AddAppPageState extends State<AddAppPage> {
         userInput.trim().isNotEmpty &&
         (source.combinedAppSpecificSettingFormItems.isEmpty ||
             additionalSettingsValid);
-    final addAction = _fieldAction(
-      loading: gettingAppInfo,
-      icon: Icons.add_rounded,
-      tooltip: tr('add'),
-      onPressed: canAdd
-          ? () {
-              settingsProvider.selectionClick();
-              addApp(context);
-            }
-          : null,
-    );
+    final addAction = gettingAppInfo
+        ? SizedBox.square(dimension: 48, child: Center(child: _smallSpinner()))
+        : FilledButton(
+            style: const ButtonStyle(visualDensity: VisualDensity.compact),
+            onPressed: canAdd
+                ? () {
+                    settingsProvider.selectionClick();
+                    addApp(context);
+                  }
+                : null,
+            child: Text(tr('add')),
+          );
     final form = GeneratedForm(
       key: Key('url-$urlInputKey'),
       tileMode: true,

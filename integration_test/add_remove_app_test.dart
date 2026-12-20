@@ -52,7 +52,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     // Add the app (scroll back up to the URL row first).
-    final addButton = find.widgetWithIcon(IconButton, Icons.add_rounded);
+    final addButton = find.widgetWithText(FilledButton, 'Add');
     await tester.scrollUntilVisible(
       addButton,
       -200,
