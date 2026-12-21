@@ -137,6 +137,7 @@
     "certificateValidUntil": "到期日期",
     "changeX": "變更 {}",
     "changes": "變更",
+    "checkMoreReleasePages": "Check older release pages if none on the first page match",
     "checkOnStart": "啟動時檢查更新",
     "checkSystemDisabledApps": "檢查在系統中停用的應用程式更新",
     "checkSystemDisabledAppsHelp": "在完整與背景更新檢查中包含於 Android 系統設定中停用的應用程式。從詳細資料頁面個別重新整理單一應用程式時不受影響。",

@@ -137,6 +137,7 @@
     "certificateValidUntil": "有効期間の終了日時",
     "changeX": "{} を変更する",
     "changes": "変更点",
+    "checkMoreReleasePages": "Check older release pages if none on the first page match",
     "checkOnStart": "起動時にアップデートを確認する",
     "checkSystemDisabledApps": "システム設定で無効になっているアプリのアップデートも確認する",
     "checkSystemDisabledAppsHelp": "全体またはバックグラウンドでのアップデート確認に、Androidのシステム設定で無効になっているアプリを含めます。アプリの詳細ページから個別にアップデートを確認する操作には影響しません。",

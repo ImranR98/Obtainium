@@ -137,6 +137,7 @@
     "certificateValidUntil": "Érvényes eddig",
     "changeX": "{}-változás",
     "changes": "Változáslista",
+    "checkMoreReleasePages": "Check older release pages if none on the first page match",
     "checkOnStart": "Frissítések ellenőrzése az alkalmazás megnyitásakor",
     "checkSystemDisabledApps": "Rendszer szinten letiltott alkalmazások frissítéseinek ellenőrzése",
     "checkSystemDisabledAppsHelp": "A teljes és a háttérben futó frissítés-ellenőrzések során az Android rendszerbeállításaiban letiltott alkalmazásokat is ellenőrzi. Nem befolyásolja az adott alkalmazás adatlapjáról indított kézi frissítés működését.",
