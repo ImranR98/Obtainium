@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
@@ -70,6 +71,10 @@ class AppsPageState extends State<AppsPage> {
 
   Timer? _searchDebounce;
 
+  final GlobalKey _revealedTileKey = GlobalKey();
+  ({String appId, String? group})? _revealedApp;
+  Timer? _revealTimer;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -94,6 +99,7 @@ class AppsPageState extends State<AppsPage> {
   @override
   void dispose() {
     _searchDebounce?.cancel();
+    _revealTimer?.cancel();
     scrollController.dispose();
     searchController.dispose();
     super.dispose();
@@ -874,16 +880,19 @@ class AppsPageState extends State<AppsPage> {
     AppsProvider appsProvider, {
     BorderRadius? borderRadius,
     bool autofocus = false,
+    String? group,
   }) {
     final aim = listedApps[index];
     final app = aim.app;
+    final revealed = _revealedApp == (appId: app.id, group: group);
     return AppListTile(
+      key: revealed ? _revealedTileKey : null,
       appInMemory: aim,
       settingsProvider: settingsProvider,
       appsProvider: appsProvider,
       borderRadius: borderRadius,
       multiSelected: selectedAppIds.contains(app.id),
-      detailSelected: widget.selectedAppId == app.id,
+      detailSelected: widget.selectedAppId == app.id || revealed,
       autofocus: autofocus && settingsProvider.isTV,
       selectionMode: _selectionMode,
       onToggleSelected: () => toggleAppSelected(app),
@@ -952,6 +961,7 @@ class AppsPageState extends State<AppsPage> {
             // app that appears in several categories doesn't create multiple
             // autofocus requests.
             autofocus: index == 0 && j == 0,
+            group: group,
             // Header occupies the top slot, so tiles are never first; the last
             // tile gets the group's rounded bottom.
             borderRadius: positionalTileRadius(
@@ -1396,6 +1406,56 @@ class AppsPageState extends State<AppsPage> {
           ),
         ),
       ),
+    );
+  }
+
+  Future<void> revealApp(String appId) async {
+    final listedApps = getFilteredAndSortedApps(
+      appsProvider.getAppValues().toList(),
+      appsProvider.findAppIdsWithPendingUpdates(installedOnly: true).toSet(),
+    );
+    final index = listedApps.indexWhere((a) => a.app.id == appId);
+    if (index < 0 || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    final (grouped, listedGroups) = _buildGroups(
+      listedApps,
+      settingsProvider.groupBy,
+      context.read<SourceProvider>(),
+    );
+    final group = listedGroups
+        .where((g) => grouped[g]!.contains(index))
+        .firstOrNull;
+    setState(() {
+      collapsedGroups.remove(group);
+      _revealedApp = (appId: appId, group: group);
+    });
+    _revealTimer?.cancel();
+    _revealTimer = Timer(const Duration(seconds: 3), () {
+      setState(() => _revealedApp = null);
+    });
+
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted && _revealedTileKey.currentContext == null) {
+      scrollController.jumpTo(0);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    while (mounted &&
+        _revealedTileKey.currentContext == null &&
+        scrollController.position.extentAfter > 0) {
+      final position = scrollController.position;
+      scrollController.jumpTo(
+        min(
+          position.pixels + position.viewportDimension,
+          position.maxScrollExtent,
+        ),
+      );
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    final tileContext = _revealedTileKey.currentContext;
+    if (tileContext == null || !tileContext.mounted) return;
+    await Scrollable.ensureVisible(
+      tileContext,
+      alignment: 0.5,
+      duration: const Duration(milliseconds: 300),
     );
   }
 
