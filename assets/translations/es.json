@@ -44,6 +44,7 @@
     "appBehavior": "Comportamiento de la aplicación",
     "appDisabledNoUpdateCheck": "La aplicación está deshabilitada, así que no se comprueban actualizaciones",
     "apkAbi": "ABI: {}",
+    "apkNeedsNewerAndroid": "This app needs a newer version of Android (API level {} or later, this device has {})",
     "appHasMoreThanOnePackage": "{} tiene más de un paquete:",
     "appId": "ID de la app",
     "appIdMismatch": "El ID del paquete descargado no coincide con el ID de la aplicación instalada",

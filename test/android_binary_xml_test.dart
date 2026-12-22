@@ -82,4 +82,22 @@ void main() {
       throwsA(isA<BinaryXmlFormatException>()),
     );
   });
+
+  test('reads the minimum SDK version', () {
+    expect(parseMinSdkVersion(buildManifestXml(minSdkVersion: 36)), 36);
+    expect(
+      parseMinSdkVersion(
+        buildManifestXml(minSdkVersion: 24, utf8Strings: false),
+      ),
+      24,
+    );
+  });
+
+  test('has no minimum SDK version for a codename or without uses-sdk', () {
+    expect(
+      parseMinSdkVersion(buildManifestXml(minSdkVersion: 'Baklava')),
+      isNull,
+    );
+    expect(parseMinSdkVersion(buildManifestXml()), isNull);
+  });
 }

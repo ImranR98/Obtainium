@@ -44,6 +44,7 @@
     "appBehavior": "App behavior",
     "appDisabledNoUpdateCheck": "App is disabled, so update checks are skipped",
     "apkAbi": "ABI: {}",
+    "apkNeedsNewerAndroid": "This app needs a newer version of Android (API level {} or later, this device has {})",
     "appHasMoreThanOnePackage": "{} ten máis dun paquete:",
     "appId": "ID da app",
     "appIdMismatch": "O ID do paquete descargado non concorda co ID dunha app existente",

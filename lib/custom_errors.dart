@@ -170,6 +170,14 @@ class DowngradeError extends ObtainiumError {
       );
 }
 
+class AndroidTooOldError extends ObtainiumError {
+  AndroidTooOldError(int requiredSdk, int deviceSdk)
+    : super.withCode(
+        'ANDROID_TOO_OLD',
+        data: {'requiredSdk': requiredSdk, 'deviceSdk': deviceSdk},
+      );
+}
+
 class InstallError extends ObtainiumError {
   InstallError(int code)
     : super.withCode(
@@ -335,6 +343,10 @@ String localizeErrorCode(String code, Map<String, dynamic>? data) {
     'UNSUPPORTED_URL' => tr('urlMatchesNoSource'),
     'DOWNGRADE' =>
       '${tr('cantInstallOlderVersion')} (versionCode ${data?['currentVersionCode'] ?? '?'} → ${data?['newVersionCode'] ?? '?'})',
+    'ANDROID_TOO_OLD' => tr(
+      'apkNeedsNewerAndroid',
+      args: ['${data?['requiredSdk'] ?? '?'}', '${data?['deviceSdk'] ?? '?'}'],
+    ),
     'INSTALL_FAILED' => data?['message']?.toString() ?? tr('installFailed'),
     'SIGNING_CERT_MISMATCH' =>
       data?['hardBlock'] == true

@@ -44,6 +44,7 @@
     "appBehavior": "App behavior",
     "appDisabledNoUpdateCheck": "অ্যাপটি নিষ্ক্রিয় রয়েছে, তাই আপডেট চেক এড়িয়ে যাওয়া হয়েছে",
     "apkAbi": "ABI: {}",
+    "apkNeedsNewerAndroid": "This app needs a newer version of Android (API level {} or later, this device has {})",
     "appHasMoreThanOnePackage": "{}-এর একাধিক প্যাকেজ রয়েছে:",
     "appId": "অ্যাপ ID",
     "appIdMismatch": "ডাউনলোড করা প্যাকেজ ID বর্তমান অ্যাপ ID-এর সাথে মিলছে না",

@@ -31,6 +31,7 @@ Uint8List buildApk({
   bool versionNameIsReference = false,
   bool utf8Strings = true,
   bool storedManifest = false,
+  Object? minSdkVersion,
 }) {
   final manifest = buildManifestXml(
     versionName: versionName,
@@ -39,6 +40,7 @@ Uint8List buildApk({
     packageName: packageName,
     versionNameIsReference: versionNameIsReference,
     utf8Strings: utf8Strings,
+    minSdkVersion: minSdkVersion,
   );
   return buildZip([
     FixtureFile('AndroidManifest.xml', manifest, stored: storedManifest),
@@ -53,6 +55,7 @@ Uint8List buildManifestXml({
   String packageName = 'com.example.test',
   bool versionNameIsReference = false,
   bool utf8Strings = true,
+  Object? minSdkVersion,
 }) {
   const androidNamespace = 'http://schemas.android.com/apk/res/android';
   final strings = <String>[
@@ -64,6 +67,8 @@ Uint8List buildManifestXml({
     androidNamespace,
     packageName,
     ?versionName,
+    if (minSdkVersion != null) ...['uses-sdk', 'minSdkVersion'],
+    if (minSdkVersion is String) minSdkVersion,
   ];
   final uniqueStrings = <String>[];
   for (final value in strings) {
@@ -109,6 +114,24 @@ Uint8List buildManifestXml({
   final body = BytesBuilder(copy: false)
     ..add(stringPool)
     ..add(startElement);
+  if (minSdkVersion != null) {
+    body.add(
+      _buildStartElement(
+        namespace: 0xffffffff,
+        name: stringIndex('uses-sdk'),
+        attributes: [
+          _Attribute(
+            namespace: stringIndex(androidNamespace),
+            name: stringIndex('minSdkVersion'),
+            dataType: minSdkVersion is String ? 0x03 : 0x10,
+            data: minSdkVersion is String
+                ? stringIndex(minSdkVersion)
+                : minSdkVersion as int,
+          ),
+        ],
+      ),
+    );
+  }
   final bodyBytes = body.takeBytes();
   final output = BytesBuilder(copy: false)
     ..add(_u16(0x0003))

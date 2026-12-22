@@ -44,6 +44,7 @@
     "appBehavior": "應用程式行為",
     "appDisabledNoUpdateCheck": "應用程式已停用，因此略過更新檢查",
     "apkAbi": "ABI：{}",
+    "apkNeedsNewerAndroid": "This app needs a newer version of Android (API level {} or later, this device has {})",
     "appHasMoreThanOnePackage": "{} 有多個套件：",
     "appId": "應用程式識別碼",
     "appIdMismatch": "下載的套件識別碼與現有應用程式識別碼不符",

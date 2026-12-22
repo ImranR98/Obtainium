@@ -44,6 +44,7 @@
     "appBehavior": "Συμπεριφορά εφαρμογής",
     "appDisabledNoUpdateCheck": "Η εφαρμογή είναι απενεργοποιημένη, επομένως οι έλεγχοι ενημερώσεων παραλείπονται",
     "apkAbi": "ABI: {}",
+    "apkNeedsNewerAndroid": "This app needs a newer version of Android (API level {} or later, this device has {})",
     "appHasMoreThanOnePackage": "Το {} έχει περισσότερα από ένα πακέτα:",
     "appId": "Αναγνωριστικό εφαρμογής",
     "appIdMismatch": "Το αναγνωριστικό πακέτου που λήφθηκε δεν ταιριάζει με το υπάρχον αναγνωριστικό εφαρμογής",
