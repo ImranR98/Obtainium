@@ -275,9 +275,7 @@ Future<String> checkPartialDownloadHash(
             : tr('unexpectedError'),
       )..url = url;
     }
-    final List<List<int>> bytes = await response.stream
-        .take(bytesToGrab)
-        .toList();
+    final bytes = await readStreamPrefix(response.stream, bytesToGrab + 1);
     return partialApkHash(bytes);
   } finally {
     await cancelStreamedResponse(response);

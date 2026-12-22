@@ -104,11 +104,14 @@ class HttpRangeReader {
     final response = responseWithUrl.value;
     try {
       if (response.statusCode == 200) {
-        final chunks = await response.stream.take(1024).toList();
+        final bytes = await readStreamPrefix(
+          response.stream,
+          partialApkHashByteCount,
+        );
         final etag = _header(response.headers, 'etag')?.replaceAll('"', '');
         throw RangeNotSupportedException(
           'rangeUnsupported',
-          fallbackPartialHash: partialApkHash(chunks),
+          fallbackPartialHash: partialApkHash(bytes),
           fallbackEtagHash: etag == null ? null : etagHash(etag),
         );
       }

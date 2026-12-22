@@ -57,7 +57,10 @@ Merge-ready only if:
 - The changed file is `assets/translations/<locale>.json` (or a justified `en.json` change).
 - JSON parses, uses four-space indentation, and ends with a newline.
 - Key set and order match `en.json`; no keys are dropped.
-- Plural objects have the same subkeys (`one`, `other`, ...) as the template.
+- Plural objects must include the template's subkeys (`one`, `other`, ...) with matching
+  placeholders. Locale files may also include additional CLDR plural categories (`zero`,
+  `two`, `few`, `many`) required by their language (for example `few` in `ru`/`pl`/`cs`
+  and Bosnian `bs`); `standardize.mjs` preserves these. Unknown extra subkeys are errors.
 - Placeholders match exactly: `{}` counts and named tokens such as `{n}`, `{before}`,
   `{after}`. A translated placeholder (`{antes}` instead of `{before}`) is a bug in the
   changed key.

@@ -351,9 +351,7 @@ class _ObtainiumState extends State<Obtainium> {
     final themeSetting = context.select<SettingsProvider, ThemeSettings>(
       (p) => p.theme,
     );
-    final useSystemFont = context.select<SettingsProvider, bool>(
-      (p) => p.useSystemFont,
-    );
+    final appFont = context.select<SettingsProvider, AppFont>((p) => p.appFont);
     final isTV = context.select<SettingsProvider, bool>((p) => p.isTV);
 
     return ObtainiumDynamicColorBuilder(
@@ -368,9 +366,14 @@ class _ObtainiumState extends State<Obtainium> {
         final lightColorScheme = schemes.light;
         final darkColorScheme = schemes.dark;
 
-        if (useSystemFont) {
+        if (appFont == AppFont.detectedSystem) {
           unawaited(NativeFeatures.loadSystemFont());
         }
+        final fontFamily = switch (appFont) {
+          AppFont.montserrat => 'Montserrat',
+          AppFont.detectedSystem => 'SystemFont',
+          AppFont.flutterDefault => null,
+        };
 
         return MaterialApp(
           title: 'Obtainium',
@@ -386,14 +389,14 @@ class _ObtainiumState extends State<Obtainium> {
             themeSetting == ThemeSettings.dark
                 ? darkColorScheme
                 : lightColorScheme,
-            useSystemFont ? 'SystemFont' : 'Montserrat',
+            fontFamily,
             isTV: isTV,
           ),
           darkTheme: buildObtainiumTheme(
             themeSetting == ThemeSettings.light
                 ? lightColorScheme
                 : darkColorScheme,
-            useSystemFont ? 'SystemFont' : 'Montserrat',
+            fontFamily,
             isTV: isTV,
           ),
           home: const HomePage(),

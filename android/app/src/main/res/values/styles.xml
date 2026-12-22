@@ -15,4 +15,10 @@
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">?android:colorBackground</item>
     </style>
+    <style name="LightWebView">
+        <item name="android:isLightTheme">true</item>
+    </style>
+    <style name="DarkWebView">
+        <item name="android:isLightTheme">false</item>
+    </style>
 </resources>

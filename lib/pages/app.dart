@@ -18,6 +18,7 @@ import 'package:obtainium/providers/notifications_provider.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
+import 'package:obtainium/providers/web_view_theme_bridge.dart';
 import 'package:obtainium/utils/update_health.dart';
 import 'package:obtainium/utils/locale_utils.dart';
 import 'package:obtainium/main.dart';
@@ -74,6 +75,7 @@ class _AppPageState extends State<AppPage> {
   bool _webViewReady = false;
   bool get webViewReady => _webViewReady;
   String? _webViewError;
+  final WebViewThemeTracker _webViewTheme = WebViewThemeTracker();
   bool _pendingAppIdChange = false;
   AppInMemory? prevApp;
   bool updating = false;
@@ -165,6 +167,17 @@ class _AppPageState extends State<AppPage> {
       _sourceProvider = context.read<SourceProvider>();
       _initialized = true;
     }
+    _syncWebViewTheme();
+  }
+
+  void _syncWebViewTheme() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    if (_webViewTheme.dark == dark) return;
+    if (_webViewTheme.update(dark)) {
+      webViewController = null;
+      webViewLoaded = false;
+    }
+    unawaited(WebViewThemeBridge.instance.setDark(dark));
   }
 
   @override
@@ -295,6 +308,7 @@ class _AppPageState extends State<AppPage> {
       context,
       appId: appId,
       resetVersion: resetVersion,
+      allowDisabled: true,
       onBusyChanged: (busy) {
         updating = busy;
         if (mounted) setState(() {});
@@ -866,6 +880,7 @@ class _AppPageState extends State<AppPage> {
         context,
         appId: appId,
         resetVersion: false,
+        allowDisabled: true,
         onBusyChanged: (busy) {
           updating = busy;
           if (mounted) setState(() {});
@@ -1357,10 +1372,6 @@ class _AppPageState extends State<AppPage> {
                   child: RefreshIndicator(
                     onRefresh: () async {
                       if (app != null) {
-                        if (app.app.disabled) {
-                          showMessage(tr('appDisabledNoUpdateCheck'), context);
-                          return;
-                        }
                         await getUpdate(context);
                       }
                     },
