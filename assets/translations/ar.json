@@ -393,6 +393,7 @@
     "placeholder": "عنصر نائب",
     "pleaseAllowInstallPerm": "يُرجى السماح لـ Obtainium بتثبيت التطبيقات",
     "pleaseWait": "يُرجى الانتظار",
+    "preferSplitApks": "Prefer split APKs for this device over the universal APK (smaller download)",
     "updateHealth": "سلامة التحديثات",
     "updateHealthArchivedCheck": "ميِّز المصادر المؤرشفة (GitHub/GitLab)",
     "updateHealthDetectedApps": "التطبيقات المكتشفة",

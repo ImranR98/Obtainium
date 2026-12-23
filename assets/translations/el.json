@@ -393,6 +393,7 @@
     "placeholder": "Placeholder",
     "pleaseAllowInstallPerm": "Επιτρέψτε στο Obtainium να εγκαθιστά εφαρμογές",
     "pleaseWait": "Παρακαλώ περιμένετε",
+    "preferSplitApks": "Prefer split APKs for this device over the universal APK (smaller download)",
     "updateHealth": "Υγεία ενημερώσεων",
     "updateHealthArchivedCheck": "Επισήμανση αρχειοθετημένων πηγών (GitHub/GitLab)",
     "updateHealthDetectedApps": "Εντοπισμένες εφαρμογές",

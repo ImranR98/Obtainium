@@ -393,6 +393,7 @@
     "placeholder": "സ്ഥലസൂചകം",
     "pleaseAllowInstallPerm": "ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യാൻ ഒബ്‌റ്റേനിയത്തിന് അനുമതി നൽകുക",
     "pleaseWait": "ദയവായി കാത്തിരിക്കുക",
+    "preferSplitApks": "Prefer split APKs for this device over the universal APK (smaller download)",
     "updateHealth": "Update health",
     "updateHealthArchivedCheck": "Flag archived sources (GitHub/GitLab)",
     "updateHealthDetectedApps": "Detected apps",

@@ -393,6 +393,7 @@
     "placeholder": "Espai reservat",
     "pleaseAllowInstallPerm": "Permet que Obtainium instal·li aplicacions",
     "pleaseWait": "Espera...",
+    "preferSplitApks": "Prefer split APKs for this device over the universal APK (smaller download)",
     "updateHealth": "Update health",
     "updateHealthArchivedCheck": "Flag archived sources (GitHub/GitLab)",
     "updateHealthDetectedApps": "Detected apps",

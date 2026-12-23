@@ -393,6 +393,7 @@
     "placeholder": "Tempat penampung",
     "pleaseAllowInstallPerm": "Harap izinkan Obtainium untuk memasang aplikasi",
     "pleaseWait": "Harap tunggu",
+    "preferSplitApks": "Prefer split APKs for this device over the universal APK (smaller download)",
     "updateHealth": "Update health",
     "updateHealthArchivedCheck": "Flag archived sources (GitHub/GitLab)",
     "updateHealthDetectedApps": "Detected apps",

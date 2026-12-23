@@ -393,6 +393,7 @@
     "placeholder": "プレースホルダー",
     "pleaseAllowInstallPerm": "Obtainiumによるアプリのインストールを許可してください",
     "pleaseWait": "しばらくお待ちください",
+    "preferSplitApks": "Prefer split APKs for this device over the universal APK (smaller download)",
     "updateHealth": "アップデートの健全性",
     "updateHealthArchivedCheck": "アーカイブ済みのソースを警告する（GitHub/GitLab）",
     "updateHealthDetectedApps": "検出されたアプリ",

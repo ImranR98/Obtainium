@@ -393,6 +393,7 @@
     "placeholder": "Helyőrző",
     "pleaseAllowInstallPerm": "Engedélyezze az Obtainiumnak az alkalmazások telepítését",
     "pleaseWait": "Kis türelmet",
+    "preferSplitApks": "Prefer split APKs for this device over the universal APK (smaller download)",
     "updateHealth": "Esetlegesen hibás alkalmazások",
     "updateHealthArchivedCheck": "Archivált források megjelölése (GitHub/GitLab)",
     "updateHealthDetectedApps": "Észlelt alkalmazások",

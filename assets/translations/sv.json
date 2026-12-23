@@ -393,6 +393,7 @@
     "placeholder": "Platshållare",
     "pleaseAllowInstallPerm": "Tillåt Obtanium att installera Appar",
     "pleaseWait": "Vänta",
+    "preferSplitApks": "Prefer split APKs for this device over the universal APK (smaller download)",
     "updateHealth": "Uppdateringsstatus",
     "updateHealthArchivedCheck": "Markera arkiverade källor (GitHub/GitLab)",
     "updateHealthDetectedApps": "Identifierade appar",

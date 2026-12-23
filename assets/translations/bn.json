@@ -393,6 +393,7 @@
     "placeholder": "প্লেসহোল্ডার",
     "pleaseAllowInstallPerm": "অনুগ্রহ করে Obtainium-কে অ্যাপ ইনস্টল করার অনুমতি দিন",
     "pleaseWait": "অনুগ্রহ করে অপেক্ষা করুন",
+    "preferSplitApks": "Prefer split APKs for this device over the universal APK (smaller download)",
     "updateHealth": "আপডেট হেলথ",
     "updateHealthArchivedCheck": "আর্কাইভ করা সোর্স চিহ্নিত করুন (GitHub/GitLab)",
     "updateHealthDetectedApps": "শনাক্তকৃত অ্যাপসমূহ",

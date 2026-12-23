@@ -411,6 +411,7 @@
     "placeholder": "Tekst zastępczy",
     "pleaseAllowInstallPerm": "Zezwól Obtainium na zainstalowanie aplikacji",
     "pleaseWait": "Proszę czekać",
+    "preferSplitApks": "Prefer split APKs for this device over the universal APK (smaller download)",
     "updateHealth": "Update health",
     "updateHealthArchivedCheck": "Flag archived sources (GitHub/GitLab)",
     "updateHealthDetectedApps": "Detected apps",
