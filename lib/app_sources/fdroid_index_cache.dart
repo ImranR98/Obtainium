@@ -9,6 +9,8 @@ typedef FdroidIndexRequest =
     Future<Response> Function(String url, Map<String, String> headers);
 
 class FdroidIndexCache {
+  static int _tempCounter = 0;
+
   final Future<Directory> Function() cacheDirProvider;
 
   FdroidIndexCache(this.cacheDirProvider);
@@ -34,13 +36,16 @@ class FdroidIndexCache {
     if (res.statusCode == 304) {
       if (bodyFile.existsSync()) {
         try {
-          final body = utf8.decode(await bodyFile.readAsBytes());
+          final bodyBytes = await bodyFile.readAsBytes();
           _writeMeta(metaFile, res.headers);
-          return Response(
-            body,
+          return Response.bytes(
+            bodyBytes,
             200,
             request: res.request ?? Request('GET', Uri.parse(url)),
-            headers: res.headers,
+            headers: {
+              ...res.headers,
+              'content-type': 'text/plain; charset=utf-8',
+            },
           );
         } catch (e) {
           AppLogger.warn('Failed to read cached F-Droid index: $e');
@@ -59,7 +64,7 @@ class FdroidIndexCache {
           if (bodyFile.existsSync()) bodyFile.deleteSync();
           if (metaFile.existsSync()) metaFile.deleteSync();
         } else {
-          await bodyFile.writeAsBytes(res.bodyBytes);
+          await _writeBody(bodyFile, res.bodyBytes);
           _writeMeta(metaFile, res.headers);
         }
       } catch (e) {
@@ -67,6 +72,19 @@ class FdroidIndexCache {
       }
     }
     return res;
+  }
+
+  Future<void> _writeBody(File file, List<int> bytes) async {
+    final tempFile = File(
+      '${file.path}.${DateTime.now().microsecondsSinceEpoch}-${_tempCounter++}.tmp',
+    );
+    try {
+      await tempFile.writeAsBytes(bytes);
+      await tempFile.rename(file.path);
+    } catch (_) {
+      if (tempFile.existsSync()) tempFile.deleteSync();
+      rethrow;
+    }
   }
 
   _IndexMeta _readMeta(File file) {
