@@ -63,7 +63,7 @@
     "appURLList": "Alkalmazás-webcímlista",
     "appWithIdOrNameNotFound": "Nem található alkalmazás ezzel az azonosítóval vagy névvel",
     "appearance": "Megjelenés",
-    "appFont": "App font",
+    "appFont": "Alkalmazás betűtípusa",
     "apps": {
         "one": "{} alkalmazás",
         "other": "{} alkalmazás"
@@ -247,8 +247,8 @@
     "followSystem": "Rendszerbeállítás használata",
     "followSystemThemeExplanation": "A következő rendszertéma csak harmadik féltől származó alkalmazások használatával lehetséges",
     "followingURLsHadErrors": "A következő webcímek hibákat tartalmaztak:",
-    "fontDetectedSystem": "Detected system font",
-    "fontFlutterDefault": "Flutter default",
+    "fontDetectedSystem": "Rendszer betűtípusának használata",
+    "fontFlutterDefault": "Flutter (alapértelmezett)",
     "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "ForgeJo személyes hozzáférési token",
     "functionNotImplemented": "Ebben az ágban nincs implementálva ez a funkció",
