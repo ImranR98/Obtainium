@@ -248,13 +248,33 @@ class AppsPageState extends State<AppsPage> {
     return (grouped, listedGroups);
   }
 
+  /// The apps to check on a refresh: those that match the active filter, or
+  /// null (all apps) without one. Hiding up-to-date apps is ignored here, since
+  /// a check that skips them would never find a new update.
+  Set<String>? _appIdsToRefresh() {
+    final refreshFilter = AppsFilter()
+      ..setFormValuesFromMap({
+        ...filter.toFormValuesMap(),
+        'upToDateApps': true,
+      })
+      ..categoryFilter = filter.categoryFilter;
+    if (refreshFilter.isIdenticalTo(neutralFilter, settingsProvider)) {
+      return null;
+    }
+    return AppListBuilder.filter(
+      appsProvider.getAppValues().toList(),
+      refreshFilter,
+      settingsProvider,
+    ).map((app) => app.app.id).toSet();
+  }
+
   Future<List<App>> refresh() {
     settingsProvider.lightImpact();
     setState(() {});
     final ctx = context;
     final np = context.read<NotificationsProvider>();
     return appsProvider
-        .checkUpdates(forceAll: true)
+        .checkUpdates(forceAll: true, onlyIds: _appIdsToRefresh())
         .then((updates) {
           unawaited(
             clearStaleUpdateNotification(
