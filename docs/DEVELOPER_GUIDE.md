@@ -950,6 +950,7 @@ afterwards.
 ./tool/e2e.sh              # auto-detect the attached device; run all applicable suites
 ./tool/e2e.sh --no-install # skip the install/update suite
 ./tool/e2e.sh --tv         # force the TV suites (auto-detected normally)
+./tool/e2e.sh --phone --adb-reverse --no-enable-impeller  # remote/headless emulator
 ./tool/e2e.sh --help
 ```
 
@@ -957,6 +958,13 @@ afterwards.
   Android SDK (`ANDROID_HOME`, defaulting to `~/Android/Sdk`) with build-tools
   and a platform JAR. Set `E2E_DEVICE=<serial>` when more than one device is
   attached.
+- `--base-url URL` overrides the default `http://10.0.2.2:$E2E_PORT` server
+  address. `--adb-reverse` runs `adb reverse` for the server port and defaults
+  the URL to `http://localhost:$E2E_PORT`, which works for remote or
+  containerized emulators where `10.0.2.2` does not reach the host.
+- `--density DPI` temporarily overrides the device display density and restores
+  it afterwards. `--no-enable-impeller` passes the Flutter flag for headless or
+  software-rendered emulators.
 - Phone/tablet suites: `smoke_test`, `add_remove_app_test`,
   `apk_version_test`, `screens_navigation_test`, `install_update_test`.
   TV-only suites: `tv_navigation_test`, `tv_controls_test`, `tv_layout_test`.

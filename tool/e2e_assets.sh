@@ -19,7 +19,7 @@ if [ ! -d "$SDK/platforms" ]; then
   echo "Android SDK platforms not found under $SDK" >&2
   exit 1
 fi
-PLATFORM_JAR="$SDK/platforms/$(ls "$SDK/platforms" | grep -E '^android-[0-9]+$' | sort -V | tail -1)/android.jar"
+PLATFORM_JAR="$SDK/platforms/$(ls "$SDK/platforms" | grep -E '^android-[0-9]+(\.[0-9]+)?$' | sort -V | tail -1)/android.jar"
 
 AAPT2="$BUILD_TOOLS/aapt2"
 ALIGN="$BUILD_TOOLS/zipalign"

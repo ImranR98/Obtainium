@@ -55,7 +55,7 @@ flutter pub get
 flutter analyze                            # must be clean
 dart format --set-exit-if-changed .
 flutter test                               # unit/widget tests under test/
-./tool/e2e.sh [--phone|--tv] [--no-install] # emulator suites; discovers them itself
+./tool/e2e.sh [--phone|--tv] [--no-install] [--base-url URL] [--adb-reverse] [--density DPI] [--no-enable-impeller] # emulator suites; discovers them itself
 ```
 
 - Behavior changes must be verified on a live emulator/device (`tool/e2e.sh`, `flutter run`,
