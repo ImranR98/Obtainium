@@ -393,6 +393,7 @@
     "placeholder": "Plaatshouder",
     "pleaseAllowInstallPerm": "Toestaan dat Obtainium apps installeert",
     "pleaseWait": "Even geduld",
+    "preferSplitApks": "Prefer split APKs for this device over the universal APK (smaller download)",
     "updateHealth": "Updatestatus",
     "updateHealthArchivedCheck": "Gearchiveerde bronnen markeren (GitHub/GitLab)",
     "updateHealthDetectedApps": "Gedetecteerde apps",

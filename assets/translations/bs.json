@@ -393,6 +393,7 @@
     "placeholder": "Rezervirano mjesto",
     "pleaseAllowInstallPerm": "Dozvolite Obtainiumu da instalira aplikacije",
     "pleaseWait": "Molimo sačekajte",
+    "preferSplitApks": "Prefer split APKs for this device over the universal APK (smaller download)",
     "updateHealth": "Ažuriranje zdravlja aplikacija",
     "updateHealthArchivedCheck": "Označavanje arhiviranih izvora (GitHub / GitLab)",
     "updateHealthDetectedApps": "Otkrivene aplikacije",

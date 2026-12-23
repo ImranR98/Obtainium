@@ -400,6 +400,7 @@
     "placeholder": "Zástupce",
     "pleaseAllowInstallPerm": "Povolte prosím aplikaci Obtainium instalovat aplikace",
     "pleaseWait": "Počkejte prosím",
+    "preferSplitApks": "Prefer split APKs for this device over the universal APK (smaller download)",
     "updateHealth": "Update health",
     "updateHealthArchivedCheck": "Flag archived sources (GitHub/GitLab)",
     "updateHealthDetectedApps": "Detected apps",

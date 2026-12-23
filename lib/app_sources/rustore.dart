@@ -8,6 +8,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_charset_detector/flutter_charset_detector.dart';
 import 'package:http/http.dart';
+import 'package:obtainium/components/generated_form_model.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/providers/settings_provider.dart';
@@ -40,6 +41,18 @@ class RuStore extends AppSource {
     inferAppIdFromUrlPath = true;
     canSearch = true;
   }
+
+  @override
+  List<List<GeneratedFormItem>>
+  get additionalSourceAppSpecificSettingFormItems => [
+    [
+      GeneratedFormSwitch(
+        'preferSplitApks',
+        label: tr('preferSplitApks'),
+        value: false,
+      ),
+    ],
+  ];
 
   static const String _appInfoUrl =
       'https://backapi.rustore.ru/applicationData/overallInfo';
@@ -217,15 +230,20 @@ class RuStore extends AppSource {
       }
 
       final downloadBody = {'appId': appDetails['appId'], 'firstInstall': true};
-      var urls = await _fetchDownloadUrls(downloadBody, additionalSettings);
+      Future<List<String>> fetchUniversalApk() =>
+          _fetchDownloadUrls(downloadBody, additionalSettings);
+      // Include the device profile so RuStore returns split APKs (all three
+      // fields required).
+      Future<List<String>> fetchSplitApks() async => _fetchDownloadUrls({
+        ...downloadBody,
+        'withoutSplits': false,
+        ...await _deviceDownloadProfile(),
+      }, additionalSettings);
+      // Some apps have only one of the two.
+      final preferSplits = additionalSettings['preferSplitApks'] == true;
+      var urls = await (preferSplits ? fetchSplitApks() : fetchUniversalApk());
       if (urls.isEmpty) {
-        // Include the device profile so RuStore returns split APKs for
-        // apps that have no universal APK (all three fields required).
-        urls = await _fetchDownloadUrls({
-          ...downloadBody,
-          'withoutSplits': false,
-          ...await _deviceDownloadProfile(),
-        }, additionalSettings);
+        urls = await (preferSplits ? fetchUniversalApk() : fetchSplitApks());
       }
       if (urls.isEmpty) {
         throw NoAPKError();

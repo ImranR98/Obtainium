@@ -402,6 +402,7 @@
     "placeholder": "Заполнитель",
     "pleaseAllowInstallPerm": "Разрешите Obtainium устанавливать приложения",
     "pleaseWait": "Пожалуйста, подождите",
+    "preferSplitApks": "Prefer split APKs for this device over the universal APK (smaller download)",
     "updateHealth": "Работоспособность обновлений",
     "updateHealthArchivedCheck": "Помечать архивированные источники (GitHub/GitLab)",
     "updateHealthDetectedApps": "Обнаруженные приложения",

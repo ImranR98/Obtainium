@@ -393,6 +393,7 @@
     "placeholder": "Espaço reservado",
     "pleaseAllowInstallPerm": "Por favor, permita que o Obtainium instale aplicações",
     "pleaseWait": "Por favor, espere",
+    "preferSplitApks": "Prefer split APKs for this device over the universal APK (smaller download)",
     "updateHealth": "Estado das atualizações",
     "updateHealthArchivedCheck": "Sinalizar fontes arquivadas (GitHub/GitLab)",
     "updateHealthDetectedApps": "Aplicações detetadas",

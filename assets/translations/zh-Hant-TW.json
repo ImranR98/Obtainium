@@ -393,6 +393,7 @@
     "placeholder": "預留位置",
     "pleaseAllowInstallPerm": "請允許 Obtainium 安裝應用程式",
     "pleaseWait": "請稍候",
+    "preferSplitApks": "Prefer split APKs for this device over the universal APK (smaller download)",
     "updateHealth": "更新健康度",
     "updateHealthArchivedCheck": "標記已封存的來源（GitHub/GitLab）",
     "updateHealthDetectedApps": "偵測到的應用程式",

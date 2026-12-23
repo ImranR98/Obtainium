@@ -393,6 +393,7 @@
     "placeholder": "Заповнювач",
     "pleaseAllowInstallPerm": "Будь ласка, дозвольте Obtainium встановлювати застосунки",
     "pleaseWait": "Будь ласка, зачекайте",
+    "preferSplitApks": "Prefer split APKs for this device over the universal APK (smaller download)",
     "updateHealth": "Оновити стан здоров'я",
     "updateHealthArchivedCheck": "Flag archived sources (GitHub/GitLab)",
     "updateHealthDetectedApps": "Detected apps",
