@@ -155,12 +155,12 @@ class _CertificatePinningPageState extends State<CertificatePinningPage> {
           child: ToggleTile(
             label: tr('enableCertificatePinning'),
             value: pinning,
-            onChanged: hapticSwitchOnChanged(
-              context,
-              (value) => settingsProvider.enableCertificatePinning = value,
-            ),
-          ),
-        ),
+            onChanged: (value) {
+              context.read<SettingsProvider>().lightImpact();
+              settingsProvider.enableCertificatePinning = value;
+    },
+  ),
+),
         ConnectedCard(
           isFirst: false,
           isLast: true,
