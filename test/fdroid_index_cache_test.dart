@@ -61,6 +61,28 @@ void main() {
     expect(calls, 2);
   });
 
+  test('reuses a cached body with non-Latin-1 text on a bare 304', () async {
+    const body = '{"name":"Žluťoučký kůň 应用"}';
+    var calls = 0;
+    final cache = FdroidIndexCache(() async => dir);
+
+    Future<Response> request(String url, Map<String, String> headers) async {
+      calls++;
+      if (headers.isNotEmpty) return response('', 304);
+      return response(
+        body,
+        200,
+        headers: {'content-type': 'application/json', 'etag': '"v1"'},
+      );
+    }
+
+    await cache.fetch('https://example.com/index-v2.json', request);
+    final res = await cache.fetch('https://example.com/index-v2.json', request);
+    expect(res.statusCode, 200);
+    expect(res.body, body);
+    expect(calls, 2);
+  });
+
   test('does not keep a cache entry without validators', () async {
     var calls = 0;
     final cache = FdroidIndexCache(() async => dir);

@@ -102,6 +102,7 @@ PHONE_SUITES=(
   disabled_app_test.dart
   add_without_check_test.dart
   import_installed_version_test.dart
+  app_logs_test.dart
 )
 TV_SUITES=(
   tv_navigation_test.dart

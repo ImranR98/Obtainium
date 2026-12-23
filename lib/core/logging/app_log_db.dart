@@ -11,12 +11,17 @@ const String _dbPath = 'logs.db';
 enum AppLogLevel { debug, info, warning, error }
 
 class LogEntry {
+  static const int maxMessageLength = 16 * 1024;
+
   LogEntry({
-    required this.message,
+    required String message,
     required this.level,
     DateTime? timestamp,
     this.id,
-  }) : timestamp = timestamp ?? DateTime.now();
+  }) : message = message.length > maxMessageLength
+           ? message.substring(0, maxMessageLength)
+           : message,
+       timestamp = timestamp ?? DateTime.now();
 
   int? id;
   final AppLogLevel level;
@@ -97,6 +102,13 @@ create table if not exists $_logTable (
     final where = _whereDates(before: before, after: after);
     final rows = await (await _open()).query(
       _logTable,
+      columns: [
+        _idColumn,
+        _levelColumn,
+        'substr($_messageColumn, 1, ${LogEntry.maxMessageLength}) '
+            'as $_messageColumn',
+        _timestampColumn,
+      ],
       where: where.key,
       whereArgs: where.value,
     );
