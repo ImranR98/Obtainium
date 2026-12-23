@@ -141,6 +141,7 @@
     "certificateValidUntil": "Действителен по",
     "changeX": "Изменить {}",
     "changes": "Изменения",
+    "checkMoreReleasePages": "Check older release pages if none on the first page match",
     "checkOnStart": "Проверять наличие обновлений при запуске",
     "checkSystemDisabledApps": "Проверять наличие обновлений отключённых приложений",
     "checkSystemDisabledAppsHelp": "Включать приложения, отключённые в настройках системы Android, при полной и фоновой проверках обновлений. Данный параметр не влияет на обновление отдельного приложения с его страницы.",

@@ -40,6 +40,33 @@ bool isReleaseExcluded(
     (!includePrereleases && release['prerelease'] == true) ||
     (!includeDrafts && release['draft'] == true);
 
+Future<List<dynamic>> fetchGitHubReleasePages(
+  Uri baseUri,
+  Future<Response> Function(Uri uri) request, {
+  int maxPages = 10,
+}) async {
+  final pageSize =
+      int.tryParse(baseUri.queryParameters['per_page'] ?? '') ?? 30;
+  final results = <dynamic>[];
+  for (var page = 1; page <= maxPages; page++) {
+    final res = await request(
+      baseUri.replace(
+        queryParameters: {...baseUri.queryParameters, 'page': '$page'},
+      ),
+    );
+    if (res.statusCode != 200) {
+      throw getObtainiumHttpError(res);
+    }
+    final decoded = jsonDecode(res.body);
+    if (decoded is! List) {
+      throw NoReleasesError();
+    }
+    results.addAll(decoded);
+    if (decoded.length < pageSize) break;
+  }
+  return results;
+}
+
 class GitHub extends AppSource {
   static const int _fallbackCacheSeconds = 3600;
 
@@ -156,6 +183,13 @@ class GitHub extends AppSource {
       ),
     ],
     [GeneratedFormSwitch('verifyLatestTag', label: tr('verifyLatestTag'))],
+    [
+      GeneratedFormSwitch(
+        'checkMoreReleasePages',
+        label: tr('checkMoreReleasePages'),
+        value: false,
+      ),
+    ],
     [
       GeneratedFormDropdown(
         'sortMethodChoice',
@@ -963,17 +997,38 @@ class GitHub extends AppSource {
     String standardUrl,
     Map<String, dynamic> additionalSettings,
   ) async {
+    Future<APKDetails> fetch({
+      Future<List<dynamic>> Function(String requestUrl)? releaseListLoader,
+    }) => fetchReleaseDetailsWithTagFallback(
+      standardUrl,
+      additionalSettings,
+      (bool useTagUrl) async {
+        return '${await convertStandardUrlToAPIUrl(standardUrl, additionalSettings)}/${useTagUrl ? 'tags' : 'releases'}?per_page=100';
+      },
+      (Response res) {
+        githubErrorCheck(res);
+      },
+      releaseListLoader: releaseListLoader,
+    );
     try {
-      return await fetchReleaseDetailsWithTagFallback(
-        standardUrl,
-        additionalSettings,
-        (bool useTagUrl) async {
-          return '${await convertStandardUrlToAPIUrl(standardUrl, additionalSettings)}/${useTagUrl ? 'tags' : 'releases'}?per_page=100';
-        },
-        (Response res) {
-          githubErrorCheck(res);
-        },
-      );
+      try {
+        return await fetch();
+      } on NoReleasesError {
+        if (additionalSettings['checkMoreReleasePages'] != true) rethrow;
+        return await fetch(
+          releaseListLoader: (requestUrl) =>
+              fetchGitHubReleasePages(Uri.parse(requestUrl), (uri) async {
+                final res = await _sourceRequestWithAuthFallback(
+                  uri.toString(),
+                  additionalSettings,
+                );
+                if (res.statusCode != 200) {
+                  githubErrorCheck(res);
+                }
+                return res;
+              }),
+        );
+      }
     } catch (e) {
       rethrowOrWrapError(e);
     }

@@ -137,6 +137,7 @@
     "certificateValidUntil": "Valide jusqu'au",
     "changeX": "Modifier {}",
     "changes": "Modifications",
+    "checkMoreReleasePages": "Check older release pages if none on the first page match",
     "checkOnStart": "Rechercher les mises à jour au démarrage",
     "checkSystemDisabledApps": "Rechercher les mises à jour des applications désactivées par le système",
     "checkSystemDisabledAppsHelp": "Inclure les applications désactivées dans les paramètres système Android lors des vérifications complètes et en arrière-plan. L'actualisation individuelle d'une seule application depuis sa page de détails n'est pas affectée.",
