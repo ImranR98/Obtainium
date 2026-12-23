@@ -127,16 +127,19 @@ extension AppsProviderUpdates on AppsProvider {
   /// When [forceAll] is false, only includes apps whose per-app lastUpdateCheck
   /// is older than the configured update interval (or null — never checked).
   /// When [forceAll] is true, includes all apps regardless of interval.
+  /// When [onlyIds] is given, leaves out all other apps.
   List<String> getAppsSortedByUpdateCheckTime({
     bool onlyCheckInstalledOrTrackOnlyApps = false,
     bool checkSystemDisabledApps = true,
     bool forceAll = false,
+    Set<String>? onlyIds,
   }) {
     final minAge = DateTime.now().subtract(
       Duration(minutes: settingsProvider.updateInterval),
     );
     final excludedCategories = settingsProvider.categoriesExcludedFromChecks;
     final List<String> appIds = apps.values
+        .where((app) => onlyIds == null || onlyIds.contains(app.app.id))
         .where((app) => !app.app.disabled)
         .where((app) => checkSystemDisabledApps || !app.isSystemDisabled)
         .where((app) => !app.app.categories.any(excludedCategories.contains))
@@ -189,9 +192,13 @@ extension AppsProviderUpdates on AppsProvider {
     }
   }
 
+  /// Checks apps for updates. [specificIds] are checked as given, while
+  /// [onlyIds] narrows down the apps that would be checked anyway, so apps that
+  /// the settings leave out of update checks stay left out.
   Future<List<App>> checkUpdates({
     bool throwErrorsForRetry = false,
     List<String>? specificIds,
+    Set<String>? onlyIds,
     bool forceAll = false,
     SettingsProvider? sp,
   }) async {
@@ -230,6 +237,7 @@ extension AppsProviderUpdates on AppsProvider {
               settingsProvider.onlyCheckInstalledOrTrackOnlyApps,
           checkSystemDisabledApps: settingsProvider.checkSystemDisabledApps,
           forceAll: forceAll,
+          onlyIds: onlyIds,
         );
       }
       total = appIds.length;
