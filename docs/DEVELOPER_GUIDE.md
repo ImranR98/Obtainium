@@ -762,6 +762,18 @@ rename, and ignored apps. The two opt-outs live on `App`:
 `updateHealthEnabled` (permanent) and `updateHealthDismissedVersion` (ignored
 while it equals `latestVersion`).
 
+### Names and icons of apps that are not installed
+
+Names and icons normally come from the installed package: `saveApps` replaces
+`App.name` with the installed label and caches the icon in `iconsCacheDir`,
+deleting the cached icon when the app is not installed. With the opt-in setting
+`keepApkNameAndIcon` (off by default), `downloadApp` also reads the label and icon
+of every APK it downloads through the `dev.imranr.obtainium/apk_info` channel
+(`ApkInfoBridge`, native `readApkLabelAndIcon` in `MainActivity`) and, for an app
+that is not installed, stores them with `rememberApkLabelAndIcon`; `saveApps` then
+keeps the cached icon. A failed read is logged and never stops the download. The
+channel exists only in the activity's engine, so background runs log and skip it.
+
 ### Installation (`apps_provider_install.dart`)
 
 `AppsProviderInstall` extension handles the full pipeline:
