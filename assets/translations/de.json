@@ -44,6 +44,7 @@
     "appBehavior": "App-Verhalten",
     "appDisabledNoUpdateCheck": "Die App ist deaktiviert, daher werden Aktualisierungsprüfungen übersprungen",
     "apkAbi": "ABI: {}",
+    "apkNeedsNewerAndroid": "This app needs a newer version of Android (API level {} or later, this device has {})",
     "appHasMoreThanOnePackage": "{} verfügt über mehr als ein Paket:",
     "appId": "App-ID",
     "appIdMismatch": "Die heruntergeladene Paket-ID stimmt nicht mit der vorhandenen App-ID überein",

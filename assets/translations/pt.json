@@ -44,6 +44,7 @@
     "appBehavior": "App behavior",
     "appDisabledNoUpdateCheck": "A aplicação está desativada, por isso as verificações de atualizações são ignoradas",
     "apkAbi": "ABI: {}",
+    "apkNeedsNewerAndroid": "This app needs a newer version of Android (API level {} or later, this device has {})",
     "appHasMoreThanOnePackage": "{} tem mais de um pacote:",
     "appId": "ID da aplicação",
     "appIdMismatch": "O ID do pacote descarregado não é igual ao ID da aplicação instalada",

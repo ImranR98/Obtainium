@@ -39,6 +39,47 @@ class AndroidManifestInfo {
 }
 
 AndroidManifestInfo parseAndroidManifest(Uint8List bytes) {
+  for (final element in _startElements(bytes)) {
+    return _parseManifestStartElement(element);
+  }
+  throw const BinaryXmlFormatException('manifest start element not found');
+}
+
+int? parseMinSdkVersion(Uint8List bytes) {
+  for (final element in _startElements(bytes)) {
+    if (_elementName(element) != 'uses-sdk') continue;
+    for (final attribute in _attributes(element)) {
+      if (attribute.isAndroid && attribute.name == 'minSdkVersion') {
+        return _attributeInt(
+          element.strings,
+          attribute.rawValueIndex,
+          attribute.dataType,
+          attribute.valueData,
+        );
+      }
+    }
+  }
+  return null;
+}
+
+typedef _StartElement = ({
+  ByteData data,
+  List<String> strings,
+  int offset,
+  int headerSize,
+  int size,
+});
+
+typedef _Attribute = ({
+  String name,
+  String? namespace,
+  bool isAndroid,
+  int rawValueIndex,
+  int dataType,
+  int valueData,
+});
+
+Iterable<_StartElement> _startElements(Uint8List bytes) sync* {
   if (bytes.length < 8) {
     throw const BinaryXmlFormatException('manifest is too short');
   }
@@ -70,17 +111,16 @@ AndroidManifestInfo parseAndroidManifest(Uint8List bytes) {
           'start element before string pool',
         );
       }
-      return _parseManifestStartElement(
-        data,
-        strings,
-        offset,
-        headerSize,
-        size,
+      yield (
+        data: data,
+        strings: strings,
+        offset: offset,
+        headerSize: headerSize,
+        size: size,
       );
     }
     offset += size;
   }
-  throw const BinaryXmlFormatException('manifest start element not found');
 }
 
 List<String> _parseStringPool(
@@ -178,23 +218,18 @@ List<String> _parseStringPool(
   return (length: value, position: position);
 }
 
-AndroidManifestInfo _parseManifestStartElement(
-  ByteData data,
-  List<String> strings,
-  int chunkOffset,
-  int headerSize,
-  int chunkSize,
-) {
-  final extensionOffset = chunkOffset + headerSize;
-  if (extensionOffset + 20 > chunkOffset + chunkSize) {
+String? _elementName(_StartElement element) {
+  final extensionOffset = element.offset + element.headerSize;
+  if (extensionOffset + 20 > element.offset + element.size) {
     throw const BinaryXmlFormatException('start element is truncated');
   }
-  final nameIndex = data.getUint32(extensionOffset + 4, Endian.little);
-  if (nameIndex == _noIndex ||
-      nameIndex >= strings.length ||
-      strings[nameIndex] != 'manifest') {
-    throw const BinaryXmlFormatException('root element is not manifest');
-  }
+  final nameIndex = element.data.getUint32(extensionOffset + 4, Endian.little);
+  return nameIndex < element.strings.length ? element.strings[nameIndex] : null;
+}
+
+Iterable<_Attribute> _attributes(_StartElement element) sync* {
+  final (:data, :strings, :offset, :headerSize, :size) = element;
+  final extensionOffset = offset + headerSize;
   final attributeStart = data.getUint16(extensionOffset + 8, Endian.little);
   final attributeSize = data.getUint16(extensionOffset + 10, Endian.little);
   final attributeCount = data.getUint16(extensionOffset + 12, Endian.little);
@@ -202,12 +237,7 @@ AndroidManifestInfo _parseManifestStartElement(
     throw const BinaryXmlFormatException('invalid attributes');
   }
   final attributeBase = extensionOffset + attributeStart;
-  final elementEnd = chunkOffset + chunkSize;
-  String? packageName;
-  int? versionCode;
-  int? versionCodeMajor;
-  String? versionName;
-  var versionNameIsReference = false;
+  final elementEnd = offset + size;
 
   for (var i = 0; i < attributeCount; i++) {
     final attributeOffset = attributeBase + i * attributeSize;
@@ -215,39 +245,59 @@ AndroidManifestInfo _parseManifestStartElement(
       throw const BinaryXmlFormatException('attribute is truncated');
     }
     final namespaceIndex = data.getUint32(attributeOffset, Endian.little);
-    final attributeNameIndex = data.getUint32(
-      attributeOffset + 4,
-      Endian.little,
+    final nameIndex = data.getUint32(attributeOffset + 4, Endian.little);
+    if (nameIndex >= strings.length) continue;
+    final namespace = namespaceIndex < strings.length
+        ? strings[namespaceIndex]
+        : null;
+    yield (
+      name: strings[nameIndex],
+      namespace: namespace,
+      isAndroid: namespace == _androidNamespace,
+      rawValueIndex: data.getUint32(attributeOffset + 8, Endian.little),
+      dataType: data.getUint8(attributeOffset + 15),
+      valueData: data.getUint32(attributeOffset + 16, Endian.little),
     );
-    final rawValueIndex = data.getUint32(attributeOffset + 8, Endian.little);
-    final dataType = data.getUint8(attributeOffset + 15);
-    final valueData = data.getUint32(attributeOffset + 16, Endian.little);
-    if (attributeNameIndex == _noIndex ||
-        attributeNameIndex >= strings.length) {
-      continue;
-    }
-    final attributeName = strings[attributeNameIndex];
-    final namespace = namespaceIndex == _noIndex
-        ? null
-        : (namespaceIndex < strings.length ? strings[namespaceIndex] : null);
-    final isAndroidAttribute = namespace == _androidNamespace;
-    if (namespace == null && attributeName == 'package') {
+  }
+}
+
+AndroidManifestInfo _parseManifestStartElement(_StartElement element) {
+  if (_elementName(element) != 'manifest') {
+    throw const BinaryXmlFormatException('root element is not manifest');
+  }
+  final strings = element.strings;
+  String? packageName;
+  int? versionCode;
+  int? versionCodeMajor;
+  String? versionName;
+  var versionNameIsReference = false;
+
+  for (final attribute in _attributes(element)) {
+    final (
+      :name,
+      :namespace,
+      :isAndroid,
+      :rawValueIndex,
+      :dataType,
+      :valueData,
+    ) = attribute;
+    if (namespace == null && name == 'package') {
       packageName = _attributeString(
         strings,
         rawValueIndex,
         dataType,
         valueData,
       );
-    } else if (isAndroidAttribute && attributeName == 'versionCode') {
+    } else if (isAndroid && name == 'versionCode') {
       versionCode = _attributeInt(strings, rawValueIndex, dataType, valueData);
-    } else if (isAndroidAttribute && attributeName == 'versionCodeMajor') {
+    } else if (isAndroid && name == 'versionCodeMajor') {
       versionCodeMajor = _attributeInt(
         strings,
         rawValueIndex,
         dataType,
         valueData,
       );
-    } else if (isAndroidAttribute && attributeName == 'versionName') {
+    } else if (isAndroid && name == 'versionName') {
       versionNameIsReference =
           dataType == _typeReference || dataType == _typeDynamicReference;
       if (!versionNameIsReference) {

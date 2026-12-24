@@ -25,6 +25,7 @@ import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/providers/notifications_provider.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
+import 'package:obtainium/utils/apk_min_sdk.dart';
 import 'package:obtainium/utils/signing_cert_utils.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
@@ -319,6 +320,7 @@ extension AppsProviderInstall on AppsProvider {
         unawaited(notificationsProvider?.notify(notif));
       }
       PackageInfo? newInfo;
+      AndroidTooOldError? tooOldError;
       final originalAssetName = app.apkUrls[app.preferredApkIndex].key
           .toLowerCase();
       var isAPK = downloadedFile.path.toLowerCase().endsWith('.apk');
@@ -334,6 +336,11 @@ extension AppsProviderInstall on AppsProvider {
           archiveFilePath: downloadedFile.path,
         );
         if (newInfo == null) {
+          tooOldError = await _androidTooOldError([downloadedFile]);
+          if (tooOldError != null) {
+            unawaited(downloadedFile.delete());
+            throw tooOldError..url = app.url;
+          }
           isAPK = false;
         }
       }
@@ -451,13 +458,17 @@ extension AppsProviderInstall on AppsProvider {
             }
           }
         }
+        if (newInfo == null) {
+          tooOldError = await _androidTooOldError(apks);
+        }
       }
       if (newInfo == null) {
         unawaited(downloadedFile.delete());
         if (apkDir != null && apkDir.existsSync()) {
           apkDir.deleteSync(recursive: true);
         }
-        throw ObtainiumError(tr('couldNotGetIdFromApk'))..url = app.url;
+        throw (tooOldError ?? ObtainiumError(tr('couldNotGetIdFromApk')))
+          ..url = app.url;
       }
       final (renamedFile, resolvedApp) = await handleAPKIDChange(
         app,
@@ -600,6 +611,13 @@ extension AppsProviderInstall on AppsProvider {
     }
     return true;
   }
+
+  Future<AndroidTooOldError?> _androidTooOldError(
+    Iterable<FileSystemEntity> apks,
+  ) async => findAndroidTooOldError(
+    apks.map((apk) => apk.path),
+    (await DeviceInfoPlugin().androidInfo).version.sdkInt,
+  );
 
   Future<bool> canDowngradeApps() async =>
       (await getInstalledInfo('com.berdik.letmedowngrade')) != null;

@@ -44,6 +44,7 @@
     "appBehavior": "アプリの動作",
     "appDisabledNoUpdateCheck": "アプリが無効になっているため、アップデートの確認はスキップされます。",
     "apkAbi": "ABI: {}",
+    "apkNeedsNewerAndroid": "This app needs a newer version of Android (API level {} or later, this device has {})",
     "appHasMoreThanOnePackage": "{}には複数のパッケージが存在します:",
     "appId": "アプリID",
     "appIdMismatch": "ダウンロードしたパッケージのIDが既存のアプリIDと一致しません",
