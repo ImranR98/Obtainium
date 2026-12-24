@@ -96,6 +96,24 @@ class ApkFilterService {
       name.toLowerCase().contains('universal') &&
       !_knownAbis.any((abi) => _abiRegex(abi).hasMatch(name));
 
+  /// Universal APKs first, then by the device's ABI preference. Others keep
+  /// their order at the end.
+  List<MapEntry<String, String>> sortApksByArch(
+    List<MapEntry<String, String>> apkUrls,
+    List<String> abis,
+  ) {
+    int rank(String name) {
+      if (_isUniversal(name)) return -1;
+      final index = abis.indexWhere((abi) => _abiRegex(abi).hasMatch(name));
+      return index < 0 ? abis.length : index;
+    }
+
+    return [
+      for (var r = -1; r <= abis.length; r++)
+        ...apkUrls.where((e) => rank(e.key) == r),
+    ];
+  }
+
   Future<List<MapEntry<String, String>>> filterApksByArch(
     List<MapEntry<String, String>> apkUrls,
     List<String> abis,

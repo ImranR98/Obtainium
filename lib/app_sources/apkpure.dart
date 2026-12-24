@@ -134,6 +134,9 @@ class APKPure extends AppSource {
       changeLog = null;
     }
 
+    if (additionalSettings['autoApkFilterByArch'] == true) {
+      apkUrls = ApkFilterService().sortApksByArch(apkUrls, supportedArchs);
+    }
     if (additionalSettings['useFirstApkOfVersion'] == true) {
       apkUrls = [apkUrls.first];
     }
