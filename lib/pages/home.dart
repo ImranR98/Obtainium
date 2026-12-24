@@ -316,6 +316,11 @@ class _HomePageState extends State<HomePage> {
                 ),
                 context,
               );
+              if (result.key.length == 1) {
+                unawaited(
+                  appsPageKey.currentState?.revealApp(result.key.first.id),
+                );
+              }
             }
           }
         } else if (action == 'open') {
