@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,24 @@ import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/theme.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+
+/// Longer logs are shared as a file. Android passes at most about 1 MB to
+/// another app, and shared text takes about 3 bytes per character.
+const int maxSharedLogTextLength = 100000;
+
+/// What to hand to the share sheet for [logs]: the text itself, or a text file
+/// if it is too long for that.
+ShareParams logShareParams(String logs, {required String subject}) {
+  if (logs.length <= maxSharedLogTextLength) {
+    return ShareParams(text: logs, subject: subject);
+  }
+  final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-');
+  return ShareParams(
+    files: [XFile.fromData(utf8.encode(logs), mimeType: 'text/plain')],
+    fileNameOverrides: ['obtainium-logs-$timestamp.txt'],
+    subject: subject,
+  );
+}
 
 class LogsPage extends StatefulWidget {
   const LogsPage({super.key});
@@ -95,7 +114,7 @@ class _LogsPageState extends State<LogsPage> {
     unawaited(() async {
       try {
         await SharePlus.instance.share(
-          ShareParams(text: _joinLogs(), subject: tr('appLogs')),
+          logShareParams(_joinLogs(), subject: tr('appLogs')),
         );
       } catch (e, s) {
         AppLogger.error(e, stackTrace: s, message: 'Failed to share logs');
