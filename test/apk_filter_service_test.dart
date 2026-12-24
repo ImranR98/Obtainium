@@ -7,6 +7,21 @@ void main() {
   MapEntry<String, String> apk(String name) =>
       MapEntry(name, 'https://example.com/$name');
 
+  test(
+    'sorts APK variants by preferred ABI, including named architecture tokens',
+    () {
+      final sorted = service.sortApksByArch(
+        [
+          const MapEntry('dict-32bit.apk', '32bit'),
+          const MapEntry('dict-arm64-v8a.apk', 'arm64'),
+        ],
+        ['arm64-v8a', 'armeabi-v7a'],
+      );
+
+      expect(sorted.map((entry) => entry.value), ['arm64', '32bit']);
+    },
+  );
+
   test('keeps universal APKs alongside the ABI-specific match', () async {
     final filtered = await service.filterApksByArch(
       [
