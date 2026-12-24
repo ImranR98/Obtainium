@@ -519,14 +519,29 @@ extension AppsProviderLifecycle on AppsProvider {
         if (!onlyIfExists || this.apps.containsKey(app.id)) {
           await _writeAppJson(app);
         }
+        String? sourceType;
+        try {
+          sourceType = SourceProvider()
+              .getSource(app.url, overrideSource: app.overrideSource)
+              .sourceIdentifier;
+        } catch (e) {
+          AppLogger.warn('Could not determine the source of ${app.id}: $e');
+        }
         if (this.apps.containsKey(app.id)) {
           this.apps[app.id] = this.apps[app.id]!.copyWith(
             app: app,
             installedInfo: info,
             icon: icon,
+            sourceType: sourceType,
           );
         } else if (!onlyIfExists) {
-          this.apps[app.id] = AppInMemory(app, null, info, icon);
+          this.apps[app.id] = AppInMemory(
+            app,
+            null,
+            info,
+            icon,
+            sourceType: sourceType,
+          );
         }
         if (info == null) {
           final cachedIcon = File('${iconsCacheDir.path}/${app.id}.png');
