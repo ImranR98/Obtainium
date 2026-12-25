@@ -255,6 +255,7 @@
     "githubPATLabel": "Token de acesso pessoal do GitHub\n(Reduz tempos de espera)",
     "githubSourceNote": "A limitação de taxa do GitHub pode ser evitada usando uma chave de API.",
     "githubStarredRepos": "repositórios favoritos no GitHub",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "Expressão regular global para filtrar APKs",
     "globalVersionExtractionRegEx": "Expressão regular global para encurtar a versão",
     "gitlabPATLabel": "Token de acesso pessoal do Gitlab",

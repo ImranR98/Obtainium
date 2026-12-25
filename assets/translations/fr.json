@@ -255,6 +255,7 @@
     "githubPATLabel": "Jeton d'accès GitHub",
     "githubSourceNote": "La limitation du taux de requêtes GitHub peut être évitée en utilisant une clé API.",
     "githubStarredRepos": "Dépôts GitHub favoris",
+    "githubTokenInvalid": "GitHub rejected the saved access token (invalid or expired). Update or remove it in Settings",
     "globalApkFilterRegEx": "Expression régulière globale de filtrage des APK",
     "globalVersionExtractionRegEx": "Expression régulière globale d'extraction de version",
     "gitlabPATLabel": "Jeton d'accès GitLab",
