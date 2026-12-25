@@ -937,6 +937,31 @@ flutter build apk --flavor normal   # or use ./build.sh
   `build.sh` / `docker/Dockerfile` handle reproducible/CI builds.
 - Run `flutter analyze` and `dart format --set-exit-if-changed .` locally before opening a PR.
 
+### Dependency updates
+
+[Renovate](../.github/renovate.json) checks hosted Pub packages, GitHub Actions,
+npm dependencies in `assets/translations/` and the Docker base image. Maintainers
+update Git-pinned Pub packages, the Flutter and Dart SDKs, the JDK and the
+Android toolchain manually. Renovate handles routine updates, and maintainers
+can use the [dependency-updates skill](../.agents/skills/dependency-updates/SKILL.md)
+for major upgrades and toolchain changes.
+
+Renovate groups patch, digest and minor updates into one PR on the first day
+of each month (UTC). Minor updates to `0.x` dependencies can break compatibility,
+so Renovate keeps them out of the group. Approve these and major updates in
+the Dependency Dashboard to open separate PRs.
+
+CI does not build or test the app on PRs. Test every Renovate PR locally with
+`flutter analyze && flutter test` before merging. On the first PR, also check
+the `pubspec.lock` diff for unexpected changes to SDK-pinned packages.
+
+Enable the hosted Renovate app, GitHub's dependency graph and Dependabot
+alerts, and grant the app read access to the alerts. Renovate can open
+[security PRs](https://docs.renovatebot.com/configuration-options/#vulnerabilityalerts)
+outside the monthly schedule only for GitHub Actions and npm here. Renovate's
+vulnerability alerts do not cover Pub or Docker. Monitor GitHub's Dependabot
+alerts for Pub advisories and follow up manually.
+
 ### End-to-end tests (emulator)
 
 The E2E suites live in `integration_test/` and drive the real app on an attached
