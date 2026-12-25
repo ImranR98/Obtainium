@@ -3,21 +3,29 @@ import 'dart:convert';
 
 import 'package:app_links/app_links.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:obtainium/components/dcl_warning_dialog.dart';
 import 'package:obtainium/components/generated_form_renderer.dart';
 import 'package:obtainium/components/ui_widgets.dart';
 import 'package:obtainium/custom_errors.dart';
+import 'package:obtainium/installers/root_installer.dart';
+import 'package:obtainium/installers/shizuku_installer.dart';
 import 'package:obtainium/pages/app.dart';
 import 'package:obtainium/pages/apps.dart';
 import 'package:obtainium/providers/apps_provider.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
+import 'package:obtainium/providers/notifications_provider.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
 import 'package:obtainium/theme.dart';
+import 'package:obtainium/utils/deep_link_actions.dart';
 import 'package:obtainium/utils/nav_helper.dart';
+import 'package:obtainium/main.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
+import 'package:shizuku_apk_installer/shizuku_apk_installer.dart'
+    hide InstallerMode;
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -206,6 +214,229 @@ class _HomePageState extends State<HomePage> {
       appsPageKey.currentState?.openAppById(appId);
     }
 
+    Future<void> maybeExit(Uri uri, {required bool confirmed}) async {
+      if (deepLinkShouldExit(uri, confirmed: confirmed) && mounted) {
+        await Future.delayed(const Duration(milliseconds: 500));
+        if (mounted) {
+          await SystemNavigator.pop();
+        }
+      }
+    }
+
+    Future<void> handleUpdateLink(
+      Uri uri,
+      DeepLinkUpdateRequest request, {
+      required bool confirmed,
+    }) async {
+      final notificationsProvider = context.read<NotificationsProvider>();
+
+      await waitUntil(
+        () => !appsProvider.loadingApps,
+        interval: const Duration(milliseconds: 10),
+        maxAttempts: 500,
+      );
+
+      Future<List<String>> filterSilent(List<String> ids) async {
+        if (!request.silentOnly) return ids;
+        final results = await Future.wait(
+          ids.map((id) async {
+            final appInMem = appsProvider.apps[id];
+            if (appInMem == null) return null;
+            final silent = await appsProvider.canInstallSilentlyInBackground(
+              appInMem.app,
+            );
+            if (!silent) {
+              AppLogger.warn(
+                'Skipping ${appInMem.app.name}: cannot install silently',
+              );
+            }
+            return silent ? id : null;
+          }),
+        );
+        return results.whereType<String>().toList();
+      }
+
+      List<App> updates;
+      try {
+        updates = request.hasSpecificIds
+            ? await appsProvider.checkUpdates(
+                specificIds: request.specificIds,
+                forceAll: request.forceAll,
+              )
+            : await appsProvider.checkUpdates(forceAll: request.forceAll);
+      } on CheckUpdatesException catch (e) {
+        AppLogger.error(e, message: 'Deep-link update check failed');
+        updates = e.updates;
+      } catch (e) {
+        AppLogger.error(e, message: 'Deep-link update check failed');
+        updates = <App>[];
+      }
+
+      final pendingIds = resolveDeepLinkInstallIds(
+        pendingInstalledIds: appsProvider.findAppIdsWithPendingUpdates(
+          installedOnly: true,
+        ),
+        specificIds: request.hasSpecificIds ? request.specificIds : null,
+      );
+
+      final availableCount = request.autoInstall
+          ? pendingIds.length
+          : updates.length;
+      if (mounted) {
+        showMessage(
+          availableCount > 0
+              ? '${tr('updatesAvailable')}: $availableCount'
+              : tr('noNewUpdates'),
+          context,
+        );
+      }
+
+      if (request.autoInstall) {
+        final ids = await filterSilent(pendingIds);
+        if (ids.isNotEmpty) {
+          await appsProvider
+              .downloadAndInstallLatestApps(
+                ids,
+                appNavigatorKey.currentContext,
+                notificationsProvider: notificationsProvider,
+              )
+              .catchError((e) {
+                AppLogger.error(e, message: 'Deep-link install failed');
+                return <String>[];
+              });
+        }
+      }
+
+      await maybeExit(uri, confirmed: confirmed);
+    }
+
+    Future<void> handleSettingsLink(
+      Uri uri,
+      DeepLinkSettingsRequest request,
+    ) async {
+      switch (request.section) {
+        case DeepLinkSettingsSection.installer:
+          final mode = request.installerMode!;
+          if (mode == InstallerMode.shizuku) {
+            await ShizukuApkInstaller().setInstallerMode(
+              ShizukuInstaller.modeForSetting(
+                settingsProvider.shizukuInstallerMode,
+              ),
+            );
+            final resCode = await ShizukuApkInstaller().checkPermission();
+            if (!(resCode?.startsWith('granted') ?? false)) {
+              final errorText = switch (resCode) {
+                'services_not_found' => tr('shizukuBinderNotFound'),
+                'old_shizuku' => tr('shizukuOld'),
+                'old_android_with_adb' => tr('shizukuOldAndroidWithADB'),
+                'denied' => tr('cancelled'),
+                _ => tr('unexpectedError'),
+              };
+              throw ObtainiumError(errorText);
+            }
+          } else if (mode == InstallerMode.root) {
+            final rootGranted = await RootInstaller(
+              settingsProvider,
+            ).checkPermission();
+            if (!rootGranted) {
+              throw ObtainiumError(tr('rootNotGranted'));
+            }
+          }
+          settingsProvider.installerMode = mode.name;
+          if (mounted) {
+            showMessage('${tr('installMethod')}: ${mode.name}', context);
+          }
+        case DeepLinkSettingsSection.background:
+          if (request.enableBackgroundUpdates != null) {
+            settingsProvider.enableBackgroundUpdates =
+                request.enableBackgroundUpdates!;
+          }
+          if (request.bgGuardOnWiFi != null) {
+            settingsProvider.bgGuardOnWiFi = request.bgGuardOnWiFi!;
+          }
+          if (request.bgGuardWhileCharging != null) {
+            settingsProvider.bgGuardWhileCharging =
+                request.bgGuardWhileCharging!;
+          }
+          if (mounted) {
+            showMessage('${tr('settings')}: ${tr('ok')}', context);
+          }
+        case DeepLinkSettingsSection.updates:
+          if (request.updateInterval != null) {
+            settingsProvider.updateInterval = request.updateInterval!;
+          }
+          if (request.checkOnStart != null) {
+            settingsProvider.checkOnStart = request.checkOnStart!;
+          }
+          if (request.parallelDownloads != null) {
+            settingsProvider.parallelDownloads = request.parallelDownloads!;
+          }
+          if (mounted) {
+            showMessage('${tr('settings')}: ${tr('ok')}', context);
+          }
+      }
+      await maybeExit(uri, confirmed: true);
+    }
+
+    String formatSummaryLine(DeepLinkSummaryLine line) {
+      final label = tr(line.labelKey);
+      if (line.valueKey != null) {
+        return '$label: ${tr(line.valueKey!)}';
+      }
+      if (line.pluralMinutes != null) {
+        return '$label: ${plural('minute', line.pluralMinutes!)}';
+      }
+      if (line.valueText != null) {
+        return '$label: ${line.valueText}';
+      }
+      return label;
+    }
+
+    Future<bool> confirmLinkChange(
+      Uri uri, {
+      required List<DeepLinkSummaryLine> summaryLines,
+    }) async {
+      final change = deepLinkChange(uri);
+      if (change == null || settingsProvider.runLinkActionsWithoutAsking) {
+        return true;
+      }
+      if (!mounted) return false;
+      final result = await showDialog<Map<String, dynamic>?>(
+        context: context,
+        builder: (BuildContext ctx) {
+          return GeneratedFormModal(
+            title: tr('confirmLinkAction'),
+            message: tr(
+              change == DeepLinkChange.settings
+                  ? 'confirmLinkActionSettings'
+                  : 'confirmLinkActionInstall',
+            ),
+            items: const [],
+            additionalWidgets: [
+              ...summaryLines.map(
+                (line) => Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text('• ${formatSummaryLine(line)}'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                uri.toString(),
+                style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                  fontFamily: 'monospace',
+                  color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          );
+        },
+      );
+      if (result == null) {
+        AppLogger.info('Deep-link action declined: ${uri.host}${uri.path}');
+      }
+      return result != null;
+    }
+
     Future<void> interpretLink(Uri uri) async {
       final action = uri.host;
       final data =
@@ -336,8 +567,36 @@ class _HomePageState extends State<HomePage> {
             forceAll: targetId == null,
             specificIds: targetId != null ? [targetId] : null,
           );
+        } else if (action == 'update') {
+          final request = parseDeepLinkUpdate(uri);
+          final needsConfirm = deepLinkChange(uri) != null;
+          if (needsConfirm) {
+            final summary = buildDeepLinkUpdateSummary(uri, request);
+            if (!await confirmLinkChange(uri, summaryLines: summary)) return;
+          }
+          await handleUpdateLink(uri, request, confirmed: needsConfirm);
+        } else if (action == 'settings') {
+          final request = parseDeepLinkSettings(uri);
+          final summary = buildDeepLinkSettingsSummary(uri, request);
+          if (await confirmLinkChange(uri, summaryLines: summary)) {
+            await handleSettingsLink(uri, request);
+          }
         } else {
           throw ObtainiumError(tr('unknown'));
+        }
+      } on DeepLinkParseException catch (e) {
+        AppLogger.warn(e.message);
+        if (mounted) {
+          showError(
+            ObtainiumError(
+              tr(
+                e.kind == DeepLinkParseErrorKind.unknown
+                    ? 'unknown'
+                    : 'invalidInput',
+              ),
+            ),
+            context,
+          );
         }
       } catch (e) {
         if (mounted) {
