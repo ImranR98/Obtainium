@@ -213,6 +213,8 @@ bool doStringsMatchUnderRegEx(String pattern, String value1, String value2) {
       : false;
 }
 
+bool canFormatSplitNumbers(String format) => format.contains('[0-9]+[0-9]+');
+
 /// Compares two versions numerically when they share a common non-strict
 /// standard format. Returns a negative value if [version1] is older than
 /// [version2], a positive value if it is newer, 0 if they are numerically
@@ -225,10 +227,24 @@ int? compareVersionsNumerically(String version1, String version2) {
   if (commonFormats.isEmpty) {
     return null;
   }
+  final comparison = _compareUnderMostSpecificFormat(
+    commonFormats.where((f) => !canFormatSplitNumbers(f)),
+    version1,
+    version2,
+  );
+  if (comparison != 0) return comparison;
+  return _compareUnderMostSpecificFormat(commonFormats, version1, version2);
+}
+
+int _compareUnderMostSpecificFormat(
+  Iterable<String> formats,
+  String version1,
+  String version2,
+) {
   final digitRunRegex = RegExp('[0-9]+');
-  var mostSpecific = commonFormats.first;
+  var mostSpecific = formats.first;
   var mostSpecificRuns = digitRunRegex.allMatches(mostSpecific).length;
-  for (final format in commonFormats) {
+  for (final format in formats) {
     final runs = digitRunRegex.allMatches(format).length;
     if (runs > mostSpecificRuns ||
         (runs == mostSpecificRuns && format.length > mostSpecific.length)) {

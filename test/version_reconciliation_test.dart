@@ -56,6 +56,28 @@ void main() {
     });
   });
 
+  group('isAppUpdateable with three-digit version components', () {
+    test('an update stays visible when the minor reaches three digits', () {
+      expect(updateShown('1.99.150', '1.100.0'), isTrue);
+      expect(updateShown('10.123.4', '11.0.100'), isTrue);
+    });
+
+    test('a patch downgrade is hidden', () {
+      expect(updateShown('1.142.1', '1.142.0'), isFalse);
+      expect(updateShown('120.0.6099.43', '120.0.6099.5'), isFalse);
+    });
+
+    test('a build number after an unknown separator is still compared', () {
+      expect(updateShown('2.0-r1235', '2.0-r1234'), isFalse);
+      expect(updateShown('2.0-r1234', '2.0-r1235'), isTrue);
+    });
+
+    test('suffixes that cannot be ordered do not hide an update', () {
+      expect(updateShown('5.0.0-alpha22', '5.0.0-beta.10'), isTrue);
+      expect(updateShown('1.2.3-a91f2c4', '1.2.3-b12c3d4'), isTrue);
+    });
+  });
+
   group('reconcileVersionDifferences', () {
     test('equal versions share a format and match', () {
       final result = reconcileVersionDifferences('1.2.3', '1.2.3');

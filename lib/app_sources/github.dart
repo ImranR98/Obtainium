@@ -588,20 +588,18 @@ class GitHub extends AppSource {
       if (sortMethod != 'name' && stdFormats.isNotEmpty) {
         final sortedFormats = stdFormats.toList()
           ..sort((x, y) => y.length.compareTo(x.length));
-        final regCache = <String, RegExp>{};
-        final reg = regCache.putIfAbsent(
+        for (final format in {
+          sortedFormats.firstWhere((f) => !canFormatSplitNumbers(f)),
           sortedFormats.first,
-          () => RegExp(sortedFormats.first),
-        );
-        final matchA = reg.firstMatch(nameA);
-        final matchB = reg.firstMatch(nameB);
-        if (matchA == null || matchB == null) {
-          return compareAlphaNumeric(nameA as String, nameB as String);
+        }) {
+          final reg = RegExp(format);
+          final comparison = compareAlphaNumeric(
+            reg.firstMatch(nameA)!.group(0)!,
+            reg.firstMatch(nameB)!.group(0)!,
+          );
+          if (comparison != 0) return comparison;
         }
-        return compareAlphaNumeric(
-          (nameA as String).substring(matchA.start, matchA.end),
-          (nameB as String).substring(matchB.start, matchB.end),
-        );
+        return 0;
       }
 
       return compareAlphaNumeric(nameA as String, nameB as String);
