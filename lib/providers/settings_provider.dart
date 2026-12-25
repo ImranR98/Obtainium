@@ -32,7 +32,7 @@ const Color obtainiumThemeColor = Color(0xFF6438B5);
 
 Locale? tryParseLocale(String? localeString) {
   if (localeString == null) return null;
-  final split = localeString.split('-');
+  final split = localeString.replaceAll('_', '-').split('-');
   if (split.length == 3) {
     return Locale.fromSubtags(
       languageCode: split[0],
@@ -47,6 +47,24 @@ Locale? tryParseLocale(String? localeString) {
     return Locale(split[0]);
   }
   return null;
+}
+
+const Set<String> _traditionalChineseRegions = {'TW', 'HK', 'MO'};
+
+Locale? supportedLocaleFor(Locale deviceLocale) {
+  final countryCode = deviceLocale.countryCode;
+  final scriptCode =
+      deviceLocale.scriptCode ??
+      (_traditionalChineseRegions.contains(countryCode) ? 'Hant' : null);
+  final sameLanguage = supportedLocales
+      .map((e) => e.key)
+      .where((l) => l.languageCode == deviceLocale.languageCode);
+  final withoutScript = sameLanguage.where((l) => l.scriptCode == null);
+  return sameLanguage
+          .where((l) => l.scriptCode != null && l.scriptCode == scriptCode)
+          .firstOrNull ??
+      withoutScript.where((l) => l.countryCode == countryCode).firstOrNull ??
+      withoutScript.where((l) => l.countryCode == null).firstOrNull;
 }
 
 enum InstallerMode { system, shizuku, external, root }
@@ -621,11 +639,19 @@ class SettingsProvider with ChangeNotifier {
   bool setEqual(Set<String> a, Set<String> b) =>
       a.length == b.length && a.union(b).length == a.length;
 
+  void applyLocale(BuildContext context) {
+    final forced = forcedLocale;
+    if (forced != null) {
+      context.setLocale(forced);
+    } else {
+      resetLocaleSafe(context);
+    }
+  }
+
   void resetLocaleSafe(BuildContext context) {
-    if (context.supportedLocales.any(
-      (l) => l.languageCode == context.deviceLocale.languageCode,
-    )) {
-      context.resetLocale();
+    final locale = supportedLocaleFor(context.deviceLocale);
+    if (locale != null) {
+      context.setLocale(locale);
     } else {
       context.setLocale(context.fallbackLocale!);
       context.deleteSaveLocale();

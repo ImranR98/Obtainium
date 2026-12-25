@@ -23,7 +23,14 @@ import 'package:workmanager/workmanager.dart';
 List<MapEntry<Locale, String>> supportedLocales = const [
   MapEntry(Locale('en'), 'English'),
   MapEntry(Locale('bn'), 'বাংলা'),
-  MapEntry(Locale('zh', 'Hant_TW'), '臺灣話'),
+  MapEntry(
+    Locale.fromSubtags(
+      languageCode: 'zh',
+      scriptCode: 'Hant',
+      countryCode: 'TW',
+    ),
+    '臺灣話',
+  ),
   MapEntry(Locale('zh'), '简体中文'),
   MapEntry(Locale('it'), 'Italiano'),
   MapEntry(Locale('ja'), '日本語'),
@@ -54,9 +61,6 @@ List<MapEntry<Locale, String>> supportedLocales = const [
   MapEntry(Locale('gl'), 'Galego'),
 ];
 const fallbackLocale = Locale('en');
-final Set<Locale> supportedLocaleSet = supportedLocales
-    .map((e) => e.key)
-    .toSet();
 const localeDir = 'assets/translations';
 bool isFdroidBuild = false;
 
@@ -292,14 +296,7 @@ class _ObtainiumState extends State<Obtainium> {
             });
       }
     }
-    final currentLang = context.locale.languageCode;
-    final deviceLang = context.deviceLocale.languageCode;
-    if (!supportedLocaleSet.contains(context.locale) ||
-        (settings.forcedLocale == null && deviceLang != currentLang)) {
-      settings.resetLocaleSafe(context);
-    } else if (settings.forcedLocale != null) {
-      context.setLocale(settings.forcedLocale!);
-    }
+    settings.applyLocale(context);
   }
 
   @override
