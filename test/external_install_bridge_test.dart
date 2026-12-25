@@ -74,4 +74,44 @@ void main() {
       );
     });
   });
+
+  group('watchPackageInstall', () {
+    testWidgets('watches the expected package and returns the result', (
+      tester,
+    ) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        expect(call.method, 'watchPackageInstall');
+        expect(
+          call.arguments['uri'],
+          'content://dev.imranr.obtainium.probe/sample.apk',
+        );
+        expect(call.arguments['expectedPackageName'], 'com.example.app');
+        return {'installed': true, 'errorCode': null};
+      });
+
+      final result = await ExternalInstallerBridge.instance.watchPackageInstall(
+        uri: 'content://dev.imranr.obtainium.probe/sample.apk',
+        expectedPackageName: 'com.example.app',
+      );
+
+      expect(result.installed, isTrue);
+    });
+
+    testWidgets('throws when the native payload is missing', (tester) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        (call) async => null,
+      );
+
+      expect(
+        ExternalInstallerBridge.instance.watchPackageInstall(
+          uri: 'content://dev.imranr.obtainium.probe/sample.apk',
+          expectedPackageName: 'com.example.app',
+        ),
+        throwsA(isA<PlatformException>()),
+      );
+    });
+  });
 }
