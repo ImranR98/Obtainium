@@ -414,6 +414,11 @@ String? reconcileTrackedVersion({
 bool canSkipLatestVersion(App app, SettingsProvider settingsProvider) =>
     isAppUpdateable(app.copyWith(skippedVersion: null), settingsProvider);
 
+/// Whether an update of [app] is held back only because the user skipped it.
+bool isUpdateSkipped(App app, SettingsProvider settingsProvider) =>
+    app.skippedVersion == app.latestVersion &&
+    canSkipLatestVersion(app, settingsProvider);
+
 bool isAppUpdateable(App app, SettingsProvider settingsProvider) {
   final installed = app.installedVersion;
   final latest = app.latestVersion;
