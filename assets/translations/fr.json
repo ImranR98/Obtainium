@@ -258,6 +258,8 @@
     "globalApkFilterRegEx": "Expression régulière globale de filtrage des APK",
     "globalVersionExtractionRegEx": "Expression régulière globale d'extraction de version",
     "gitlabPATLabel": "Jeton d'accès GitLab",
+    "googleDriveNotPublic": "This Google Drive file or folder is not publicly accessible.",
+    "googleDriveQuotaExceeded": "Google Drive download quota exceeded for this file. Try again later.",
     "googleVerificationWarningP1": "Google a annoncé qu'à partir de 2026/2027, toutes les applications sur les appareils Android « certifiés » exigeront des développeurs qu'ils soumettent leurs coordonnées personnelles directement à Google.\n\nLes développeurs de cette application n'étant pas d'accord avec cette exigence, Obtainium ne fonctionnera plus sur les appareils Android certifiés après cette date.",
     "googleVerificationWarningP2": "Rendez-vous sur https://keepandroidopen.org/ pour plus d'informations.",
     "googleVerificationWarningP3": "À court terme, il sera peut-être encore possible d'installer des applications « non vérifiées » (non conformes) via un processus de « flux avancé » promis par Google suite à un tollé général, mais les modalités n'ayant pas été détaillées, il est incertain que cela préserve véritablement les libertés des utilisateurs de manière concrète.\n\nQuoi qu'il en soit, cette décision de Google constitue une étape majeure vers la fin de l'informatique générale et libre pour les particuliers.\n\nLes systèmes d'exploitation non certifiés, comme GrapheneOS, ne devraient pas être affectés tant qu'ils auront le droit d'exister.",
