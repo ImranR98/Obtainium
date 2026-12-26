@@ -604,7 +604,7 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * Marks obtainium:// intents from ADB shell (`com.android.shell`) with
+     * Marks obtainium://app and obtainium://apps intents from ADB shell (`com.android.shell`) with
      * confirmedBy=system so the Dart side can distinguish privileged CLI
      * launches from app- or browser-initiated links. Any incoming confirmedBy
      * query parameter is stripped first so untrusted callers cannot spoof it.
@@ -623,6 +623,9 @@ class MainActivity : FlutterActivity() {
         if (!uri.scheme.equals("obtainium", ignoreCase = true) || !uri.isHierarchical) {
             return intent
         }
+        val isImportAction =
+            uri.host.equals("app", ignoreCase = true) ||
+                uri.host.equals("apps", ignoreCase = true)
 
         val hasExplicitReferrer =
             try {
@@ -633,7 +636,8 @@ class MainActivity : FlutterActivity() {
             }
         val actualReferrer = if (hasExplicitReferrer) null else referrer
         val isPrivileged =
-            !hasExplicitReferrer &&
+            isImportAction &&
+                !hasExplicitReferrer &&
                 actualReferrer?.scheme == "android-app" &&
                 actualReferrer.authority == "com.android.shell"
 
