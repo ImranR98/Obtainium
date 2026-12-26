@@ -56,6 +56,9 @@ String trimTrailingUrlPunctuation(String url) {
   }
 }
 
+bool isRelativeUrlString(String string) =>
+    RegExp(r'^\.{0,2}/\S*$').hasMatch(string.trim());
+
 /// Collects absolute and root-relative URLs found in element attributes
 /// (e.g. `<script src="/js/app.js">`), resolved against [reqUrl].
 List<MapEntry<String, String>> getLinksInHtmlAttributes(
@@ -144,6 +147,16 @@ Future<List<MapEntry<String, String>>> grabLinksCommon(
                 })
                 .join('\n'),
           );
+        } else {
+          jsonLinks = [
+            ...jsonLinks,
+            ...getLinksInLines(
+              jsonStrings
+                  .where(isRelativeUrlString)
+                  .map((l) => ensureAbsoluteUrl(l, reqUrl))
+                  .join('\n'),
+            ),
+          ];
         }
         addAll(jsonLinks);
       } catch (e) {

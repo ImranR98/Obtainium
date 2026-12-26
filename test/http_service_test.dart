@@ -303,4 +303,26 @@ void main() {
       expect(error.code, 'HTTP_ERROR');
     });
   });
+
+  group('ensureAbsoluteUrl', () {
+    final reference = Uri.parse('https://example.com/api/products');
+
+    test('resolves relative references against the reference URL', () {
+      expect(
+        ensureAbsoluteUrl('/downloads/app.apk', reference),
+        'https://example.com/downloads/app.apk',
+      );
+      expect(
+        ensureAbsoluteUrl('https://cdn.example.com/app.apk', reference),
+        'https://cdn.example.com/app.apk',
+      );
+    });
+
+    test('leaves values that are not valid URI references unchanged', () {
+      expect(
+        ensureAbsoluteUrl('2026-12-23T15:16:50Z', reference),
+        '2026-12-23T15:16:50Z',
+      );
+    });
+  });
 }
