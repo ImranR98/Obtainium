@@ -394,21 +394,21 @@ class NotificationsProvider {
     final NotificationAppLaunchDetails? launchDetails = await notifications
         .getNotificationAppLaunchDetails();
     if (launchDetails?.didNotificationLaunchApp ?? false) {
-      _showNotificationPayload(
-        launchDetails!.notificationResponse?.payload,
-        doublePop: true,
-      );
+      _showNotificationPayload(launchDetails!.notificationResponse?.payload);
     }
   }
 
-  void _showNotificationPayload(String? payload, {bool doublePop = false}) {
+  void _showNotificationPayload(String? payload) {
     if (payload?.isNotEmpty != true) {
+      return;
+    }
+    final navigator = appNavigatorKey.currentState;
+    if (navigator == null) {
       return;
     }
     if (payload!.startsWith(appIdTapPayloadPrefix)) {
       final appId = payload.substring(appIdTapPayloadPrefix.length);
-      final navigator = appNavigatorKey.currentState;
-      if (navigator != null && appId.isNotEmpty) {
+      if (appId.isNotEmpty) {
         NavHelper.pushAppPage(navigator.context, appId);
       }
       return;
@@ -416,23 +416,18 @@ class NotificationsProvider {
     final lines = payload.split('\n');
     final title = lines.first;
     final content = lines.sublist(1).join('\n');
-    appNavigatorKey.currentState?.push(
-      PageRouteBuilder(
-        pageBuilder: (context, _, _) => AlertDialog(
-          title: Text(title),
-          content: Text(content),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(null);
-                if (doublePop) {
-                  Navigator.of(context).pop(null);
-                }
-              },
-              child: Text(tr('ok')),
-            ),
-          ],
-        ),
+    showDialog<void>(
+      context: navigator.context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(title),
+        content: Text(content),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(tr('ok')),
+          ),
+        ],
       ),
     );
   }
