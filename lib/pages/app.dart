@@ -1093,18 +1093,11 @@ class _AppPageState extends State<AppPage> {
         true,
         certs || hasAssets ? false : true,
         children: [
-          Tooltip(
-            message: tr('copyToClipboard'),
-            child: GestureDetector(
-              onLongPress: () {
-                copyToClipboard(context, app?.app.url ?? '');
-              },
-              child: LinkText(
-                text: app?.app.url ?? '',
-                url: app?.app.url ?? '',
-                style: const TextStyle(fontStyle: FontStyle.italic),
-              ),
-            ),
+          CopyableLinkText(
+            text: app?.app.url ?? '',
+            url: app?.app.url ?? '',
+            copyLabel: tr('copyToClipboard'),
+            style: const TextStyle(fontStyle: FontStyle.italic),
           ),
           const SizedBox(height: 4),
           Text(

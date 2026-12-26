@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:obtainium/theme.dart';
 import 'package:obtainium/components/generated_form_renderer.dart';
@@ -621,6 +622,40 @@ class LinkText extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A link that opens [url] on tap and copies it on long press.
+///
+/// The copy affordance is exposed as a custom semantics action (labelled
+/// [copyLabel]) so screen-reader users can actually invoke it, instead of
+/// only hearing a hint for an action that activation does not perform.
+class CopyableLinkText extends StatelessWidget {
+  final String text;
+  final String url;
+  final String copyLabel;
+  final TextStyle? style;
+
+  const CopyableLinkText({
+    super.key,
+    required this.text,
+    required this.url,
+    required this.copyLabel,
+    this.style,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      customSemanticsActions: {
+        CustomSemanticsAction(label: copyLabel): () =>
+            copyToClipboard(context, url),
+      },
+      child: GestureDetector(
+        onLongPress: () => copyToClipboard(context, url),
+        child: LinkText(text: text, url: url, style: style),
       ),
     );
   }
