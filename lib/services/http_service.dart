@@ -238,7 +238,11 @@ class HttpService {
     } on FormatException {
       // Non-parsable URL, fall through to resolve logic below
     }
-    return referenceAbsoluteUrl.resolve(ambiguousUrl).toString();
+    try {
+      return referenceAbsoluteUrl.resolve(ambiguousUrl).toString();
+    } on FormatException {
+      return ambiguousUrl;
+    }
   }
 
   /// Performs an HTTP request with redirect following, returning the final URL
