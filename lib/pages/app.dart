@@ -1213,47 +1213,10 @@ class _AppPageState extends State<AppPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (app?.downloadProgress != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    label: app!.downloadProgress! >= 0
-                        ? tr(
-                            'percentProgress',
-                            args: [app.downloadProgress!.toInt().toString()],
-                          )
-                        : tr('installing'),
-                    child: LinearProgressIndicator(
-                      value: app.downloadProgress! >= 0
-                          ? app.downloadProgress! / 100
-                          : null,
-                    ),
-                  ),
-                ),
-                if (app.downloadProgress! >= 0) ...[
-                  const SizedBox(width: AppSpacings.elementGap),
-                  DownloadCancelButton(
-                    onPressed: () => appsProvider.cancelDownload(widget.appId),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        if (app?.downloadProgress != null &&
-            app!.downloadProgress! >= 0 &&
-            app.downloadReceivedBytes != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              formatDownloadSize(
-                app.downloadReceivedBytes,
-                app.downloadTotalBytes,
-              )!,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+        if (app != null)
+          AppDownloadProgress(
+            app: app,
+            onCancel: () => appsProvider.cancelDownload(widget.appId),
           ),
         Padding(
           padding: const EdgeInsets.only(top: 4),
@@ -1431,6 +1394,72 @@ class _AppPageState extends State<AppPage> {
                 ),
               ],
             ),
+    );
+  }
+}
+
+/// The download progress bar, cancel button and downloaded size on the app
+/// page. It listens to the progress notifier itself, like the apps list does.
+/// The whole page only rebuilds when the whole-number percent changes, so
+/// reading the value from the page made the bar move in 1% steps.
+class AppDownloadProgress extends StatelessWidget {
+  const AppDownloadProgress({
+    super.key,
+    required this.app,
+    required this.onCancel,
+  });
+
+  final AppInMemory app;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<double?>(
+      valueListenable: app.downloadProgressNotifier,
+      builder: (context, progress, _) {
+        if (progress == null) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      label: progress >= 0
+                          ? tr(
+                              'percentProgress',
+                              args: [progress.toInt().toString()],
+                            )
+                          : tr('installing'),
+                      child: LinearProgressIndicator(
+                        value: progress >= 0 ? progress / 100 : null,
+                      ),
+                    ),
+                  ),
+                  if (progress >= 0) ...[
+                    const SizedBox(width: AppSpacings.elementGap),
+                    DownloadCancelButton(onPressed: onCancel),
+                  ],
+                ],
+              ),
+            ),
+            if (progress >= 0 && app.downloadReceivedBytes != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  formatDownloadSize(
+                    app.downloadReceivedBytes,
+                    app.downloadTotalBytes,
+                  )!,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
