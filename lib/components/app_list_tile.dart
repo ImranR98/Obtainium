@@ -384,8 +384,6 @@ class AppListTile extends StatelessWidget {
         !_app.disabled &&
         !_app.hasPendingRepoRename &&
         !isUpdateHealthIgnored(_app);
-    final showSkippedIndicator =
-        !_app.disabled && isUpdateSkipped(_app, settingsProvider);
     final hasAutoDisabledSetting = activeAutoDisabledSettingNotices(
       _app,
     ).isNotEmpty;
@@ -593,22 +591,6 @@ class AppListTile extends StatelessWidget {
                             Icons.warning_amber_rounded,
                             size: AppIconSizes.small,
                             color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ),
-                    if (showSkippedIndicator)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 4),
-                        child: Tooltip(
-                          message:
-                              '${_app.latestVersion} ${tr('latest')} '
-                              '(${tr('versionSkipped')})',
-                          child: Icon(
-                            Icons.skip_next_rounded,
-                            size: AppIconSizes.small,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ),

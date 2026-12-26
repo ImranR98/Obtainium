@@ -150,6 +150,12 @@ class UpdateHealthPage extends StatelessWidget {
               settingsProvider.updateHealthMultipleApksEnabled = value,
         ),
         ToggleTile(
+          label: tr('updateHealthSkippedVersionCheck'),
+          value: settingsProvider.updateHealthSkippedVersionEnabled,
+          onChanged: (value) =>
+              settingsProvider.updateHealthSkippedVersionEnabled = value,
+        ),
+        ToggleTile(
           label: tr('showUpdateHealthIndicator'),
           value: settingsProvider.showUpdateHealthIndicator,
           onChanged: (value) =>

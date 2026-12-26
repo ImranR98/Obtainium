@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 App _app({
   String? installedVersion,
   String latestVersion = '1.0.0',
+  String? skippedVersion,
   DateTime? releaseDate,
   DateTime? latestVersionChangedAt,
   int consecutiveFailedChecks = 0,
@@ -27,6 +28,7 @@ App _app({
   name: 'App',
   installedVersion: installedVersion,
   latestVersion: latestVersion,
+  skippedVersion: skippedVersion,
   preferredApkIndex: 0,
   additionalSettings: additionalSettings,
   releaseDate: releaseDate,
@@ -736,6 +738,74 @@ void main() {
       expect(
         isConfigRelatedUpdateHealthReason(UpdateHealthReason.multipleApks),
         isTrue,
+      );
+    });
+  });
+
+  group('skipped latest version', () {
+    late SettingsProvider settings;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      settings = SettingsProvider();
+      settings.prefs = await SharedPreferences.getInstance();
+    });
+
+    const enabled = UpdateHealthConfig(skippedVersionEnabled: true);
+    final skipped = _app(
+      installedVersion: '1.0.0',
+      latestVersion: '1.1.0',
+      skippedVersion: '1.1.0',
+    );
+
+    test('is off by default', () {
+      expect(settings.updateHealthSkippedVersionEnabled, isFalse);
+      expect(hasUpdateHealthIssues(skipped, settings), isFalse);
+    });
+
+    test('the global toggle and the per-app override turn it on and off', () {
+      App withOverride(String value) => skipped.copyWith(
+        additionalSettings: {'updateHealthSkippedVersion': value},
+      );
+      expect(hasUpdateHealthIssues(withOverride('on'), settings), isTrue);
+      settings.updateHealthSkippedVersionEnabled = true;
+      expect(hasUpdateHealthIssues(skipped, settings), isTrue);
+      expect(hasUpdateHealthIssues(withOverride('off'), settings), isFalse);
+    });
+
+    test('flags a skipped latest version', () {
+      expect(evaluateUpdateHealthReasons(skipped, enabled, now: now), [
+        UpdateHealthReason.skippedVersion,
+      ]);
+    });
+
+    test('does not flag anything else', () {
+      for (final app in [
+        skipped.copyWith(skippedVersion: null),
+        skipped.copyWith(latestVersion: '1.2.0'),
+        skipped.copyWith(installedVersion: '1.1.0'),
+        skipped.copyWith(installedVersion: null),
+      ]) {
+        expect(evaluateUpdateHealthReasons(app, enabled, now: now), isEmpty);
+      }
+    });
+
+    test('the app page link names the skipped version', () {
+      String label(List<UpdateHealthReason> reasons) =>
+          updateHealthLinkLabelKey(ignored: false, reasons: reasons);
+      expect(
+        label(const [
+          UpdateHealthReason.staleRelease,
+          UpdateHealthReason.skippedVersion,
+        ]),
+        'updateHealthReasonSkippedVersion',
+      );
+      expect(
+        label(const [
+          UpdateHealthReason.failedChecks,
+          UpdateHealthReason.skippedVersion,
+        ]),
+        'updateHealthViewDetails',
       );
     });
   });
