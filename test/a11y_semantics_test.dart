@@ -1,4 +1,5 @@
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:obtainium/components/ui_widgets.dart';
@@ -64,6 +65,51 @@ void main() {
     await tester.tap(find.byType(Switch));
     await tester.pump();
     expect(value, isTrue);
+
+    handle.dispose();
+  });
+
+  testWidgets('copyable link exposes a working copy semantics action',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+
+    await tester.pumpWidget(
+      wrap(
+        const CopyableLinkText(
+          text: 'https://example.com/app',
+          url: 'https://example.com/app',
+          copyLabel: 'Copy to clipboard',
+        ),
+      ),
+    );
+
+    final node = tester.getSemantics(find.byType(CopyableLinkText));
+    final data = node.getSemanticsData();
+    expect(data.hasAction(SemanticsAction.tap), isTrue);
+    expect(data.customSemanticsActionIds, isNotNull);
+    expect(data.customSemanticsActionIds, isNotEmpty);
+
+    node.owner!.performAction(
+      node.id,
+      SemanticsAction.customAction,
+      data.customSemanticsActionIds!.first,
+    );
+    await tester.pump();
+    expect(copied, 'https://example.com/app');
 
     handle.dispose();
   });
