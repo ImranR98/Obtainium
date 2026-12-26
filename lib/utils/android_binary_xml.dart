@@ -113,9 +113,14 @@ List<String> _parseStringPool(
       throw const BinaryXmlFormatException('invalid string offset');
     }
     if (isUtf8) {
-      final lengthResult = _readUtf8Length(bytes, position, chunkEnd);
-      position = lengthResult.position;
-      final valueEnd = position + lengthResult.length;
+      final charLengthResult = _readUtf8Length(bytes, position, chunkEnd);
+      final byteLengthResult = _readUtf8Length(
+        bytes,
+        charLengthResult.position,
+        chunkEnd,
+      );
+      position = byteLengthResult.position;
+      final valueEnd = position + byteLengthResult.length;
       if (valueEnd > chunkEnd) {
         throw const BinaryXmlFormatException('UTF-8 string is truncated');
       }

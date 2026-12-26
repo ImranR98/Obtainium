@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:obtainium/utils/android_binary_xml.dart';
 
@@ -41,6 +42,24 @@ void main() {
     );
 
     expect(info.versionName, longName);
+  });
+
+  test('reads both UTF-16 char length and UTF-8 byte length prefixes', () {
+    final manifest = buildManifestXml(
+      versionName: '1.2.3-π',
+      versionCode: 123,
+      packageName: 'com.example.utf8',
+      utf8Strings: true,
+    );
+    const piBytes = [7, 8, 0x31, 0x2e, 0x32, 0x2e, 0x33, 0x2d, 0xcf, 0x80, 0];
+    final hasTwoPrefixEntry = Iterable.generate(
+      manifest.length - piBytes.length + 1,
+      (i) => manifest.sublist(i, i + piBytes.length),
+    ).any((slice) => listEquals(slice, piBytes));
+    expect(hasTwoPrefixEntry, isTrue);
+
+    final info = parseAndroidManifest(manifest);
+    expect(info.versionName, '1.2.3-π');
   });
 
   test('marks a resource-referenced version name', () {
