@@ -1,0 +1,62 @@
+name: GitHub Actions artifact tests
+
+on:
+  push:
+    branches:
+      - feature/github-actions-artifacts-v11
+  pull_request:
+    paths:
+      - 'lib/app_sources/github*.dart'
+      - 'lib/components/github_actions_picker.dart'
+      - 'lib/services/github_actions_archive_service.dart'
+      - 'lib/pages/add_app.dart'
+      - 'lib/pages/app_additional_options.dart'
+      - 'lib/providers/app_json_migration.dart'
+      - 'lib/providers/apps_provider*.dart'
+      - 'lib/providers/source_provider.dart'
+      - 'lib/models/version_plan.dart'
+      - 'test/github_actions*_test.dart'
+      - '.github/workflows/github-actions-artifact-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Test Actions and upstream version handling
+        run: >-
+          flutter test --no-pub
+          test/github_actions*_test.dart
+          test/version_plan_test.dart
+          test/version_settings_form_test.dart
+          test/version_reconciliation_test.dart
+          test/app_json_migration_version_match_test.dart
+          test/install_status_persistence_test.dart
+      - name: Analyze Actions and integration files
+        run: >-
+          flutter analyze --no-pub
+          lib/app_sources/github.dart
+          lib/app_sources/github_actions.dart
+          lib/components/github_actions_picker.dart
+          lib/custom_errors.dart
+          lib/pages/add_app.dart
+          lib/pages/app_additional_options.dart
+          lib/providers/app_json_migration.dart
+          lib/providers/apps_provider.dart
+          lib/providers/apps_provider_install.dart
+          lib/providers/apps_provider_lifecycle.dart
+          lib/providers/source_provider.dart
+          lib/services/github_actions_archive_service.dart
+          test/github_actions*_test.dart

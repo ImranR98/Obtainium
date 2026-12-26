@@ -4,6 +4,7 @@
 
 import 'dart:convert';
 
+import 'package:obtainium/app_sources/github.dart';
 import 'package:obtainium/app_sources/fdroid.dart';
 import 'package:obtainium/app_sources/fdroidrepo.dart';
 import 'package:obtainium/app_sources/html.dart';
@@ -373,6 +374,7 @@ Map<String, dynamic> appJSONCompatibilityModifiers(Map<String, dynamic> json) {
     originalAdditionalSettings,
   );
 
+  GitHub.normalizeActionsVersion(source, additionalSettings);
   json['additionalSettings'] = jsonEncode(additionalSettings);
   _migrateFdroidOverrides(json);
   return json;

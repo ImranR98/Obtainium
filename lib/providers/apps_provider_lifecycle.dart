@@ -7,6 +7,7 @@ import 'package:android_intent_plus/android_intent.dart';
 import 'package:android_package_manager/android_package_manager.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:obtainium/app_sources/github.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/app_sources/html.dart';
@@ -19,6 +20,7 @@ import 'package:obtainium/providers/notifications_provider.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
 import 'package:obtainium/utils/app_id_utils.dart';
+import 'package:obtainium/utils/min_update_age.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// App persistence (load/save/remove), icons, and version-detection helpers.
@@ -250,8 +252,30 @@ extension AppsProviderLifecycle on AppsProvider {
     )) {
       app = app.copyWith(installedVersion: null);
       modded = true;
-    } else if (realInstalledVersion != null && app.installedVersion == null) {
+    }
+    final awaitingRelease = source is GitHub &&
+        !source.hostChanged &&
+        app.settings.getBool(GitHub.awaitingReleaseSetting);
+    if (app.installedVersion == null &&
+        app.additionalSettings.containsKey(GitHub.installedRunSetting)) {
+      app = app.copyWith()..additionalSettings.remove(GitHub.installedRunSetting);
+      modded = true;
+    }
+    if (GitHub.actionsEnabledFor(source, app.additionalSettings) ||
+        (awaitingRelease && hasPlaceholderApkUrls(app))) {
+      return modded ? app : null;
+    }
+    if (realInstalledVersion != null &&
+        (app.installedVersion == null ||
+            (awaitingRelease && plan.matchingEnabled))) {
       app = app.copyWith(installedVersion: realInstalledVersion);
+      modded = true;
+    }
+    if (awaitingRelease) {
+      app = app.copyWith(
+        additionalSettings: Map<String, dynamic>.from(app.additionalSettings)
+          ..remove(GitHub.awaitingReleaseSetting),
+      );
       modded = true;
     }
     // 1.5-3. Collapse purely cosmetic version-format differences and reconcile
