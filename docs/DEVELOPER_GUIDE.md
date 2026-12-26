@@ -581,6 +581,16 @@ URI host as the **action** and dispatches accordingly:
 | `add` | `uri.queryParameters['url']` or `uri.path.substring(1)` | Standardizes the URL, checks for duplicates, navigates to Add App page |
 | `app` / `apps` | URI-decoded query or path | Shows a confirmation dialog with the raw JSON, then imports via `AppsProvider` |
 | `open` | `uri.queryParameters['id']` (package name) | Waits for apps to load, then opens that app's page, or shows "App not found" |
+| `refresh` | optional `id` | Checks one app (or all apps) for updates; installs nothing |
+| `update` | path `/all` (or `/update`), or `appId=a,b`; `autoInstall`, `forceAll`, `silentOnly` (or `silent`), `headless` (or `exit`) | Checks for updates and, when `autoInstall` resolves true (the default for `/all` and `/update`), installs pending installed updates and awaits completion before optional exit |
+| `settings` | path `/installer` (or `/installmethod`) with `mode`; `/background` with `enabled`, `bgGuardOnWiFi`, `bgGuardWhileCharging`, `wifiOnly`, `chargingOnly`; or `/updates` with `interval`, `checkOnStart`, `parallel`; optional `headless` (or `exit`) | Validates parameters strictly (checking Shizuku/root permission before switching installer mode) and applies the named settings |
+
+Any app or web page can open an `obtainium://` link, so `settings` links and `update`
+links that install ask for confirmation first with a readable summary of the requested
+changes (`deepLinkChange`, `parseDeepLinkSettings`, and `parseDeepLinkUpdate` in
+`lib/utils/deep_link_actions.dart`). The off-by-default `runLinkActionsWithoutAsking`
+setting skips that dialog for automation apps such as Tasker. A declined link does nothing
+and does not exit, and unconfirmed check-only links ignore `headless`/`exit`.
 
 Inbound links arrive via `AppLinks` (Android App Links / intent filters) — the
 `obtainium://` scheme is registered in `AndroidManifest.xml`. Both `getInitialLink()`
