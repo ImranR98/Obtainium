@@ -302,7 +302,6 @@ class _AppFilePickerState extends State<AppFilePicker> {
                     ...urlsToSelectFrom.asMap().entries.map((entry) {
                       final abiLabel = _abiLabel(entry.value.value);
                       return ListTile(
-                        autofocus: entry.key == 0,
                         leading: Radio<String>(value: entry.value.value),
                         title: Text(entry.value.key),
                         subtitle: abiLabel == null ? null : Text(abiLabel),
@@ -347,7 +346,10 @@ class _AppFilePickerState extends State<AppFilePicker> {
           child: Text(tr('cancel')),
         ),
         FilledButton(
-          autofocus: isTV && urlsToSelectFrom.isEmpty,
+          // On TV, start on Continue so one press of OK installs the
+          // preselected (recommended) APK. Focusing the first row instead
+          // made OK pick that row, even when another one was recommended.
+          autofocus: isTV,
           onPressed: fileUrl != null
               ? () {
                   context.read<SettingsProvider>().selectionClick();
