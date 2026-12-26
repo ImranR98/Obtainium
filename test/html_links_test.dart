@@ -44,4 +44,46 @@ void main() {
       ],
     );
   });
+
+  test('relative JSON URLs are kept when absolute URLs are also present',
+      () async {
+    const body =
+        '{"run_url": "https://github.com/example/app/actions/runs/1", '
+        '"published_at": "2026-12-23T15:16:50Z", '
+        '"files": [{"name": "app.apk", "url": "/downloads/app.apk"}]}';
+    final links = await grabLinksCommon(
+      body,
+      Uri.parse('https://example.com/api/products'),
+      {},
+    );
+    expect(
+      links.map((link) => link.key),
+      contains('https://example.com/downloads/app.apk'),
+    );
+  });
+
+  test('relative-only JSON with a timestamp still yields its links',
+      () async {
+    const body =
+        '{"published_at": "2026-12-23T15:16:50Z", '
+        '"url": "/downloads/app.apk"}';
+    final links = await grabLinksCommon(
+      body,
+      Uri.parse('https://example.com/api/products'),
+      {},
+    );
+    expect(
+      links.map((link) => link.key),
+      contains('https://example.com/downloads/app.apk'),
+    );
+  });
+
+  test('isRelativeUrlString only matches path references', () {
+    expect(isRelativeUrlString('/downloads/app.apk'), isTrue);
+    expect(isRelativeUrlString('./app.apk'), isTrue);
+    expect(isRelativeUrlString('../app.apk'), isTrue);
+    expect(isRelativeUrlString('app.apk'), isFalse);
+    expect(isRelativeUrlString('1.0.3'), isFalse);
+    expect(isRelativeUrlString('https://example.com/app.apk'), isFalse);
+  });
 }
