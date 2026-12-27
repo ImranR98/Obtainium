@@ -15,11 +15,13 @@ enum UpdateHealthReason {
   filteredReleases,
   missingCertHash,
   multipleApks,
+  skippedVersion,
 }
 
 bool isConfigRelatedUpdateHealthReason(UpdateHealthReason reason) =>
     reason != UpdateHealthReason.staleRelease &&
-    reason != UpdateHealthReason.staleVersion;
+    reason != UpdateHealthReason.staleVersion &&
+    reason != UpdateHealthReason.skippedVersion;
 
 String updateHealthLinkLabelKey({
   required bool ignored,
@@ -36,6 +38,9 @@ String updateHealthLinkLabelKey({
   if (reasons.contains(UpdateHealthReason.missingCertHash)) {
     return 'updateHealthReasonMissingCertHash';
   }
+  if (reasons.contains(UpdateHealthReason.skippedVersion)) {
+    return 'updateHealthReasonSkippedVersion';
+  }
   return 'updateHealthStaleNote';
 }
 
@@ -47,6 +52,7 @@ class UpdateHealthConfig {
   final int? filteredReleasesCount;
   final bool missingCertHashEnabled;
   final bool multipleApksEnabled;
+  final bool skippedVersionEnabled;
 
   const UpdateHealthConfig({
     this.staleReleaseDays,
@@ -56,6 +62,7 @@ class UpdateHealthConfig {
     this.filteredReleasesCount,
     this.missingCertHashEnabled = false,
     this.multipleApksEnabled = false,
+    this.skippedVersionEnabled = false,
   });
 }
 
@@ -131,6 +138,10 @@ UpdateHealthConfig resolveUpdateHealthConfig(
       additionalSettings['updateHealthMultipleApks'],
       settingsProvider.updateHealthMultipleApksEnabled,
     ),
+    skippedVersionEnabled: _resolveOnOff(
+      additionalSettings['updateHealthSkippedVersion'],
+      settingsProvider.updateHealthSkippedVersionEnabled,
+    ),
   );
 }
 
@@ -187,6 +198,12 @@ List<UpdateHealthReason> evaluateUpdateHealthReasons(
       app.apkUrls.where((e) => e.value != 'placeholder').length > 1) {
     reasons.add(UpdateHealthReason.multipleApks);
   }
+  if (config.skippedVersionEnabled &&
+      app.installedVersion != null &&
+      app.installedVersion != app.latestVersion &&
+      app.skippedVersion == app.latestVersion) {
+    reasons.add(UpdateHealthReason.skippedVersion);
+  }
   return reasons;
 }
 
@@ -239,6 +256,8 @@ String updateHealthReasonLabel(
         'updateHealthReasonMultipleApks',
         args: ['${app.apkUrls.length}'],
       );
+    case UpdateHealthReason.skippedVersion:
+      return tr('updateHealthReasonSkippedVersion');
   }
 }
 
@@ -340,6 +359,18 @@ List<List<GeneratedFormItem>> updateHealthOverrideFormItems() {
           const MapEntry('on', 'enabled'),
         ],
         label: tr('updateHealthOverrideMultipleApks'),
+        required: false,
+      ),
+    ],
+    [
+      GeneratedFormDropdown(
+        'updateHealthSkippedVersion',
+        [
+          const MapEntry('', 'useGlobalDefault'),
+          const MapEntry('off', 'disabled'),
+          const MapEntry('on', 'enabled'),
+        ],
+        label: tr('updateHealthOverrideSkippedVersion'),
         required: false,
       ),
     ],

@@ -751,6 +751,8 @@ signals; there is no separate scheduled job:
   `allowedSigningCertHashes` (no expected signing certificate hash), and more
   than one entry in `App.apkUrls` after the filters (background updates then
   reuse `preferredApkIndex` without asking).
+- User choice, off by default: the offered update is the one in
+  `App.skippedVersion`.
 
 `resolveUpdateHealthConfig` merges the global `SettingsProvider` values with the
 per-app overrides in `additionalSettings` (`''` = use global, `'off'` =

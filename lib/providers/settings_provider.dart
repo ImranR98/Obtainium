@@ -1054,6 +1054,15 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  bool get updateHealthSkippedVersionEnabled {
+    return _getBool('updateHealthSkippedVersionEnabled') ?? false;
+  }
+
+  set updateHealthSkippedVersionEnabled(bool val) {
+    prefs?.setBool('updateHealthSkippedVersionEnabled', val);
+    notifyListeners();
+  }
+
   bool get showUpdateHealthIndicator {
     return _getBool('showUpdateHealthIndicator') ?? true;
   }
