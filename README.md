@@ -38,6 +38,7 @@ Currently supported App sources:
   - [RuStore](https://rustore.ru/)
   - [Farsroid](https://www.farsroid.com)
   - [Samsung Galaxy Store](https://galaxystore.samsung.com/)
+  - [SideQuest](https://sidequestvr.com/)
   - [LiteAPKs](https://liteapks.com/)
   - [APK4Free](https://apk4free.net/)
   - [CoolApk](https://coolapk.com/)

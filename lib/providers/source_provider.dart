@@ -37,6 +37,7 @@ import 'package:obtainium/app_sources/neutroncode.dart';
 import 'package:obtainium/app_sources/rockmods.dart';
 import 'package:obtainium/app_sources/rustore.dart';
 import 'package:obtainium/app_sources/samsunggalaxystore.dart';
+import 'package:obtainium/app_sources/sidequest.dart';
 import 'package:obtainium/app_sources/sourceforge.dart';
 import 'package:obtainium/app_sources/sourcehut.dart';
 import 'package:obtainium/app_sources/telegramapp.dart';
@@ -97,6 +98,7 @@ class SourceProvider {
     () => RuStore(),
     () => Farsroid(),
     () => SamsungGalaxyStore(),
+    () => SideQuest(),
     () => LiteAPKs(),
     () => Apk4Free(),
     () => CoolApk(),
