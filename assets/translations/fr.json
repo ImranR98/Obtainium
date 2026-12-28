@@ -63,7 +63,7 @@
     "appURLList": "Liste des URL de l'application",
     "appWithIdOrNameNotFound": "Aucune application n'a été trouvée avec cet identifiant ou ce nom",
     "appearance": "Apparence",
-    "appFont": "App font",
+    "appFont": "Police de l'application",
     "apps": {
         "one": "{} application",
         "other": "{} applications"
@@ -247,8 +247,8 @@
     "followSystem": "Suivre le système",
     "followSystemThemeExplanation": "Le suivi du thème du système n'est possible qu'en utilisant des applications tierces",
     "followingURLsHadErrors": "Les URL suivantes ont rencontré des erreurs :",
-    "fontDetectedSystem": "Detected system font",
-    "fontFlutterDefault": "Flutter default",
+    "fontDetectedSystem": "Police système détectée",
+    "fontFlutterDefault": "Police par défaut de Flutter",
     "fontMontserrat": "Montserrat",
     "forgejoTokenLabel": "Jeton d'accès Forgejo",
     "functionNotImplemented": "Cette classe n'a pas implémenté cette fonction",
