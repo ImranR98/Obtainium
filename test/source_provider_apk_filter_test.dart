@@ -140,4 +140,43 @@ void main() {
       );
     },
   );
+
+  test('refreshing an installed app clears a stale allowIdChange', () async {
+    const currentApp = App(
+      id: 'org.smarttube.beta',
+      url: 'https://example.com/app',
+      author: 'Example',
+      name: 'App',
+      installedVersion: '32.98',
+      latestVersion: '32.98',
+      preferredApkIndex: 0,
+      additionalSettings: {},
+      allowIdChange: true,
+    );
+
+    final app = await provider.getApp(source, 'https://example.com/app', {
+      'minimumUpdateAgeDays': '0',
+    }, currentApp: currentApp);
+
+    expect(app.allowIdChange, isFalse);
+  });
+
+  test('refreshing a not-yet-installed app keeps allowIdChange', () async {
+    const currentApp = App(
+      id: 'org.smarttube.beta',
+      url: 'https://example.com/app',
+      author: 'Example',
+      name: 'App',
+      latestVersion: '32.98',
+      preferredApkIndex: 0,
+      additionalSettings: {},
+      allowIdChange: true,
+    );
+
+    final app = await provider.getApp(source, 'https://example.com/app', {
+      'minimumUpdateAgeDays': '0',
+    }, currentApp: currentApp);
+
+    expect(app.allowIdChange, isTrue);
+  });
 }
