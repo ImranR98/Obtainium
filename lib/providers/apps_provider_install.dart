@@ -146,6 +146,13 @@ extension AppsProviderInstall on AppsProvider {
     // The former case should be handled (give the App its real ID), the latter is a security issue
     final isTempIdBool = isTempId(app);
     final actualPackageName = newInfo.packageName;
+    if (app.id == actualPackageName) {
+      if (app.allowIdChange && !isTempIdBool) {
+        app = app.copyWith(allowIdChange: false);
+        await saveApps([app]);
+      }
+      return (downloadedFile, app);
+    }
     if (app.id != actualPackageName) {
       if (actualPackageName == null) {
         throw ObtainiumError(tr('couldNotGetIdFromApk'))..url = app.url;

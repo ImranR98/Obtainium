@@ -363,9 +363,9 @@ class SourceProvider {
       overrideSource: sourceIsOverriden
           ? source.sourceIdentifier
           : currentApp?.overrideSource,
-      allowIdChange:
-          currentApp?.allowIdChange ??
-          trackOnly || (source.appIdInferIsOptional && inferAppIdIfOptional),
+      allowIdChange: currentApp != null
+          ? currentApp.allowIdChange && currentApp.installedVersion == null
+          : trackOnly || (source.appIdInferIsOptional && inferAppIdIfOptional),
       otherAssetUrls: apk.allAssetUrls
           .where((a) => apk.apkUrls.indexWhere((p) => a.key == p.key) < 0)
           .toList(),
