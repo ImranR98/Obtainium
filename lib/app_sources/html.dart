@@ -417,41 +417,14 @@ class HTML extends AppSource {
     ],
     _finalStepFormitems[0],
     ..._commonFormItems,
-    [GeneratedFormHeader(label: tr('sectionRequestHeaders'))],
-    [
-      GeneratedFormSubForm(
-        'requestHeader',
-        [
-          [
-            GeneratedFormTextField(
-              'requestHeader',
-              label: tr('requestHeader'),
-              required: false,
-              additionalValidators: [
-                (value) {
-                  if ((value ?? 'empty:valid')
-                          .split(':')
-                          .map((e) => e.trim())
-                          .where((e) => e.isNotEmpty)
-                          .length <
-                      2) {
-                    return tr('invalidInput');
-                  }
-                  return null;
-                },
-              ],
-            ),
-          ],
-        ],
-        label: tr('requestHeader'),
-        value: [
-          {
-            'requestHeader':
-                'User-Agent: Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Mobile Safari/537.36',
-          },
-        ],
-      ),
-    ],
+    ...requestHeaderFormItems(
+      initialValue: [
+        {
+          'requestHeader':
+              'User-Agent: Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Mobile Safari/537.36',
+        },
+      ],
+    ),
     [GeneratedFormHeader(label: tr('sectionZipOptions'))],
     [
       GeneratedFormTextField(
@@ -505,20 +478,7 @@ class HTML extends AppSource {
     if (additionalSettings.isEmpty) {
       return null;
     }
-    final settings = Map<String, dynamic>.from(additionalSettings);
-    if (settings['requestHeader'] is! List ||
-        (settings['requestHeader'] as List).isEmpty) {
-      settings['requestHeader'] = [];
-    }
-    final headers = (settings['requestHeader'] as List)
-        .where((l) => (l['requestHeader'] as String?)?.isNotEmpty == true)
-        .toList();
-    final Map<String, String> requestHeaders = {};
-    for (int i = 0; i < headers.length; i++) {
-      final temp = (headers[i]['requestHeader'] as String).split(':');
-      requestHeaders[temp[0].trim()] = temp.sublist(1).join(':').trim();
-    }
-    return requestHeaders;
+    return parseRequestHeaders(additionalSettings);
   }
 
   @override
