@@ -201,6 +201,7 @@ class _AppIconWidgetState extends State<AppIconWidget> {
       child: FutureBuilder(
         future: _iconFuture,
         builder: (ctx, val) => AppIcon(
+          key: ValueKey(widget.appId),
           bytes: widget.appsProvider.apps[widget.appId]?.icon,
           size: widget.size,
           dimmed: !widget.installed,
