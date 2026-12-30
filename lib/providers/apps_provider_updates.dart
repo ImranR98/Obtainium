@@ -222,6 +222,7 @@ extension AppsProviderUpdates on AppsProvider {
         appIds = List.from(specificIds);
       } else {
         await waitForAppsToLoad();
+        await syncSubscriptions(duringCheck: true);
         if (!settingsProvider.checkSystemDisabledApps) {
           await refreshInstalledInfoForChecks();
         }

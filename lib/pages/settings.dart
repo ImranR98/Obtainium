@@ -371,6 +371,13 @@ class _SettingsPageState extends State<SettingsPage> {
                         SectionHeader(tr('import'), padding: EdgeInsets.zero),
                         const SizedBox(height: AppSpacings.sm),
                         const ImportSection(),
+                        const SizedBox(height: AppSpacings.sectionGap),
+                        SectionHeader(
+                          tr('appListSubscriptions'),
+                          padding: EdgeInsets.zero,
+                        ),
+                        const SizedBox(height: AppSpacings.sm),
+                        const SubscriptionSection(),
                       ],
                     ),
                   ),

@@ -1127,6 +1127,15 @@ class SettingsProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  /// URLs of the subscribed app lists, in order of precedence.
+  List<String> get appListSubscriptions =>
+      prefs?.getStringList('appListSubscriptions') ?? [];
+
+  set appListSubscriptions(List<String> urls) {
+    prefs?.setStringList('appListSubscriptions', urls);
+    notifyListeners();
+  }
+
   ActionBannerMode get actionBannerMode {
     final stored = prefs?.getString('actionBannerMode');
     if (stored != null &&

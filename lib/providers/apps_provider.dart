@@ -25,6 +25,7 @@ import 'package:workmanager/workmanager.dart';
 import 'package:obtainium/providers/apps_provider_import_export.dart';
 import 'package:obtainium/providers/apps_provider_install.dart';
 import 'package:obtainium/providers/apps_provider_lifecycle.dart';
+import 'package:obtainium/providers/apps_provider_subscriptions.dart';
 import 'package:obtainium/providers/apps_provider_updates.dart';
 
 import 'package:obtainium/utils/apk_version_hash.dart';
@@ -37,6 +38,7 @@ import 'package:obtainium/utils/translation_loader.dart';
 export 'apps_provider_import_export.dart';
 export 'apps_provider_install.dart';
 export 'apps_provider_lifecycle.dart';
+export 'apps_provider_subscriptions.dart';
 export 'apps_provider_updates.dart';
 
 // Named constants for magic numbers and hardcoded values
@@ -785,6 +787,10 @@ class AppsProvider with ChangeNotifier {
   // Serializes concurrent loadApps() calls without busy-waiting.
   Completer<void>? appsLoadingCompleter;
 
+  /// When [apps] was last known to match the files on disk. Lets a sync notice
+  /// that the background isolate has changed them since.
+  DateTime? appsReadAt;
+
   // Coalesces bursts of saveApps()/removeApps() into a single auto-export.
   Timer? _autoExportDebounce;
 
@@ -1083,27 +1089,6 @@ Future<void> bgUpdateCheck(
     );
   }
 
-  final List<MapEntry<String, int>> toCheck = <MapEntry<String, int>>[
-    ...(params['toCheck']
-            ?.map(
-              (entry) => MapEntry<String, int>(
-                entry['key'] as String,
-                entry['value'] as int,
-              ),
-            )
-            .toList() ??
-        appsProvider
-            .getAppsSortedByUpdateCheckTime(
-              onlyCheckInstalledOrTrackOnlyApps: appsProvider
-                  .settingsProvider
-                  .onlyCheckInstalledOrTrackOnlyApps,
-              checkSystemDisabledApps:
-                  appsProvider.settingsProvider.checkSystemDisabledApps,
-              forceAll: forceAll,
-            )
-            .map((e) => MapEntry(e, 0))),
-  ];
-
   final onUnmeteredNetwork =
       netResult.contains(ConnectivityResult.wifi) ||
       netResult.contains(ConnectivityResult.ethernet);
@@ -1129,6 +1114,29 @@ Future<void> bgUpdateCheck(
       'BG update task: Restrictions in effect (checks only, no installs).',
     );
   }
+
+  if (params['toCheck'] == null) await appsProvider.syncSubscriptions();
+
+  final List<MapEntry<String, int>> toCheck = <MapEntry<String, int>>[
+    ...(params['toCheck']
+            ?.map(
+              (entry) => MapEntry<String, int>(
+                entry['key'] as String,
+                entry['value'] as int,
+              ),
+            )
+            .toList() ??
+        appsProvider
+            .getAppsSortedByUpdateCheckTime(
+              onlyCheckInstalledOrTrackOnlyApps: appsProvider
+                  .settingsProvider
+                  .onlyCheckInstalledOrTrackOnlyApps,
+              checkSystemDisabledApps:
+                  appsProvider.settingsProvider.checkSystemDisabledApps,
+              forceAll: forceAll,
+            )
+            .map((e) => MapEntry(e, 0))),
+  ];
 
   final canInstall = canInstallInBackground(
     forceAll: forceAll,
