@@ -173,8 +173,14 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        AdbBridge.detachUi(flutterEngine)
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        AdbBridge.attachUi(flutterEngine)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             EXTERNAL_INSTALL_CHANNEL,

@@ -931,7 +931,9 @@ class AppsProvider with ChangeNotifier {
       );
       _apkDir = cacheDirs.apkDir;
       _iconsCacheDir = cacheDirs.iconsDir;
-      if (!isBg) {
+      if (isBg) {
+        _readyCompleter.complete();
+      } else {
         loadingApps = true;
         notify();
         await loadApps();

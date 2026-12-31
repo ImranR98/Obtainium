@@ -305,7 +305,10 @@ extension AppsProviderInstall on AppsProvider {
         additionalSettingsPlusSourceConfig,
         useExisting: useExisting,
         cancellationToken: cancellationToken,
-        holdRetry: () => _holdRetryUntilForeground(cancellationToken),
+        // Without a context nobody is about to come back to the screen.
+        holdRetry: context == null
+            ? null
+            : () => _holdRetryUntilForeground(cancellationToken),
       );
       completedDownloads = 1;
       if (apps[app.id] != null) {
@@ -380,7 +383,10 @@ extension AppsProviderInstall on AppsProvider {
               useExisting: useExisting,
               headers: splitHeaders,
               cancellationToken: cancellationToken,
-              holdRetry: () => _holdRetryUntilForeground(cancellationToken),
+              // Without a context nobody is about to come back to the screen.
+              holdRetry: context == null
+                  ? null
+                  : () => _holdRetryUntilForeground(cancellationToken),
             );
             if (splitFile.path.toLowerCase().endsWith('.apk')) {
               splitFile.renameSync(
@@ -1350,6 +1356,77 @@ extension AppsProviderInstall on AppsProvider {
     }
 
     return installedIds;
+  }
+
+  /// Downloads the latest release of an app for `adb shell` to install, with the
+  /// checks an install from here goes through. Returns the app, whose ID may
+  /// have been corrected, its APKs, and the OBB files it needs. Placing those
+  /// from here would open a folder picker.
+  Future<({App app, List<File> apks, List<File> obbs})> downloadForShell(
+    String id,
+  ) async {
+    if (apps[id]!.app.settings.getBool('trackOnly')) throw NoAPKError();
+    if (apps[id]!.needsRefreshBeforeDownload) {
+      await checkUpdate(id, allowDisabled: true);
+    }
+    final url = await confirmAppFileUrl(apps[id]!.app, null, false);
+    final index = apps[id]!.app.apkUrls.indexWhere(
+      (e) => e.value == url?.value,
+    );
+    if (index >= 0 && index != apps[id]!.app.preferredApkIndex) {
+      await saveApps([apps[id]!.app.copyWith(preferredApkIndex: index)]);
+    }
+    final download = await downloadApp(apps[id]!.app, null);
+    final (appId, artifact) = switch (download) {
+      DownloadedApk(:final appId, :final file) => (appId, file),
+      DownloadedDir(:final appId, :final extracted) => (appId, extracted),
+      _ => throw ObtainiumError(tr('downloadFailed')),
+    };
+    try {
+      final contents = artifact is Directory
+          ? artifact
+                .listSync(recursive: true, followLinks: false)
+                .whereType<File>()
+                .toList()
+          : [artifact as File];
+      List<File> withExtension(String extension) => contents
+          .where((f) => f.path.toLowerCase().endsWith(extension))
+          .toList();
+      final files = artifact is Directory
+          ? _moveSplitBaseFirst(withExtension('.apk'))
+          : contents;
+      if (files.isEmpty) throw NoAPKError();
+      final entry = apps[appId]!;
+      entry.installedInfo = await getInstalledInfo(appId);
+      await _verifyDownloadedApkSignatures(
+        entry,
+        await apkFilesSigningCertInfo(files.map((f) => f.path)),
+        null,
+      );
+      return (app: entry.app, apks: files, obbs: withExtension('.obb'));
+    } catch (_) {
+      // Don't use it again next time.
+      for (final f in [
+        artifact,
+        if (download is DownloadedDir) download.file,
+      ]) {
+        if (f.existsSync()) f.deleteSync(recursive: true);
+      }
+      rethrow;
+    }
+  }
+
+  /// Records that the shell installed [version] of an app, and drops what was
+  /// downloaded for it.
+  Future<void> recordShellInstall(String id, String version) async {
+    await saveApps([apps[id]!.app.copyWith(installedVersion: version)]);
+    await for (final file in apkDir.list()) {
+      if (file.uri.pathSegments
+          .lastWhere((s) => s.isNotEmpty)
+          .startsWith('$id-')) {
+        await file.delete(recursive: true);
+      }
+    }
   }
 
   Future<List<String>> downloadAppAssets(
