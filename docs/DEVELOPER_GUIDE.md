@@ -143,6 +143,11 @@ cached `icon` bytes, and a `sourceType` field for tracking which source produced
   busy-wait. It batches all parsing then notifies once.
 - `saveApps()` reconciles install status (unless `attemptToCorrectInstallStatus: false`),
   updates in-memory state, notifies once, and schedules a debounced auto-export.
+- `recognizeInstalledRelease()` runs after that in `saveApps()` and `loadApps()`: if the
+  versions differ but the installed APK is one of the latest release (same size and
+  SHA-256, `App.apkFingerprints`), the app counts as up to date. It covers apps that were
+  installed by something else and whose release name says more than the version name
+  (`1.2.3+patches.4`). Only GitHub gives hashes for now.
 - Icons are cached as PNG in an `icons/` cache dir and deleted when an app is uninstalled.
 
 ---

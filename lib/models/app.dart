@@ -42,6 +42,9 @@ class APKDetails {
   /// release page) and the app has no direct APK URL to probe.
   final int? apkSizeBytes;
 
+  /// [App.apkFingerprints] by the name of the APK, before [apkUrls] is filtered.
+  final Map<String, String> apkFingerprints;
+
   final bool? isArchived;
   final int? newerReleasesFilteredOut;
 
@@ -55,6 +58,7 @@ class APKDetails {
     this.allAssetUrls = const [],
     this.appId,
     this.apkSizeBytes,
+    this.apkFingerprints = const {},
     this.isArchived,
     this.newerReleasesFilteredOut,
   });
@@ -69,6 +73,7 @@ class APKDetails {
     List<MapEntry<String, String>>? allAssetUrls,
     Object? appId = _sentinel,
     Object? apkSizeBytes = _sentinel,
+    Map<String, String>? apkFingerprints,
     Object? isArchived = _sentinel,
     Object? newerReleasesFilteredOut = _sentinel,
   }) {
@@ -88,6 +93,7 @@ class APKDetails {
       apkSizeBytes: apkSizeBytes == _sentinel
           ? this.apkSizeBytes
           : apkSizeBytes as int?,
+      apkFingerprints: apkFingerprints ?? this.apkFingerprints,
       isArchived: isArchived == _sentinel
           ? this.isArchived
           : isArchived as bool?,
@@ -134,6 +140,10 @@ class App {
   final bool allowIdChange;
   final String? pendingRepoRenameUrl;
   final int? apkSizeBytes;
+
+  /// Size and hash of each APK of the latest release, as `apkFingerprint` in
+  /// `installed_release.dart` writes them. Empty if the source has no hashes.
+  final List<String> apkFingerprints;
   final DateTime? latestVersionChangedAt;
   final int consecutiveFailedChecks;
   final bool? isArchived;
@@ -164,6 +174,7 @@ class App {
     this.allowIdChange = false,
     this.pendingRepoRenameUrl,
     this.apkSizeBytes,
+    this.apkFingerprints = const [],
     this.latestVersionChangedAt,
     this.consecutiveFailedChecks = 0,
     this.isArchived,
@@ -224,6 +235,7 @@ class App {
     bool? allowIdChange,
     Object? pendingRepoRenameUrl = _sentinel,
     Object? apkSizeBytes = _sentinel,
+    List<String>? apkFingerprints,
     Object? latestVersionChangedAt = _sentinel,
     int? consecutiveFailedChecks,
     Object? isArchived = _sentinel,
@@ -272,6 +284,8 @@ class App {
       apkSizeBytes: apkSizeBytes == _sentinel
           ? this.apkSizeBytes
           : apkSizeBytes as int?,
+      apkFingerprints:
+          apkFingerprints ?? List<String>.from(this.apkFingerprints),
       latestVersionChangedAt: latestVersionChangedAt == _sentinel
           ? this.latestVersionChangedAt
           : latestVersionChangedAt as DateTime?,
@@ -339,6 +353,7 @@ class App {
         ),
         pendingRepoRenameUrl: json['pendingRepoRenameUrl'] as String?,
         apkSizeBytes: json['apkSizeBytes'] as int?,
+        apkFingerprints: List<String>.from(json['apkFingerprints'] ?? const []),
         latestVersionChangedAt: json['latestVersionChangedAt'] == null
             ? null
             : DateTime.fromMicrosecondsSinceEpoch(
@@ -384,6 +399,7 @@ class App {
     'allowIdChange': allowIdChange,
     'pendingRepoRenameUrl': pendingRepoRenameUrl,
     'apkSizeBytes': apkSizeBytes,
+    'apkFingerprints': apkFingerprints,
     'latestVersionChangedAt': latestVersionChangedAt?.microsecondsSinceEpoch,
     'consecutiveFailedChecks': consecutiveFailedChecks,
     'isArchived': isArchived,

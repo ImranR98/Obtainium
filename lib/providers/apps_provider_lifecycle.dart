@@ -19,6 +19,7 @@ import 'package:obtainium/providers/notifications_provider.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
 import 'package:obtainium/utils/app_id_utils.dart';
+import 'package:obtainium/utils/installed_release.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// App persistence (load/save/remove), icons, and version-detection helpers.
@@ -217,6 +218,19 @@ extension AppsProviderLifecycle on AppsProvider {
     );
   }
 
+  /// Returns [app] marked as up to date if the APK on the device is the one it
+  /// would be updated to, or null.
+  Future<App?> recognizeInstalledRelease(
+    App app,
+    PackageInfo? installedInfo,
+  ) async =>
+      app.installedVersion != null &&
+          app.installedVersion != app.latestVersion &&
+          !app.settings.getBool('trackOnly') &&
+          await isLatestReleaseInstalled(app, installedInfo)
+      ? app.copyWith(installedVersion: app.latestVersion)
+      : null;
+
   /// Reconciles reported vs. real installed/latest versions for [app].
   /// Returns the modified app if any corrections were made, or null.
   App? reconcileInstallStatus(App app, PackageInfo? installedInfo) {
@@ -361,7 +375,13 @@ extension AppsProviderLifecycle on AppsProvider {
                         )
                       : installedAppsMap[app.id];
                   // Reconcile differences between the installed and recorded install info
-                  final moddedApp = reconcileInstallStatus(app, installedInfo);
+                  final reconciled = reconcileInstallStatus(app, installedInfo);
+                  final moddedApp =
+                      await recognizeInstalledRelease(
+                        reconciled ?? app,
+                        installedInfo,
+                      ) ??
+                      reconciled;
                   if (moddedApp != null) {
                     app = moddedApp;
                     correctedApps.add(app);
@@ -515,6 +535,7 @@ extension AppsProviderLifecycle on AppsProvider {
         }
         if (attemptToCorrectInstallStatus) {
           app = reconcileInstallStatus(app, info) ?? app;
+          app = await recognizeInstalledRelease(app, info) ?? app;
         }
         if (!onlyIfExists || this.apps.containsKey(app.id)) {
           await _writeAppJson(app);
