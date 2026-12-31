@@ -523,6 +523,7 @@
     "noPinnedCertificatesDescription": "ارفع شهادة بتنسيق PEM أو DER لإنشاء مجموعة الربط هذه.",
     "noUserPinSets": "لا توجد مجموعات ربط مخصصة",
     "noUserPinSetsDescription": "أضف مجموعة ربط لاستبدال ثقة Android بالنسبة إلى مضيفين محددين.",
+    "pasteFromClipboard": "Paste from clipboard",
     "pastePem": "الصق PEM",
     "pastePemHint": "-----BEGIN CERTIFICATE-----",
     "removeBuiltInCertificate": "أزِل الشهادة",

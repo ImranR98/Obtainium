@@ -199,6 +199,48 @@ class _GeneratedFormState extends State<GeneratedForm> {
     return null;
   }
 
+  Widget? _buildTextSuffixIcon({
+    required GeneratedFormTextField formItem,
+    required String fieldKey,
+    required TextEditingController controller,
+    required bool isTv,
+  }) {
+    final help = _buildHelpSuffixIcon(formItem.helpUrl);
+    if (!isTv || formItem.password) return help;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ?help,
+        IconButton(
+          icon: const Icon(Icons.content_paste),
+          tooltip: tr('pasteFromClipboard'),
+          onPressed: () {
+            unawaited(_pasteIntoField(fieldKey, controller));
+          },
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pasteIntoField(
+    String fieldKey,
+    TextEditingController controller,
+  ) async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text;
+    if (text == null || text.isEmpty) return;
+    controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    setState(() {
+      values[fieldKey] = text;
+      _revalidateVisibleFields();
+      notifyFormChange();
+      _scheduleRevalidation();
+    });
+  }
+
   bool _isVisible(GeneratedFormItem item) =>
       item.visibleWhen?.call(values) ?? true;
 
@@ -268,6 +310,7 @@ class _GeneratedFormState extends State<GeneratedForm> {
     return TypeAheadField<String>(
       controller: ctrl,
       builder: (context, controller, focusNode) {
+        final isTv = context.read<SettingsProvider>().isTV;
         final textField = TextFormField(
           controller: ctrl,
           focusNode: focusNode,
@@ -289,7 +332,13 @@ class _GeneratedFormState extends State<GeneratedForm> {
                 tr(formItem.label) + (_isFieldRequired(formItem) ? ' *' : ''),
             hintText: formItem.hint,
             suffixIcon:
-                formItem.suffixIcon ?? _buildHelpSuffixIcon(formItem.helpUrl),
+                formItem.suffixIcon ??
+                _buildTextSuffixIcon(
+                  formItem: formItem,
+                  fieldKey: fieldKey,
+                  controller: ctrl,
+                  isTv: isTv,
+                ),
           ),
           minLines: formItem.max <= 1 ? null : formItem.max,
           maxLines: formItem.max <= 1 ? 1 : formItem.max,
