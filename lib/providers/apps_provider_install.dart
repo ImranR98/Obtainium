@@ -140,7 +140,7 @@ extension AppsProviderInstall on AppsProvider {
     App app,
     PackageInfo newInfo,
     File downloadedFile,
-    String downloadUrl,
+    int downloadKey,
   ) async {
     // If the APK package ID is different from the App ID, it is either new (using a placeholder ID) or the ID has changed
     // The former case should be handled (give the App its real ID), the latter is a security issue
@@ -157,7 +157,7 @@ extension AppsProviderInstall on AppsProvider {
       final originalAppId = app.id;
       app = app.copyWith(id: actualPackageName, allowIdChange: false);
       downloadedFile = downloadedFile.renameSync(
-        '${downloadedFile.parent.path}/${app.id}-${downloadUrl.hashCode}.${downloadedFile.path.split('.').last}',
+        '${downloadedFile.parent.path}/${app.id}-$downloadKey.${downloadedFile.path.split('.').last}',
       );
       if (apps[originalAppId] != null) {
         await removeApps([originalAppId]);
@@ -243,7 +243,8 @@ extension AppsProviderInstall on AppsProvider {
       );
       unawaited(notificationsProvider?.cancel(notifId));
       int? prevProg;
-      var fileNameNoExt = '${app.id}-${downloadUrl.hashCode}';
+      final int downloadKey = '$downloadUrl\n${app.latestVersion}'.hashCode;
+      var fileNameNoExt = '${app.id}-$downloadKey';
       if (source.urlsAlwaysHaveExtension) {
         fileNameNoExt =
             '$fileNameNoExt.${app.apkUrls[app.preferredApkIndex].key.split('.').last}';
@@ -463,7 +464,7 @@ extension AppsProviderInstall on AppsProvider {
         app,
         newInfo,
         downloadedFile,
-        downloadUrl,
+        downloadKey,
       );
       downloadedFile = renamedFile;
       final String resolvedAppId = resolvedApp.id;
@@ -730,8 +731,8 @@ extension AppsProviderInstall on AppsProvider {
               installedVersion: apps[dir.appId]!.app.latestVersion,
             );
             await saveApps([apps[dir.appId]!.app]);
+            unawaited(dir.file.delete());
           }
-          unawaited(dir.file.delete());
         } catch (e) {
           AppLogger.info(
             'Could not install container from ${dir.type}: ${e.toString()}',
@@ -766,7 +767,7 @@ extension AppsProviderInstall on AppsProvider {
               .toList(),
         );
         somethingInstalled = somethingInstalled || wasInstalled;
-        unawaited(dir.file.delete());
+        if (wasInstalled) unawaited(dir.file.delete());
       } catch (e) {
         AppLogger.info(
           'Could not install APKs for ${dir.appId} from ${dir.type}: ${e.toString()}',
@@ -777,7 +778,13 @@ extension AppsProviderInstall on AppsProvider {
         throw errors;
       }
     } finally {
-      unawaited(dir.extracted.delete(recursive: true));
+      try {
+        await dir.extracted.delete(recursive: true);
+      } catch (e) {
+        AppLogger.warn(
+          'Failed to delete extracted files for ${dir.appId}: ${e.toString()}',
+        );
+      }
     }
     return somethingInstalled;
   }
