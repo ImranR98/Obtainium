@@ -51,13 +51,12 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
 
-    // Add the app (scroll back up to the URL row first).
-    final addButton = find.widgetWithIcon(IconButton, Icons.add_rounded);
-    await tester.scrollUntilVisible(
-      addButton,
-      -200,
-      scrollable: find.byType(Scrollable).first,
+    // Add the app.
+    final addButton = find.widgetWithIcon(
+      FloatingActionButton,
+      Icons.add_rounded,
     );
+    await pumpUntil(tester, addButton, reason: 'add button');
     await pumpFor(tester, const Duration(milliseconds: 300));
     await tester.tap(addButton);
     await pumpFor(tester, const Duration(seconds: 1));

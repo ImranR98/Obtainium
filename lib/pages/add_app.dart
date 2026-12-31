@@ -880,10 +880,28 @@ class AddAppPageState extends State<AddAppPage> {
     final SettingsProvider settingsProvider = context.watch<SettingsProvider>();
 
     final bool doingSomething = gettingAppInfo || searching;
+    final bool canAdd = _canAdd(doingSomething);
+    final bool useAddFab = !settingsProvider.isTV && pickedSource != null;
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       bottomNavigationBar: pickedSource == null
           ? _getSourcesListWidget(context)
+          : null,
+      floatingActionButton: useAddFab && (canAdd || gettingAppInfo)
+          ? FloatingActionButton.extended(
+              heroTag: null,
+              onPressed: canAdd
+                  ? () {
+                      settingsProvider.selectionClick();
+                      addApp(context);
+                    }
+                  : null,
+              tooltip: tr('add'),
+              icon: gettingAppInfo
+                  ? _smallSpinner()
+                  : const Icon(Icons.add_rounded),
+              label: Text(tr('add')),
+            )
           : null,
       body: CustomScrollView(
         slivers: <Widget>[
@@ -894,13 +912,13 @@ class AddAppPageState extends State<AddAppPage> {
                 16,
                 0,
                 16,
-                MediaQuery.of(context).padding.bottom,
+                MediaQuery.of(context).padding.bottom + (useAddFab ? 88 : 0),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _buildUrlRow(context, settingsProvider, doingSomething),
+                  _buildUrlRow(context, settingsProvider, canAdd),
                   if (pickedSource != null) ...[
                     const SizedBox(height: 13),
                     _buildSourceOverrideField(context),
@@ -921,19 +939,21 @@ class AddAppPageState extends State<AddAppPage> {
     );
   }
 
-  Widget _buildUrlRow(
-    BuildContext context,
-    SettingsProvider settingsProvider,
-    bool doingSomething,
-  ) {
+  bool _canAdd(bool doingSomething) {
     final source = pickedSource;
-    final canAdd =
-        !doingSomething &&
+    return !doingSomething &&
         source != null &&
         _urlValid &&
         userInput.trim().isNotEmpty &&
         (source.combinedAppSpecificSettingFormItems.isEmpty ||
             additionalSettingsValid);
+  }
+
+  Widget _buildUrlRow(
+    BuildContext context,
+    SettingsProvider settingsProvider,
+    bool canAdd,
+  ) {
     final addAction = _fieldAction(
       loading: gettingAppInfo,
       icon: Icons.add_rounded,
@@ -956,12 +976,6 @@ class AddAppPageState extends State<AddAppPage> {
             label: tr('appSourceURL'),
             value: userInput,
             required: false,
-            suffixIcon: settingsProvider.isTV
-                ? null
-                : Padding(
-                    padding: const EdgeInsets.only(right: AppSpacings.sm),
-                    child: addAction,
-                  ),
             additionalValidators: [
               (value) {
                 if (value == null || value.trim().isEmpty) {

@@ -21,12 +21,15 @@ void main() {
     await pumpUntil(tester, urlField);
     await tester.enterText(urlField, unreachableUrl);
     await pumpFor(tester, const Duration(milliseconds: 1500));
-    final addButton = find.widgetWithIcon(IconButton, Icons.add_rounded);
+    final addButton = find.widgetWithIcon(
+      FloatingActionButton,
+      Icons.add_rounded,
+    );
     await pumpUntilTrue(
       tester,
       () =>
           addButton.evaluate().isNotEmpty &&
-          tester.widget<IconButton>(addButton).onPressed != null,
+          tester.widget<FloatingActionButton>(addButton).onPressed != null,
       reason: 'add button enabled',
     );
     await tester.tap(addButton);
