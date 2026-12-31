@@ -523,6 +523,7 @@
     "noPinnedCertificatesDescription": "上傳 PEM 或 DER 憑證以建立此釘選集。",
     "noUserPinSets": "沒有自訂釘選集",
     "noUserPinSetsDescription": "新增釘選集以取代特定主機的 Android 預設信任。",
+    "pasteFromClipboard": "Paste from clipboard",
     "pastePem": "貼上 PEM",
     "pastePemHint": "-----BEGIN CERTIFICATE-----",
     "removeBuiltInCertificate": "移除憑證",

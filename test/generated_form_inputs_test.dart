@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:obtainium/components/generated_form_renderer.dart';
@@ -125,5 +126,60 @@ void main() {
     await tester.drag(find.byType(Slider), const Offset(60, 0));
     await tester.pump();
     expect(values()['days'], isNotEmpty);
+  });
+
+  Future<Map<String, dynamic> Function()> pumpTextForm(
+    WidgetTester tester,
+    bool isTv,
+  ) async {
+    Map<String, dynamic> values = {};
+    await tester.pumpWidget(
+      ChangeNotifierProvider<SettingsProvider>.value(
+        value: SettingsProvider()..isTV = isTv,
+        child: MaterialApp(
+          home: Scaffold(
+            body: GeneratedForm(
+              items: [
+                [GeneratedFormTextField('url', label: 'URL')],
+              ],
+              onValueChanges: (v, _, _) => values = v,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    return () => values;
+  }
+
+  testWidgets('only TV text fields expose a paste action', (tester) async {
+    await pumpTextForm(tester, true);
+    expect(find.byTooltip('pasteFromClipboard'), findsOneWidget);
+
+    await pumpTextForm(tester, false);
+    expect(find.byTooltip('pasteFromClipboard'), findsNothing);
+  });
+
+  testWidgets('TV paste action fills the field from the clipboard', (
+    tester,
+  ) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => call.method == 'Clipboard.getData'
+          ? <String, dynamic>{'text': 'https://example.com/source'}
+          : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    final values = await pumpTextForm(tester, true);
+    expect(values()['url'], isEmpty);
+    await tester.tap(find.byTooltip('pasteFromClipboard'));
+    await tester.pump();
+    expect(values()['url'], 'https://example.com/source');
   });
 }
