@@ -298,6 +298,36 @@ void main() {
       expect((error as RateLimitError).remainingMinutes, 2);
     });
 
+    test('maps 403 with a rate limit signal to RateLimitError', () {
+      final responses = [
+        http.Response('', 403, headers: {'retry-after': '120'}),
+        http.Response('', 403, headers: {'x-ratelimit-remaining': '0'}),
+        http.Response('', 403, headers: {'ratelimit-remaining': '0'}),
+        http.Response(
+          '{"message":"You have exceeded a secondary rate limit."}',
+          403,
+        ),
+      ];
+      final minutes = responses
+          .map((res) => HttpService().getHttpError(res))
+          .map((error) => (error as RateLimitError).remainingMinutes);
+      expect(minutes, [2, 1, 1, 1]);
+    });
+
+    test('does not report other 403 responses as a rate limit', () {
+      final error = HttpService().getHttpError(
+        http.Response(
+          '{"message":"403 Forbidden"}',
+          403,
+          reasonPhrase: 'Forbidden',
+          headers: {'ratelimit-remaining': '1999'},
+        ),
+      );
+      expect(error, isNot(isA<RateLimitError>()));
+      expect(error.code, 'HTTP_ERROR');
+      expect(error.message, 'Forbidden');
+    });
+
     test('maps other statuses to a generic HTTP error', () {
       final error = HttpService().getHttpError(http.Response('', 500));
       expect(error.code, 'HTTP_ERROR');
