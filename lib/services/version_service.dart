@@ -298,6 +298,32 @@ VersionComparison? reconcileVersionDifferences(
   return (areEqual: false, version: templateVersion);
 }
 
+/// Whether [trackedVersion] describes the build installed on the device, whose
+/// own version is [realInstalledVersion]. The tracked version can say more than
+/// the device does (`1.2.3+patches.4` installed as `1.2.3`), so it is the one to
+/// keep when they match. In doubt they do not, so that no update is hidden.
+bool trackedVersionMatchesInstalled({
+  required String trackedVersion,
+  required String realInstalledVersion,
+}) {
+  // Build metadata that only the device reports would be lost.
+  if (realInstalledVersion.contains('+') && !trackedVersion.contains('+')) {
+    return false;
+  }
+  if (versionsAreCosmeticallyEqual(realInstalledVersion, trackedVersion)) {
+    return !packagingConflicts(realInstalledVersion, trackedVersion);
+  }
+  // The shared format can match a part of a longer number (`1.2` in `v1.2.3`),
+  // so the whole number has to be the same.
+  final trackedNumber = RegExp(r'\d+(?:[._]\d+)*').stringMatch(trackedVersion);
+  return trackedNumber == realInstalledVersion &&
+      reconcileVersionDifferences(
+            realInstalledVersion,
+            trackedVersion,
+          )?.areEqual ==
+          true;
+}
+
 /// Whether standard version detection can work for an app whose on-device
 /// version is [realInstalledVersion] and whose tracked version is
 /// [trackedVersion]. [isHtmlWithNoVersionDetection] and
