@@ -413,9 +413,16 @@ class HttpService {
     return cookies;
   }
 
+  bool _isRateLimited(http.Response res) =>
+      res.headers.containsKey('retry-after') ||
+      res.headers['x-ratelimit-remaining'] == '0' ||
+      res.headers['ratelimit-remaining'] == '0' ||
+      res.body.toLowerCase().contains('rate limit');
+
   ObtainiumError getHttpError(http.Response res) {
     if (res.statusCode == 404) return NoReleasesError();
-    if (res.statusCode == 429 || res.statusCode == 403) {
+    if (res.statusCode == 429 ||
+        (res.statusCode == 403 && _isRateLimited(res))) {
       final retryAfter = res.headers['retry-after'];
       final secs = retryAfter != null ? int.tryParse(retryAfter) : null;
       if (secs != null) return RateLimitError((secs / 60).ceil());
