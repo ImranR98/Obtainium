@@ -13,6 +13,7 @@ import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/providers/document_tree_bridge.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
+import 'package:obtainium/services/app_list_subscriptions.dart';
 import 'package:obtainium/theme.dart';
 import 'package:obtainium/utils/nav_helper.dart';
 import 'package:provider/provider.dart';
@@ -757,6 +758,202 @@ class _ExportSectionState extends State<ExportSection> {
           children: items,
         );
       },
+    );
+  }
+}
+
+/// Syncs all app list subscriptions, after adding [newUrl] if given, and checks
+/// the apps they changed for updates. Shows the outcome.
+Future<void> syncSubscriptionsAndCheck(
+  BuildContext context, {
+  String? newUrl,
+}) async {
+  final appsProvider = context.read<AppsProvider>();
+  try {
+    if (newUrl != null) appsProvider.addSubscription(newUrl);
+    final changedIds = await appsProvider.syncSubscriptions();
+    final subscriptions = await AppListSubscriptionStore.instance.load(
+      newUrl != null
+          ? [newUrl]
+          : appsProvider.settingsProvider.appListSubscriptions,
+    );
+    final error = subscriptions.map((s) => s.lastError).nonNulls.firstOrNull;
+    if (!context.mounted) return;
+    if (error != null) {
+      showError(ObtainiumError(error), context);
+    } else {
+      showMessage(
+        tr(
+          'importedX',
+          args: [plural('apps', changedIds.length).toLowerCase()],
+        ),
+        context,
+      );
+    }
+    if (changedIds.isNotEmpty) {
+      await appsProvider.checkUpdates(specificIds: changedIds);
+    }
+  } catch (e) {
+    if (context.mounted) {
+      showError(e is CheckUpdatesException ? e.errors : e, context);
+    }
+  }
+}
+
+/// The app list subscription controls (add, sync, remove). Embedded in the
+/// Settings → Import/Export page.
+class SubscriptionSection extends StatefulWidget {
+  const SubscriptionSection({super.key});
+
+  @override
+  State<SubscriptionSection> createState() => _SubscriptionSectionState();
+}
+
+class _SubscriptionSectionState extends State<SubscriptionSection> {
+  late final SettingsProvider _settingsProvider;
+  late final AppLifecycleListener _lifecycleListener;
+  List<AppListSubscription> _subscriptions = [];
+  bool _syncInProgress = false;
+
+  // Subscriptions also change while this page is open: links add them, and
+  // update checks sync them, in the background from another isolate.
+  @override
+  void initState() {
+    super.initState();
+    _settingsProvider = context.read<SettingsProvider>()..addListener(_reload);
+    AppListSubscriptionStore.instance.addListener(_reload);
+    _lifecycleListener = AppLifecycleListener(onResume: _reload);
+    _reload();
+  }
+
+  @override
+  void dispose() {
+    _settingsProvider.removeListener(_reload);
+    AppListSubscriptionStore.instance.removeListener(_reload);
+    _lifecycleListener.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reload() async {
+    final subscriptions = await AppListSubscriptionStore.instance.load(
+      _settingsProvider.appListSubscriptions,
+    );
+    if (mounted) setState(() => _subscriptions = subscriptions);
+  }
+
+  Future<void> _sync({String? newUrl}) async {
+    setState(() => _syncInProgress = true);
+    await syncSubscriptionsAndCheck(context, newUrl: newUrl);
+    if (mounted) setState(() => _syncInProgress = false);
+  }
+
+  Future<void> _add() async {
+    context.read<SettingsProvider>().selectionClick();
+    final values = await showDialog<Map<String, dynamic>?>(
+      context: context,
+      builder: (BuildContext ctx) => GeneratedFormModal(
+        title: tr('addSubscription'),
+        message: tr('subscriptionNote'),
+        items: [
+          [
+            GeneratedFormTextField(
+              'url',
+              label: tr('appListURL'),
+              hint: 'https://example.com/apps.json',
+              additionalValidators: [
+                (value) {
+                  try {
+                    resolveAppListUrl(value ?? '');
+                    return null;
+                  } catch (e) {
+                    return e.toString();
+                  }
+                },
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+    if (values != null && mounted) {
+      await _sync(newUrl: (values['url'] as String).trim());
+    }
+  }
+
+  Future<void> _remove(String url) async {
+    context.read<SettingsProvider>().selectionClick();
+    final appsProvider = context.read<AppsProvider>();
+    final confirmed = await showConfirmDialog(
+      context,
+      title: tr('removeSubscriptionQuestion'),
+      content: Text(tr('removeSubscriptionNote')),
+      confirmText: tr('remove'),
+      cancelText: tr('cancel'),
+    );
+    if (!confirmed) return;
+    await appsProvider.removeSubscription(url);
+  }
+
+  Widget _buildSubscriptionTile(AppListSubscription subscription) {
+    final lastSync = subscription.lastSync
+        ?.toLocal()
+        .toString()
+        .split('.')
+        .first;
+    return ListTile(
+      title: Text(subscription.url),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(tr('lastSyncX', args: [lastSync ?? tr('never')])),
+          if (subscription.lastError != null)
+            Text(
+              subscription.lastError!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+        ],
+      ),
+      trailing: IconButton(
+        tooltip: tr('remove'),
+        icon: const Icon(Icons.delete_outline),
+        onPressed: _syncInProgress ? null : () => _remove(subscription.url),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tiles = <Widget>[
+      ..._subscriptions.map(_buildSubscriptionTile),
+      ActionListTile(
+        icon: Icons.add_link,
+        label: tr('addSubscription'),
+        onTap: _syncInProgress ? null : _add,
+      ),
+      if (_subscriptions.isNotEmpty)
+        ActionListTile(
+          icon: Icons.sync,
+          label: tr('syncNow'),
+          onTap: _syncInProgress
+              ? null
+              : () {
+                  context.read<SettingsProvider>().selectionClick();
+                  _sync();
+                },
+        ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacings.connectedGap,
+      children: [
+        if (_syncInProgress) const LinearProgressIndicator(),
+        for (var i = 0; i < tiles.length; i++)
+          ConnectedCard(
+            isFirst: i == 0,
+            isLast: i == tiles.length - 1,
+            child: tiles[i],
+          ),
+      ],
     );
   }
 }

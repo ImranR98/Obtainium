@@ -74,7 +74,7 @@ lib/
 │  └─ category_editor.dart        Category management UI
 ├─ providers/                     State, business logic, services, models
 │  ├─ apps_provider.dart          Core AppsProvider + download primitives + TranslationLoader + NativeFeatures
-│  ├─ apps_provider_*.dart        Lifecycle, updates, install, import/export extensions
+│  ├─ apps_provider_*.dart        Lifecycle, updates, install, import/export, subscription extensions
 │  ├─ source_provider.dart        Immutable App model + TypedSettings + AppSource + SourceProvider + HttpService + VersionService + legacy JSON migrations
 │  ├─ settings_provider.dart      Typed getters/setters over SharedPreferences
 │  ├─ logs_provider.dart          sqflite-backed logs + Logger/AppLogger
@@ -144,6 +144,39 @@ cached `icon` bytes, and a `sourceType` field for tracking which source produced
 - `saveApps()` reconciles install status (unless `attemptToCorrectInstallStatus: false`),
   updates in-memory state, notifies once, and schedules a debounced auto-export.
 - Icons are cached as PNG in an `icons/` cache dir and deleted when an app is uninstalled.
+
+### App list subscriptions (`services/app_list_subscriptions.dart`, `apps_provider_subscriptions.dart`)
+
+A subscription is the URL of a JSON file in any of the import/export formats. Its
+publisher can add apps or change their definition (URL, override source, name,
+author, `additionalSettings`, `preferredApkIndex`) without subscribers importing
+the file again.
+
+- `syncSubscriptions()` runs on every `checkUpdates()` that covers all apps and in
+  `bgUpdateCheck` (after the background guards, before the apps to check are
+  selected). It never throws; a failed fetch leaves apps and state untouched and
+  is shown on the Import/Export page.
+- Each subscription remembers a hash of every definition it has seen
+  (`AppListSubscription.applied`). `planSubscriptionSync` applies an entry only
+  when that hash changes, so local edits and removals last until the publisher
+  changes the entry. Entries that are dropped leave the app in place. If several
+  lists contain an app, the first subscription wins.
+- The hash covers the JSON as published, before migrations and defaults, so that
+  updating Obtainium does not make every entry look changed.
+- `applySubscribedApp` keeps device-local state (installed version, pin,
+  categories, `disabled`) and drops release details found with the previous
+  source or settings: `latestVersion` falls back to the installed version and
+  `lastUpdateCheck` to null, so nothing outdated is offered and the app is due
+  for a check. The tracked version is replaced by the one on the device only if
+  the two do not match (`trackedVersionMatchesInstalled`).
+- `settings`, `*-creds` keys and underscore keys in the list are ignored.
+- The URLs are a setting (`appListSubscriptions`), so they are included when
+  settings are exported. The sync state lives in
+  `<app support>/app_list_subscriptions.json` instead, since the background
+  isolate writes it too and preferences are cached per isolate.
+- Lists are fetched over HTTPS only. GitHub `blob` links are mapped to
+  `raw.githubusercontent.com`, and the configured GitHub token is sent to GitHub
+  hosts so that lists in private repositories work.
 
 ---
 
@@ -580,6 +613,7 @@ URI host as the **action** and dispatches accordingly:
 | --- | --- | --- |
 | `add` | `uri.queryParameters['url']` or `uri.path.substring(1)` | Standardizes the URL, checks for duplicates, navigates to Add App page |
 | `app` / `apps` | URI-decoded query or path | Shows a confirmation dialog with the raw JSON, then imports via `AppsProvider` |
+| `subscribe` | URL-encoded path or `uri.queryParameters['url']` | Shows a confirmation dialog with the URL, then adds an app list subscription and syncs it |
 | `open` | `uri.queryParameters['id']` (package name) | Waits for apps to load, then opens that app's page, or shows "App not found" |
 
 Inbound links arrive via `AppLinks` (Android App Links / intent filters) — the
@@ -703,7 +737,8 @@ Background work is scheduled via **`workmanager`** (Android periodic tasks). The
    unmet condition aborts the task entirely; `checksOnly` allows checks and
    notifications but suppresses installs. The manual "Run background update check
    now" (`forceAll`) bypasses the "do nothing" guard for checks but only checks —
-   it never installs, since the guards alone decide installs.
+   it never installs, since the guards alone decide installs. App list
+   subscriptions are synced once the guards have passed.
 3. **Update mode** (`toCheck` non-empty): checks updates, splits results into
    notify-only vs silently-installable, sends grouped notifications, and **schedules
    retries that actually `await` the retry delay** so rate-limited hosts aren't hammered.

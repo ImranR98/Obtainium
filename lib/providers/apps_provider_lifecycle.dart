@@ -287,6 +287,7 @@ extension AppsProviderLifecycle on AppsProvider {
     await waitForAppsToLoad();
     appsLoadingCompleter = Completer<void>();
     loadingApps = true;
+    appsReadAt = DateTime.now();
     notify();
     try {
       final sp = SourceProvider();

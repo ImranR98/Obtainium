@@ -10,10 +10,12 @@ import 'package:obtainium/components/ui_widgets.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/pages/app.dart';
 import 'package:obtainium/pages/apps.dart';
+import 'package:obtainium/pages/import_export.dart';
 import 'package:obtainium/providers/apps_provider.dart';
 import 'package:obtainium/core/logging/app_logger.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
+import 'package:obtainium/services/app_list_subscriptions.dart';
 import 'package:obtainium/theme.dart';
 import 'package:obtainium/utils/nav_helper.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -330,6 +332,26 @@ class _HomePageState extends State<HomePage> {
             throw ObtainiumError(tr('appNotFound'));
           }
           await goToExistingApp(targetId);
+        } else if (action == 'subscribe') {
+          resolveAppListUrl(data);
+          if (!mounted) return;
+          final confirmed = await showConfirmDialog(
+            context,
+            title: tr('addSubscription'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacings.sectionGap,
+              children: [
+                Text(data, style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(tr('subscriptionNote')),
+              ],
+            ),
+            confirmText: tr('add'),
+            cancelText: tr('cancel'),
+          );
+          if (!confirmed || !mounted) return;
+          await syncSubscriptionsAndCheck(context, newUrl: data);
         } else if (action == 'refresh') {
           final targetId = uri.queryParameters['id'];
           await appsProvider.checkUpdates(
