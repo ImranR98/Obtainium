@@ -676,6 +676,24 @@ Visibility is evaluated by the generated form renderer against current values,
 including `requiredWhen` validation. Old saved apps are migrated on load, and
 legacy keys are kept in sync for compatibility.
 
+### Control from adb (`AdbProvider.kt`, `services/adb_control.dart`)
+
+`adb shell` runs commands through a content provider; [ADB.md](ADB.md) is the
+user documentation.
+
+- `AdbProvider.openFile` checks the caller, returns the read end of a pipe and
+  hands the command to `AdbBridge`. The shell holds the provider while it reads,
+  so the system keeps the process alive without a service or a wake lock.
+- `AdbBridge` prefers the engine of an open `MainActivity`: its `AppsProvider`
+  is the one the user sees. Otherwise it starts an engine on `adbControlMain()`
+  and destroys it a few seconds after the last command.
+- Commands are in the `adbCommands` map, which `help` and the check for unknown
+  parameters are generated from. Throw an `ObtainiumError` or `AdbError` to
+  answer with an error; report progress with `request.onProgress`.
+- Installs from here have no `BuildContext`, like background updates. What needs
+  a prompt is left to the shell: `downloadForShell()` runs the usual signature
+  checks, `recordShellInstall()` saves the result.
+
 ---
 
 ## 6. Background updates & installation

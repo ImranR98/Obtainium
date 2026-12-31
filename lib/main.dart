@@ -12,6 +12,8 @@ import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
 import 'package:obtainium/utils/native_features.dart';
 import 'package:obtainium/pages/home.dart';
+import 'package:obtainium/services/adb_control.dart';
+import 'package:obtainium/utils/translation_loader.dart';
 import 'package:obtainium/theme.dart';
 import 'package:obtainium/utils/dynamic_color_utils.dart';
 import 'package:provider/provider.dart';
@@ -92,6 +94,21 @@ void callbackDispatcher() {
   });
 }
 
+/// Entry point of the engine that AdbProvider.kt starts for a command from
+/// `adb shell` while Obtainium is not open.
+@pragma('vm:entry-point')
+void adbControlMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AdbControl(() async {
+    await AppLogger.init();
+    await EasyLocalization.ensureInitialized();
+    await TranslationLoader.load();
+    final apps = AppsProvider(isBg: true);
+    await apps.ready;
+    return apps;
+  }()).listen();
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppLogger.init();
@@ -162,6 +179,8 @@ void main() async {
     );
     unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
   }
+
+  unawaited(AdbControl(appsProvider.ready.then((_) => appsProvider)).listen());
 
   await Workmanager().initialize(callbackDispatcher);
   AppLogger.info('WorkManager initialised');

@@ -88,6 +88,13 @@
             android:enabled="true"
             android:exported="true"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+        <!-- Control from adb shell (docs/ADB.md). The shell holds DUMP, apps don't,
+             so they can't even wake Obtainium up through this. -->
+        <provider
+            android:name=".AdbProvider"
+            android:authorities="${applicationId}.adb"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
         <receiver
             android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"
             android:exported="false" />

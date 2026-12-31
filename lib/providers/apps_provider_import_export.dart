@@ -46,6 +46,7 @@ extension AppsProviderImportExport on AppsProvider {
   Map<String, dynamic> generateExportJSON({
     List<String>? appIds,
     int? overrideExportSettings,
+    bool? installedOnly,
   }) {
     int shouldExportSettings = settingsProvider.exportSettings;
     if (overrideExportSettings != null) {
@@ -55,7 +56,7 @@ extension AppsProviderImportExport on AppsProvider {
         .where((e) => appIds == null || appIds.contains(e.app.id))
         .where(
           (e) =>
-              !settingsProvider.exportInstalledOnly ||
+              !(installedOnly ?? settingsProvider.exportInstalledOnly) ||
               e.app.installedVersion != null,
         )
         .map((e) {
