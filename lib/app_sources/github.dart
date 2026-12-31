@@ -12,6 +12,18 @@ import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/providers/source_provider.dart';
 import 'package:obtainium/utils/update_health.dart';
 import 'package:obtainium/utils/min_update_age.dart';
+import 'package:obtainium/utils/installed_release.dart';
+
+/// GitHub has a digest for assets uploaded since June 2025.
+Map<String, String> apkFingerprintsFromAssets(List<dynamic> assets) => {
+  for (final asset in assets)
+    if (asset case {
+      'name': final String name,
+      'size': final int size,
+      'digest': final String digest,
+    } when digest.startsWith('sha256:'))
+      name: apkFingerprint(size, digest.substring('sha256:'.length)),
+};
 
 DateTime? newestAssetDateFromRelease(dynamic release) {
   if (release is! Map) return null;
@@ -736,6 +748,9 @@ class GitHub extends AppSource {
       final targetRelease = releases[i];
       targetRelease['apkUrls'] = filteredApkUrls;
       targetRelease['filteredAssets'] = filteredApks;
+      targetRelease['apkFingerprints'] = apkFingerprintsFromAssets(
+        filteredApks,
+      );
       targetRelease['version'] =
           resolveVersionSource(versionCapabilities, additionalSettings) ==
               VersionSource.releaseTitle
@@ -925,6 +940,7 @@ class GitHub extends AppSource {
       isArchived: isArchived,
       newerReleasesFilteredOut:
           targetRelease['newerReleasesFilteredOut'] as int?,
+      apkFingerprints: targetRelease['apkFingerprints'] as Map<String, String>,
     );
   }
 

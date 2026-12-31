@@ -27,6 +27,7 @@ class _ApkSource extends AppSource {
     ],
     AppNames('Example', 'App'),
     appId: 'com.example.app',
+    apkFingerprints: {'app-release.apk': '1:a', 'app-fdroid.apk': '2:b'},
   );
 }
 
@@ -108,6 +109,7 @@ void main() {
     final app = await getApp(settings);
 
     expect(app.apkUrls.map((entry) => entry.key), ['app-release.apk']);
+    expect(app.apkFingerprints, ['1:a']);
   });
 
   test('a nonempty per-app filter overrides the global filter', () async {

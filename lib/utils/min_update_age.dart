@@ -51,5 +51,6 @@ App applyMinAgeSuppression(App currentApp, App fetchedApp) {
     apkUrls: currentApp.apkUrls,
     otherAssetUrls: currentApp.otherAssetUrls,
     apkSizeBytes: currentApp.apkSizeBytes,
+    apkFingerprints: currentApp.apkFingerprints,
   );
 }

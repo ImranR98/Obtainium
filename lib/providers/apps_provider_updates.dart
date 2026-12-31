@@ -68,6 +68,10 @@ extension AppsProviderUpdates on AppsProvider {
     } else if (newApp.apkUrls.isNotEmpty) {
       newApp = newApp.copyWith(preferredApkIndex: 0);
     }
+    // Before anyone is told that there is an update.
+    newApp =
+        await recognizeInstalledRelease(newApp, apps[appId]?.installedInfo) ??
+        newApp;
     return recordLatestVersionChange(
       currentApp,
       newApp.copyWith(consecutiveFailedChecks: 0),
