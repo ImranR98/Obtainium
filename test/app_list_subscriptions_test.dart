@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,10 +6,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/models/app.dart';
+import 'package:obtainium/pages/import_export.dart';
+import 'package:obtainium/providers/apps_provider.dart';
+import 'package:obtainium/providers/settings_provider.dart';
 import 'package:obtainium/services/app_list_subscriptions.dart';
 import 'package:obtainium/services/http_service.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _listUrl = 'https://example.com/apps.json';
@@ -26,6 +32,37 @@ Map<String, dynamic> _entry({
   'name': name,
   'additionalSettings': jsonEncode(settings),
 };
+
+class _FakeAppsProvider extends ChangeNotifier implements AppsProvider {
+  _FakeAppsProvider(this.settingsProvider);
+
+  @override
+  final SettingsProvider settingsProvider;
+
+  /// Runs once the lists are fetched, before they are applied.
+  Future<void> Function()? onFetched;
+
+  @override
+  bool get isBg => false;
+
+  @override
+  Future<void> get ready async => await onFetched?.call();
+
+  @override
+  DateTime? appsReadAt;
+
+  @override
+  Completer<List<App>>? updateCheckCompleter;
+
+  @override
+  Map<String, AppInMemory> apps = {};
+
+  @override
+  Future<void> waitForAppsToLoad() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 String _list(List<Map<String, dynamic>> entries) => jsonEncode(entries);
 
@@ -182,6 +219,27 @@ void main() {
       expect(app.apkUrls, isEmpty);
       expect(app.lastUpdateCheck, isNull);
       expect(app.hasPendingRepoRename, isFalse);
+    });
+
+    test('keeps a tracked version that matches the installed one', () {
+      const settings = {'versionDetection': true};
+      for (final (tracked, device, expected) in [
+        ('2.5.1.6+patches.1.25.0', '2.5.1.6', '2.5.1.6+patches.1.25.0'),
+        ('2.5.1.6+patches.1.25.0', '2.5.1.7', '2.5.1.7'),
+        ('2.5.1.6+patches.1.25.0', null, '2.5.1.6+patches.1.25.0'),
+      ]) {
+        final entry = parseAppList(_list([_entry(settings: settings)])).single;
+        final app = applySubscribedApp(
+          entry.app,
+          current: entry.app.copyWith(
+            url: 'https://github.com/other/app',
+            installedVersion: tracked,
+          ),
+          deviceInstalledVersion: device,
+        );
+        expect(app.installedVersion, expected);
+        expect(app.latestVersion, expected);
+      }
     });
 
     test('takes over an app that was already added', () {
@@ -477,6 +535,88 @@ void main() {
         throwsA(isA<HTTPStatusError>()),
       );
     });
+  });
+
+  testWidgets('an open page shows subscriptions added and synced elsewhere', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('subscriptions');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (_) async => dir.path,
+    );
+    SharedPreferences.setMockInitialValues({});
+    final settings = SettingsProvider()
+      ..prefs = await SharedPreferences.getInstance();
+    final apps = _FakeAppsProvider(settings);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+          ChangeNotifierProvider<AppsProvider>.value(value: apps),
+        ],
+        child: const MaterialApp(home: Scaffold(body: SubscriptionSection())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(_listUrl), findsNothing);
+
+    // What a subscribe link does: add the URL, then record the sync.
+    apps.addSubscription(_listUrl);
+    await tester.pumpAndSettle();
+    expect(find.text(_listUrl), findsOneWidget);
+
+    await AppListSubscriptionStore.instance.save(const [
+      AppListSubscription(url: _listUrl, lastError: 'unreachable'),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('unreachable'), findsOneWidget);
+
+    // The background isolate has its own store.
+    await AppListSubscriptionStore.forTesting(() async => dir).save(const [
+      AppListSubscription(url: _listUrl, lastError: 'failed in background'),
+    ]);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('failed in background'), findsOneWidget);
+
+    await apps.removeSubscription(_listUrl);
+    await tester.pumpAndSettle();
+    expect(find.text(_listUrl), findsNothing);
+
+    // Nothing is left listening once the page is closed.
+    await tester.pumpWidget(const SizedBox());
+    apps.addSubscription(_listUrl);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  test('a subscription removed during its sync stays removed', () async {
+    final dir = Directory.systemTemp.createTempSync('subscriptions');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (_) async => dir.path,
+    );
+    // Fails without a request, which is recorded in the subscription.
+    const url = 'http://example.com/apps.json';
+    SharedPreferences.setMockInitialValues({
+      'appListSubscriptions': [url],
+    });
+    final apps = _FakeAppsProvider(
+      SettingsProvider()..prefs = await SharedPreferences.getInstance(),
+    );
+    Future<String?> error() async =>
+        (await AppListSubscriptionStore.instance.load([url])).single.lastError;
+
+    await apps.syncSubscriptions();
+    expect(await error(), isNotNull);
+
+    apps.onFetched = () => apps.removeSubscription(url);
+    await apps.syncSubscriptions();
+    expect(await error(), isNull);
   });
 
   test('the store persists state and recovers from a corrupt file', () async {

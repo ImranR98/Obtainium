@@ -158,6 +158,15 @@ bool versionsAreCosmeticallyEqual(String a, String b) {
   return true;
 }
 
+/// Whether [a] and [b] carry different packaging words, such as `-debug` and
+/// `-release`. Words that only one of them has are not a conflict.
+bool packagingConflicts(String a, String b) {
+  final packagingA = _analyze(a).packaging;
+  final packagingB = _analyze(b).packaging;
+  return !packagingA.containsAll(packagingB) &&
+      !packagingB.containsAll(packagingA);
+}
+
 /// Whether the installed build ([installed]) is the same release as the
 /// published one ([remote]), allowing the installed side to carry extra
 /// packaging words or build metadata that the release does not.

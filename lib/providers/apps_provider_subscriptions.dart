@@ -53,6 +53,10 @@ extension AppsProviderSubscriptions on AppsProvider {
   Future<List<String>> _syncSubscriptions() async {
     final urls = settingsProvider.appListSubscriptions;
     final store = AppListSubscriptionStore.instance;
+    // A subscription can be removed while its list is being fetched.
+    List<AppListSubscription> current(List<AppListSubscription> all) => all
+        .where((s) => settingsProvider.appListSubscriptions.contains(s.url))
+        .toList();
     final fetched = <String, List<AppListEntry>>{};
     final errors = <String, String>{};
     await Future.wait(
@@ -68,7 +72,12 @@ extension AppsProviderSubscriptions on AppsProvider {
       }),
     );
 
-    if (!isBg) await ready;
+    if (isBg) {
+      // Preferences are cached per isolate: notice a removal in the app.
+      await settingsProvider.prefs?.reload();
+    } else {
+      await ready;
+    }
     final subscriptions = await store.load(urls);
     // The background isolate synced since the apps were loaded: pick up its
     // changes, as saving the outdated apps later would undo them for good.
@@ -79,7 +88,7 @@ extension AppsProviderSubscriptions on AppsProvider {
     }
     await waitForAppsToLoad();
 
-    final plan = planSubscriptionSync(subscriptions, fetched, errors, {
+    final plan = planSubscriptionSync(current(subscriptions), fetched, errors, {
       for (final app in apps.values) app.app.id: app.app,
     });
     try {
@@ -99,12 +108,12 @@ extension AppsProviderSubscriptions on AppsProvider {
     } catch (e) {
       // Nothing is recorded as applied, so the next sync tries again.
       await store.save([
-        for (final s in subscriptions)
+        for (final s in current(subscriptions))
           s.withError(errors[s.url] ?? e.toString()),
       ]);
       rethrow;
     }
-    await store.save(plan.subscriptions);
+    await store.save(current(plan.subscriptions));
     appsReadAt = DateTime.now();
     final changedIds = plan.changed.map((app) => app.id).toList();
     if (changedIds.isNotEmpty) {

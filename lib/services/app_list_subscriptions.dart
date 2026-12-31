@@ -63,8 +63,8 @@ class AppListSubscription {
 /// Persists the sync state of the subscribed lists, whose URLs are in
 /// [SettingsProvider.appListSubscriptions]. The state is kept in a file because
 /// the background isolate also writes it, and preferences are cached per
-/// isolate.
-class AppListSubscriptionStore {
+/// isolate. Listeners are notified of the changes made in this isolate.
+class AppListSubscriptionStore extends ChangeNotifier {
   AppListSubscriptionStore._()
     : _directoryProvider = getApplicationSupportDirectory;
 
@@ -102,6 +102,7 @@ class AppListSubscriptionStore {
     final tmp = File('${file.path}.tmp');
     tmp.writeAsStringSync(jsonEncode(states), flush: true);
     tmp.renameSync(file.path);
+    notifyListeners();
   }
 
   Map<String, dynamic> _read(File file) {
@@ -311,9 +312,18 @@ App applySubscribedApp(
       preferredApkIndex: entry.preferredApkIndex,
     );
   }
-  final installedVersion = installedVersionMatchingEnabled(entry.settings)
-      ? deviceInstalledVersion ?? current?.installedVersion
-      : current?.installedVersion ?? deviceInstalledVersion;
+  final trackedVersion = current?.installedVersion;
+  final keepTrackedVersion =
+      trackedVersion != null &&
+      (deviceInstalledVersion == null ||
+          !installedVersionMatchingEnabled(entry.settings) ||
+          trackedVersionMatchesInstalled(
+            trackedVersion: trackedVersion,
+            realInstalledVersion: deviceInstalledVersion,
+          ));
+  final installedVersion = keepTrackedVersion
+      ? trackedVersion
+      : deviceInstalledVersion;
   return App(
     id: entry.id,
     url: entry.url,

@@ -167,7 +167,8 @@ the file again.
   categories, `disabled`) and drops release details found with the previous
   source or settings: `latestVersion` falls back to the installed version and
   `lastUpdateCheck` to null, so nothing outdated is offered and the app is due
-  for a check.
+  for a check. The tracked version is replaced by the one on the device only if
+  the two do not match (`trackedVersionMatchesInstalled`).
 - `settings`, `*-creds` keys and underscore keys in the list are ignored.
 - The URLs are a setting (`appListSubscriptions`), so they are included when
   settings are exported. The sync state lives in

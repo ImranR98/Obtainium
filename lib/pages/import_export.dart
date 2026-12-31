@@ -810,18 +810,33 @@ class SubscriptionSection extends StatefulWidget {
 }
 
 class _SubscriptionSectionState extends State<SubscriptionSection> {
+  late final SettingsProvider _settingsProvider;
+  late final AppLifecycleListener _lifecycleListener;
   List<AppListSubscription> _subscriptions = [];
   bool _syncInProgress = false;
 
+  // Subscriptions also change while this page is open: links add them, and
+  // update checks sync them, in the background from another isolate.
   @override
   void initState() {
     super.initState();
+    _settingsProvider = context.read<SettingsProvider>()..addListener(_reload);
+    AppListSubscriptionStore.instance.addListener(_reload);
+    _lifecycleListener = AppLifecycleListener(onResume: _reload);
     _reload();
+  }
+
+  @override
+  void dispose() {
+    _settingsProvider.removeListener(_reload);
+    AppListSubscriptionStore.instance.removeListener(_reload);
+    _lifecycleListener.dispose();
+    super.dispose();
   }
 
   Future<void> _reload() async {
     final subscriptions = await AppListSubscriptionStore.instance.load(
-      context.read<SettingsProvider>().appListSubscriptions,
+      _settingsProvider.appListSubscriptions,
     );
     if (mounted) setState(() => _subscriptions = subscriptions);
   }
@@ -829,7 +844,6 @@ class _SubscriptionSectionState extends State<SubscriptionSection> {
   Future<void> _sync({String? newUrl}) async {
     setState(() => _syncInProgress = true);
     await syncSubscriptionsAndCheck(context, newUrl: newUrl);
-    await _reload();
     if (mounted) setState(() => _syncInProgress = false);
   }
 
@@ -878,7 +892,6 @@ class _SubscriptionSectionState extends State<SubscriptionSection> {
     );
     if (!confirmed) return;
     await appsProvider.removeSubscription(url);
-    await _reload();
   }
 
   Widget _buildSubscriptionTile(AppListSubscription subscription) {
