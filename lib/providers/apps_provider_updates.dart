@@ -59,9 +59,11 @@ extension AppsProviderUpdates on AppsProvider {
       currentApp: currentApp,
     );
     if (await _shouldSuppressForMinAge(currentApp, newApp)) {
-      // Suppress the update until a release newer than the installed one
-      // has reached the configured minimum age (supply-chain delay).
-      newApp = applyMinAgeSuppression(currentApp, newApp);
+      newApp = applyMinAgeSuppression(
+        currentApp,
+        newApp,
+        hideDowngrades: settingsProvider.hideDowngrades,
+      );
     }
     if (currentApp.preferredApkIndex < newApp.apkUrls.length) {
       newApp = newApp.copyWith(preferredApkIndex: currentApp.preferredApkIndex);
@@ -99,23 +101,18 @@ extension AppsProviderUpdates on AppsProvider {
     }
   }
 
-  /// Returns true when [newApp]'s release should be suppressed by the
-  /// configured minimum update age: either it is younger than the minimum
-  /// age, or it is the older release a source returned because the installed
-  /// release is still too young to be returned itself (#3703).
   Future<bool> _shouldSuppressForMinAge(App currentApp, App newApp) async {
-    if (newApp.latestVersion == currentApp.latestVersion) {
-      return false;
-    }
     final minAgeDays = await effectiveMinUpdateAgeDays(
       currentApp.additionalSettings,
       settingsProvider: settingsProvider,
     );
-    if (minAgeDays <= 0) {
-      return false;
-    }
-    return isReleaseTooYoung(newApp.releaseDate, minAgeDays) ||
-        fetchedReleaseIsOlderThanInstalled(currentApp, newApp);
+    await settingsProvider.initializeSettings();
+    return shouldSuppressForMinAge(
+      currentApp: currentApp,
+      fetchedApp: newApp,
+      minAgeDays: minAgeDays,
+      hideDowngrades: settingsProvider.hideDowngrades,
+    );
   }
 
   Future<App?> checkUpdate(String appId, {bool allowDisabled = false}) async {
