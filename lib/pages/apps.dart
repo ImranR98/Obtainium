@@ -1054,12 +1054,12 @@ class AppsPageState extends State<AppsPage> {
         IconButton(
           tooltip: '${tr('filter')} - ${tr('remove')}',
           onPressed: () => clearSearchAndFilter(),
-          icon: const Icon(Icons.filter_alt_off_outlined),
+          icon: const Icon(Icons.close_rounded),
         ),
       IconButton(
         tooltip: tr('filterApps'),
         onPressed: () => showFilterDialog(context),
-        icon: const Icon(Icons.filter_list_rounded),
+        icon: const Icon(Icons.filter_alt_outlined),
       ),
     ];
     return SliverToBoxAdapter(
