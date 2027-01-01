@@ -998,10 +998,14 @@ class _SettingsPageState extends State<SettingsPage> {
           value: SortColumnSettings.releaseDate,
           label: tr('releaseDate'),
         ),
+        DropdownMenuEntry(
+          value: SortColumnSettings.recentlyUpdated,
+          label: tr('recentlyUpdated'),
+        ),
       ],
       onSelected: (value) {
         if (value != null) {
-          settingsProvider.sortColumn = value;
+          settingsProvider.selectSortColumn(value);
         }
       },
     );

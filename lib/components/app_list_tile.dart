@@ -973,6 +973,13 @@ class AppListBuilder {
     }).toList();
   }
 
+  static DateTime? _lastUpdatedAt(AppInMemory app) {
+    final updateTime = app.installedInfo?.lastUpdateTime;
+    return app.app.installedVersion == null || updateTime == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(updateTime);
+  }
+
   static List<AppInMemory> sort(
     List<AppInMemory> apps,
     SortColumnSettings sortColumn,
@@ -987,17 +994,19 @@ class AppListBuilder {
     }
 
     final isDesc = sortOrder == SortOrderSettings.descending;
-    if (sortColumn == SortColumnSettings.releaseDate) {
+    if (sortColumn == SortColumnSettings.releaseDate ||
+        sortColumn == SortColumnSettings.recentlyUpdated) {
+      DateTime? dateFn(AppInMemory a) =>
+          sortColumn == SortColumnSettings.recentlyUpdated
+          ? _lastUpdatedAt(a)
+          : a.app.releaseDate;
       // Carry the original index so equal keys keep a stable order (Dart's
       // List.sort is not stable), instead of swapping places between rebuilds.
       final entries =
           apps
               .asMap()
               .entries
-              .map(
-                (e) =>
-                    MapEntry(e.key, MapEntry(e.value.app.releaseDate, e.value)),
-              )
+              .map((e) => MapEntry(e.key, MapEntry(dateFn(e.value), e.value)))
               .toList()
             ..sort((a, b) {
               final aDate = a.value.key;

@@ -445,6 +445,7 @@
     "pseudoVersionInUse": "Используется псевдоверсия",
     "randomColour": "Случайный цвет",
     "rawJson": "Исходный JSON",
+    "recentlyUpdated": "Recently updated",
     "refresh": "Обновить",
     "refreshBeforeDownload": "Обновлять информацию о приложении перед загрузкой",
     "detectionDateAsReleaseDate": "Использовать время обнаружения обновления в качестве даты выпуска, если источник не предоставляет данную информацию",
