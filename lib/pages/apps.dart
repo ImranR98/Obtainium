@@ -984,7 +984,10 @@ class AppsPageState extends State<AppsPage> {
       excludeSemantics: true,
       onTap: toggle,
       child: TextButton.icon(
-        style: const ButtonStyle(visualDensity: VisualDensity.compact),
+        style: const ButtonStyle(
+          visualDensity: VisualDensity.compact,
+          padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
+        ),
         onPressed: toggle,
         icon: Icon(
           selecting ? Icons.select_all_outlined : Icons.deselect_outlined,
@@ -1052,14 +1055,18 @@ class AppsPageState extends State<AppsPage> {
       _getSelectAllButton(context, listedApps),
       if (!isFilterOff)
         IconButton(
+          key: const ValueKey('clearSearchAndFilter'),
+          visualDensity: VisualDensity.compact,
           tooltip: '${tr('filter')} - ${tr('remove')}',
           onPressed: () => clearSearchAndFilter(),
-          icon: const Icon(Icons.filter_alt_off_outlined),
+          icon: const Icon(Icons.close_rounded),
         ),
       IconButton(
+        key: const ValueKey('filterApps'),
+        visualDensity: VisualDensity.compact,
         tooltip: tr('filterApps'),
         onPressed: () => showFilterDialog(context),
-        icon: const Icon(Icons.filter_list_rounded),
+        icon: const Icon(Icons.filter_alt_outlined),
       ),
     ];
     return SliverToBoxAdapter(
@@ -1076,7 +1083,7 @@ class AppsPageState extends State<AppsPage> {
                 controller: searchController,
                 hintText: tr('search'),
                 padding: const WidgetStatePropertyAll(
-                  AppPaddings.pageHorizontal,
+                  EdgeInsetsDirectional.only(start: 16, end: 8),
                 ),
                 leading: const Icon(Icons.search_rounded),
                 trailing: trailing,

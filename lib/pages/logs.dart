@@ -189,7 +189,7 @@ class _LogsPageState extends State<LogsPage> {
             ),
             _toolbarDivider(cs),
             PopupMenuButton<int>(
-              icon: const Icon(Icons.filter_list_rounded),
+              icon: const Icon(Icons.filter_alt_outlined),
               tooltip: tr('filter'),
               initialValue: _days,
               onSelected: _loadLogs,

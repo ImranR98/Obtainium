@@ -42,7 +42,7 @@ void main() {
     await pumpUntil(tester, find.text('Install/update apps'));
 
     // Filter bottom sheet.
-    await tester.tap(find.byIcon(Icons.filter_list_rounded));
+    await tester.tap(find.byIcon(Icons.filter_alt_outlined));
     await pumpUntil(tester, find.text('Filter apps'));
     expect(find.text('App name'), findsWidgets);
     await tester.tap(find.text('Cancel'));
