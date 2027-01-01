@@ -4,6 +4,7 @@ import 'package:obtainium/utils/min_update_age.dart';
 
 App _app({
   required String latestVersion,
+  String? installedVersion,
   DateTime? releaseDate,
   String? changeLog,
   List<MapEntry<String, String>> apkUrls = const [],
@@ -13,6 +14,7 @@ App _app({
   url: 'https://example.com/app',
   author: 'Author',
   name: 'App',
+  installedVersion: installedVersion,
   latestVersion: latestVersion,
   apkUrls: apkUrls,
   preferredApkIndex: 0,
@@ -105,6 +107,35 @@ void main() {
       expect(result.apkUrls.single.value, 'https://example.com/0.12.6/old.apk');
       // Non-release metadata still comes from the fetch.
       expect(result.name, fetched.name);
+    });
+  });
+
+  group('fetchedReleaseIsOlderThanInstalled', () {
+    test('true when the fetched release is older than the installed one', () {
+      final current = _app(latestVersion: 'v0.5.9', installedVersion: 'v0.5.9');
+      final fetched = _app(latestVersion: 'v0.5.8');
+      expect(fetchedReleaseIsOlderThanInstalled(current, fetched), isTrue);
+    });
+
+    test('false when the fetched release is newer than the installed one', () {
+      final current = _app(latestVersion: '1.0.0', installedVersion: '1.0.0');
+      final fetched = _app(latestVersion: '1.0.1');
+      expect(fetchedReleaseIsOlderThanInstalled(current, fetched), isFalse);
+    });
+
+    test('false when nothing is installed', () {
+      final current = _app(latestVersion: '1.0.0');
+      final fetched = _app(latestVersion: '0.9.0');
+      expect(fetchedReleaseIsOlderThanInstalled(current, fetched), isFalse);
+    });
+
+    test('false when the versions cannot be ordered numerically', () {
+      final current = _app(
+        latestVersion: 'release-one',
+        installedVersion: 'release-one',
+      );
+      final fetched = _app(latestVersion: 'release-two');
+      expect(fetchedReleaseIsOlderThanInstalled(current, fetched), isFalse);
     });
   });
 }

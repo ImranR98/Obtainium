@@ -6,6 +6,7 @@
 
 import 'package:obtainium/models/app.dart';
 import 'package:obtainium/providers/settings_provider.dart';
+import 'package:obtainium/services/version_service.dart';
 
 /// Resolves the effective minimum update age (in days) for an app: the
 /// per-app override when set, otherwise the global setting.
@@ -52,4 +53,22 @@ App applyMinAgeSuppression(App currentApp, App fetchedApp) {
     otherAssetUrls: currentApp.otherAssetUrls,
     apkSizeBytes: currentApp.apkSizeBytes,
   );
+}
+
+/// Whether the release a source returned under the minimum update age is
+/// older than the version already installed. That happens when the installed
+/// release is still younger than the minimum age: the source skips it and
+/// returns the newest release that is old enough, which is older than what
+/// is installed. Offering it would present a downgrade as an update, so it
+/// is suppressed like a too-young release until a release newer than the
+/// installed one passes the minimum age. Versions that cannot be ordered
+/// numerically return false, matching how downgrades are hidden elsewhere.
+bool fetchedReleaseIsOlderThanInstalled(App currentApp, App fetchedApp) {
+  final installed = currentApp.installedVersion;
+  if (installed == null) return false;
+  final comparison = compareVersionsNumerically(
+    installed,
+    fetchedApp.latestVersion,
+  );
+  return comparison != null && comparison > 0;
 }
