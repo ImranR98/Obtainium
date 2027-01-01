@@ -84,6 +84,27 @@ void main() {
     expect(values()['text'], 'typed-value');
   });
 
+  testWidgets('URL text field uses the URL keyboard without autocorrect', (
+    tester,
+  ) async {
+    await pumpForm(
+      tester,
+      cloneFormItems([
+        [
+          GeneratedFormTextField(
+            'url',
+            label: 'URL',
+            keyboardType: TextInputType.url,
+          ),
+        ],
+      ]),
+    );
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.keyboardType, TextInputType.url);
+    expect(field.autocorrect, isFalse);
+    expect(field.enableSuggestions, isFalse);
+  });
+
   testWidgets('dropdown writes through', (tester) async {
     final values = await pumpForm(tester, [
       [

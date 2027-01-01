@@ -268,12 +268,14 @@ class _GeneratedFormState extends State<GeneratedForm> {
     return TypeAheadField<String>(
       controller: ctrl,
       builder: (context, controller, focusNode) {
+        final isUrl = formItem.keyboardType == TextInputType.url;
         final textField = TextFormField(
           controller: ctrl,
           focusNode: focusNode,
           obscureText: formItem.password,
-          autocorrect: !formItem.password,
-          enableSuggestions: !formItem.password,
+          keyboardType: formItem.keyboardType,
+          autocorrect: !formItem.password && !isUrl,
+          enableSuggestions: !formItem.password && !isUrl,
           key: formFieldKey,
           autovalidateMode: AutovalidateMode.onUserInteraction,
           onChanged: (value) {

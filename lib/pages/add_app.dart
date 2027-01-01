@@ -956,6 +956,7 @@ class AddAppPageState extends State<AddAppPage> {
             label: tr('appSourceURL'),
             value: userInput,
             required: false,
+            keyboardType: TextInputType.url,
             suffixIcon: settingsProvider.isTV
                 ? null
                 : Padding(

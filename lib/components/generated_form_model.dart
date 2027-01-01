@@ -31,6 +31,7 @@ class GeneratedFormTextField extends GeneratedFormItem {
   final List<String>? autoCompleteOptions;
   final String? helpUrl;
   final Widget? suffixIcon;
+  final TextInputType? keyboardType;
   bool Function(Map<String, dynamic> values)? requiredWhen;
 
   GeneratedFormTextField(
@@ -45,6 +46,7 @@ class GeneratedFormTextField extends GeneratedFormItem {
     this.autoCompleteOptions,
     this.helpUrl,
     this.suffixIcon,
+    this.keyboardType,
   });
 
   @override
@@ -66,6 +68,7 @@ class GeneratedFormTextField extends GeneratedFormItem {
       autoCompleteOptions: autoCompleteOptions,
       helpUrl: helpUrl,
       suffixIcon: suffixIcon,
+      keyboardType: keyboardType,
     );
     clone.requiredWhen = requiredWhen;
     copyUiMetadataTo(clone);
