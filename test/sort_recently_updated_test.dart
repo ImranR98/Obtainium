@@ -126,18 +126,21 @@ void main() {
       ]);
     });
 
-    test('recently updated starts newest first and resets on leaving', () async {
-      final settings = await _settings({});
-      expect(settings.sortOrder, SortOrderSettings.ascending);
+    test(
+      'recently updated starts newest first and resets on leaving',
+      () async {
+        final settings = await _settings({});
+        expect(settings.sortOrder, SortOrderSettings.ascending);
 
-      settings.selectSortColumn(SortColumnSettings.recentlyUpdated);
-      expect(settings.sortColumn, SortColumnSettings.recentlyUpdated);
-      expect(settings.sortOrder, SortOrderSettings.descending);
+        settings.selectSortColumn(SortColumnSettings.recentlyUpdated);
+        expect(settings.sortColumn, SortColumnSettings.recentlyUpdated);
+        expect(settings.sortOrder, SortOrderSettings.descending);
 
-      settings.selectSortColumn(SortColumnSettings.nameAuthor);
-      expect(settings.sortColumn, SortColumnSettings.nameAuthor);
-      expect(settings.sortOrder, SortOrderSettings.ascending);
-    });
+        settings.selectSortColumn(SortColumnSettings.nameAuthor);
+        expect(settings.sortColumn, SortColumnSettings.nameAuthor);
+        expect(settings.sortOrder, SortOrderSettings.ascending);
+      },
+    );
 
     test('selecting the current column keeps a manually set order', () async {
       final settings = await _settings({});
