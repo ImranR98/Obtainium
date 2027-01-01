@@ -434,6 +434,7 @@
     "pseudoVersionInUse": "S'està usant una pseudo-versió",
     "randomColour": "Random colour",
     "rawJson": "Raw JSON",
+    "recentlyUpdated": "Recently updated",
     "refresh": "Refresh",
     "refreshBeforeDownload": "Actualitza les dades de l'aplicació abans de descarregar-la",
     "detectionDateAsReleaseDate": "Use the time an update was found as its release date when the source gives none",

@@ -55,7 +55,13 @@ enum GroupByMode { none, category, source }
 
 enum ThemeSettings { system, light, dark }
 
-enum SortColumnSettings { added, nameAuthor, authorName, releaseDate }
+enum SortColumnSettings {
+  added,
+  nameAuthor,
+  authorName,
+  releaseDate,
+  recentlyUpdated,
+}
 
 enum SortOrderSettings { ascending, descending }
 
@@ -357,6 +363,17 @@ class SettingsProvider with ChangeNotifier {
   set sortColumn(SortColumnSettings s) {
     prefs?.setInt('sortColumn', s.index);
     notifyListeners();
+  }
+
+  void selectSortColumn(SortColumnSettings column) {
+    final previous = sortColumn;
+    if (column == previous) return;
+    if (column == SortColumnSettings.recentlyUpdated) {
+      sortOrder = SortOrderSettings.descending;
+    } else if (previous == SortColumnSettings.recentlyUpdated) {
+      sortOrder = SortOrderSettings.ascending;
+    }
+    sortColumn = column;
   }
 
   SortOrderSettings get sortOrder {

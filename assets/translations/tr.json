@@ -434,6 +434,7 @@
     "pseudoVersionInUse": "Sözde sürüm kullanılıyor",
     "randomColour": "Rastgele renk",
     "rawJson": "Ham JSON",
+    "recentlyUpdated": "Recently updated",
     "refresh": "Refresh",
     "refreshBeforeDownload": "İndirmeden önce uygulama detaylarını yenile",
     "detectionDateAsReleaseDate": "Use the time an update was found as its release date when the source gives none",

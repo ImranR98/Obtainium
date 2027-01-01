@@ -434,6 +434,7 @@
     "pseudoVersionInUse": "疑似バージョンが使用されています",
     "randomColour": "ランダムカラー",
     "rawJson": "Raw JSON",
+    "recentlyUpdated": "Recently updated",
     "refresh": "更新",
     "refreshBeforeDownload": "ダウンロード前にアプリの詳細を更新する",
     "detectionDateAsReleaseDate": "ソースにリリース日がない場合は、アップデートを検出した日時をリリース日として使用する",

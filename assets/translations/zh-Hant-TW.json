@@ -434,6 +434,7 @@
     "pseudoVersionInUse": "正在使用偽版本",
     "randomColour": "隨機色彩",
     "rawJson": "原始 JSON",
+    "recentlyUpdated": "Recently updated",
     "refresh": "重新整理",
     "refreshBeforeDownload": "下載前重新整理應用程式詳細資料",
     "detectionDateAsReleaseDate": "當來源未提供發佈日期時，使用偵測到更新的時間作為發佈日期",

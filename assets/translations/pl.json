@@ -452,6 +452,7 @@
     "pseudoVersionInUse": "Używana jest pseudowersja",
     "randomColour": "Losowy kolor",
     "rawJson": "Surowy JSON",
+    "recentlyUpdated": "Recently updated",
     "refresh": "Odśwież",
     "refreshBeforeDownload": "Odświeżaj szczegóły aplikacji przed pobraniem",
     "detectionDateAsReleaseDate": "Use the time an update was found as its release date when the source gives none",
