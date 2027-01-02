@@ -112,6 +112,12 @@ create table if not exists $_logTable (
     );
   }
 
+  /// SQLite keeps the pages of deleted rows in the file, so deleting logs
+  /// alone does not free any storage. Rewrites the file without them.
+  Future<void> vacuum() async {
+    await (await _open()).execute('vacuum');
+  }
+
   Future<int> purgeOlderThan(Duration maxAge) async {
     return delete(before: DateTime.now().subtract(maxAge));
   }
