@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:obtainium/custom_errors.dart';
 import 'package:obtainium/installers/installer.dart';
 import 'package:obtainium/providers/source_provider.dart';
@@ -25,9 +28,52 @@ class ShizukuInstaller extends Installer {
     _ => InstallerMode.auto,
   };
 
-  Future<void> _applyBackend() => ShizukuApkInstaller().setInstallerMode(
-    modeForSetting(settingsProvider.shizukuInstallerMode),
-  );
+  /// How long the next call waits for the plugin to finish the running one. A
+  /// result that never arrives (#3369) must not block the calls after it.
+  @visibleForTesting
+  static Duration pluginBusyTimeout = const Duration(seconds: 30);
+
+  /// Completes once the last queued call has started.
+  static Future<void> _lastStarted = Future.value();
+
+  /// Completes once the last started call has finished.
+  static Future<void> _lastFinished = Future.value();
+
+  /// Runs [call] once the plugin is done with the calls before it.
+  ///
+  /// The plugin handles one call at a time: a call that arrives during another
+  /// cancels that one and fails itself. Installs do overlap: the package is
+  /// visible, and the next install starts, before Android reports the result
+  /// of the previous one (#3369). [call] must begin with [_setMode].
+  static Future<T> _whenPluginIdle<T>(Future<T> Function() call) async {
+    final previousStarted = _lastStarted;
+    final started = Completer<void>();
+    _lastStarted = started.future;
+    final Future<T> result;
+    try {
+      await previousStarted;
+      await _lastFinished.timeout(pluginBusyTimeout, onTimeout: () {});
+      result = call();
+      _lastFinished = result.then<void>((_) {}, onError: (Object _) {});
+    } finally {
+      started.complete();
+    }
+    return result;
+  }
+
+  /// Selects the plugin's backend. If the plugin is still busy, the first
+  /// attempt only cancels the call it was stuck on, so it is repeated once.
+  static Future<void> _setMode(InstallerMode mode) async {
+    try {
+      await ShizukuApkInstaller().setInstallerMode(mode);
+    } on PlatformException catch (e) {
+      if (e.code != 'cancelled') rethrow;
+      await ShizukuApkInstaller().setInstallerMode(mode);
+    }
+  }
+
+  Future<void> _applyBackend() =>
+      _setMode(modeForSetting(settingsProvider.shizukuInstallerMode));
 
   @override
   String get modeKey => 'shizuku';
@@ -36,20 +82,19 @@ class ShizukuInstaller extends Installer {
   Future<bool> canInstallSilently(App app) async => true;
 
   @override
-  Future<bool> checkPermission() async {
+  Future<bool> checkPermission() async =>
+      (await _whenPluginIdle(_queryPermission))?.startsWith('granted') ?? false;
+
+  Future<String?> _queryPermission() async {
     await _applyBackend();
-    return (await ShizukuApkInstaller().checkPermission())?.startsWith(
-          'granted',
-        ) ??
-        false;
+    return ShizukuApkInstaller().checkPermission();
   }
 
   @override
   Future<void> ensurePermission() async {
     String? result;
     for (var attempt = 0; attempt < _permissionCheckAttempts; attempt++) {
-      await _applyBackend();
-      result = await ShizukuApkInstaller().checkPermission();
+      result = await _whenPluginIdle(_queryPermission);
       if (result != 'services_not_found' ||
           attempt == _permissionCheckAttempts - 1) {
         break;
@@ -84,29 +129,31 @@ class ShizukuInstaller extends Installer {
         installOptions['installerPackageName'] as String? ?? '';
     final requestUpdateOwnership =
         installOptions['requestUpdateOwnership'] as bool? ?? false;
-    if (fakeInstallSource == 'com.sec.android.app.samsungapps') {
-      if (settingsProvider.shizukuInstallerMode == 'dhizuku') {
-        throw ObtainiumError(tr('galaxyStoreInstallSourceRequiresShizuku'));
-      }
-      await ShizukuApkInstaller().setInstallerMode(InstallerMode.shizuku);
-    } else {
-      await _applyBackend();
+    final forGalaxyStore =
+        fakeInstallSource == 'com.sec.android.app.samsungapps';
+    if (forGalaxyStore && settingsProvider.shizukuInstallerMode == 'dhizuku') {
+      throw ObtainiumError(tr('galaxyStoreInstallSourceRequiresShizuku'));
     }
     final uris = apkFilePaths.map((p) => File(p).uri.toString()).toList();
-    int? code;
-    if (uris.length > 1) {
-      code = await ShizukuApkInstaller().installAABSplits(
-        uris,
-        fakeInstallSource,
-        requestUpdateOwnership: requestUpdateOwnership,
-      );
-    } else {
-      code = await ShizukuApkInstaller().installAPK(
+    final code = await _whenPluginIdle(() async {
+      if (forGalaxyStore) {
+        await _setMode(InstallerMode.shizuku);
+      } else {
+        await _applyBackend();
+      }
+      if (uris.length > 1) {
+        return ShizukuApkInstaller().installAABSplits(
+          uris,
+          fakeInstallSource,
+          requestUpdateOwnership: requestUpdateOwnership,
+        );
+      }
+      return ShizukuApkInstaller().installAPK(
         uris.first,
         fakeInstallSource,
         requestUpdateOwnership: requestUpdateOwnership,
       );
-    }
+    });
     return InstallResult.fromPlatformCode(code);
   }
 }

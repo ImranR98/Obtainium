@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:obtainium/custom_errors.dart';
+import 'package:obtainium/installers/installer.dart';
 import 'package:obtainium/installers/shizuku_installer.dart';
 import 'package:obtainium/providers/settings_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -41,6 +45,55 @@ class _FakeShizukuPlatform extends ShizukuApkInstallerPlatform {
       requestUpdateOwnership: requestUpdateOwnership,
     ));
     return 0;
+  }
+}
+
+/// Handles calls like the plugin does: a call made while an install or a
+/// permission check is running cancels that one, which then never answers, and
+/// fails itself.
+class _BusyShizukuPlatform extends ShizukuApkInstallerPlatform {
+  Completer<Object?>? _job;
+  final installs = <String>[];
+  int cancelled = 0;
+
+  void _rejectIfBusy() {
+    if (_job == null) return;
+    _job = null;
+    cancelled++;
+    throw PlatformException(code: 'cancelled', message: 'Job cancelled');
+  }
+
+  Future<Object?> _start() {
+    _rejectIfBusy();
+    return (_job = Completer<Object?>()).future;
+  }
+
+  void finish(Object? result) {
+    final job = _job!;
+    _job = null;
+    job.complete(result);
+  }
+
+  @override
+  Future<void> setInstallerMode(String mode) async => _rejectIfBusy();
+
+  @override
+  Future<String?> checkPermission() async {
+    final answer = _start();
+    finish('granted_adb');
+    return await answer as String?;
+  }
+
+  @override
+  Future<int?> installAPKs(
+    List<String> apkFilesURIs,
+    String fakeInstallSource, {
+    String? packageName,
+    bool requestUpdateOwnership = false,
+  }) async {
+    final answer = _start();
+    installs.add(apkFilesURIs.first);
+    return await answer as int?;
   }
 }
 
@@ -179,4 +232,72 @@ void main() {
       expect(fake.mode, 'auto');
     },
   );
+
+  group('while the plugin is still busy with an install (#3369)', () {
+    late _BusyShizukuPlatform busy;
+
+    setUp(() {
+      busy = _BusyShizukuPlatform();
+      ShizukuApkInstallerPlatform.instance = busy;
+    });
+
+    Future<InstallResult> install(String name) => ShizukuInstaller(
+      settings,
+    ).installApk(['/tmp/$name.apk'], appId: 'com.example.$name');
+
+    test('the next app waits for its result', () async {
+      final first = install('first');
+      await pumpEventQueue();
+      final second = ShizukuInstaller(
+        settings,
+      ).ensurePermission().then((_) => install('second'));
+      await pumpEventQueue();
+      expect(busy.installs, ['file:///tmp/first.apk']);
+
+      busy.finish(0);
+      expect((await first).isSuccess, isTrue);
+      await pumpEventQueue();
+      expect(busy.installs.last, 'file:///tmp/second.apk');
+      busy.finish(0);
+      expect((await second).isSuccess, isTrue);
+      expect(busy.cancelled, 0);
+    });
+
+    test('a failed install does not hold up the next one', () async {
+      final first = install('first');
+      await pumpEventQueue();
+      final second = install('second');
+      busy.finish(4);
+      expect((await first).errorCode, 4);
+      await pumpEventQueue();
+      busy.finish(0);
+      expect((await second).isSuccess, isTrue);
+      expect(busy.cancelled, 0);
+    });
+
+    test('a result that never arrives only delays the next apps', () async {
+      final timeout = ShizukuInstaller.pluginBusyTimeout;
+      addTearDown(() => ShizukuInstaller.pluginBusyTimeout = timeout);
+      ShizukuInstaller.pluginBusyTimeout = const Duration(milliseconds: 300);
+
+      unawaited(install('lost'));
+      final second = install('second');
+      final third = install('third');
+      await pumpEventQueue();
+      expect(busy.installs, ['file:///tmp/lost.apk']);
+
+      while (busy.installs.length < 2) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      await pumpEventQueue();
+      expect(busy.installs.skip(1), ['file:///tmp/second.apk']);
+      busy.finish(0);
+      expect((await second).isSuccess, isTrue);
+      await pumpEventQueue();
+      expect(busy.installs.last, 'file:///tmp/third.apk');
+      busy.finish(0);
+      expect((await third).isSuccess, isTrue);
+      expect(busy.cancelled, 1, reason: 'only the lost install is cancelled');
+    });
+  });
 }
