@@ -44,7 +44,16 @@ class AppLogger {
 
   static Future<int> clearLogs({DateTime? before, DateTime? after}) async {
     if (_db == null) return 0;
-    return _db!.delete(before: before, after: after);
+    final deleted = await _db!.delete(before: before, after: after);
+    if (deleted > 0) {
+      try {
+        await _db!.vacuum();
+      } catch (e) {
+        // The logs are already deleted; only the storage stays in use.
+        debugPrint('Failed to vacuum log database: $e');
+      }
+    }
+    return deleted;
   }
 
   static void debug(String message, {Object? error, StackTrace? stackTrace}) {
