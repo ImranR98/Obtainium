@@ -824,6 +824,12 @@ Only Shizuku/Sui and root apply this attribution; Dhizuku rejects the Samsung
 option. The selected store must be installed for the target user. This changes
 installation-source metadata, not APK signatures or privileged permissions.
 
+`shizuku_apk_installer` runs one call at a time: a call made during another
+cancels that one and fails itself. `ShizukuInstaller` therefore queues its
+calls; the next one waits up to 30 seconds for the running one, then replaces
+it. This does not limit how long a caller waits for its own result: lost install
+results are covered by package polling, and a permission request waits for the user.
+
 The selection logic (in `apps_provider_install.dart`) checks: self-update → `ShizukuInstaller`;
 user has chosen an external installer → `ExternalInstaller`; otherwise → `StockInstaller`.
 
